@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>임장보고서</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<style>/*__LEAFLET_CSS__*/</style>
+<style>
+:root{
+  --ink:#16202a; --ink2:#4a5866; --ink3:#7d8a96; --line:#dde3e8; --bg:#f4f6f8; --card:#fff;
+  --teal:#13a8b4; --teal-d:#0b7f89; --teal-l:#e3f5f6;
+  --pro:#0f8a5f; --pro-l:#e6f5ee; --con:#c24b2c; --con-l:#fbece7; --risk:#b7791f; --risk-l:#fdf3e1;
+  --auction:#5b5bd6; --mcp:#13a8b4; --field:#b7791f; --user:#d9a400; --user-l:#fff8db; --calc:#4a5866;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Pretendard,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--teal-d)}
+button,input,textarea,select{font:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+main.wrap{padding-bottom:100px}
+/* hero */
+.hero{background:linear-gradient(135deg,#0b7f89 0%,#13a8b4 60%,#3cc3cd 100%);color:#fff}
+.hero .wrap{padding-top:36px;padding-bottom:32px}
+.hero .kind{display:inline-block;font-size:13px;font-weight:700;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:3px 12px}
+.hero h1{font-size:30px;line-height:1.3;margin:14px 0 6px;font-weight:800}
+.hero .sub{font-size:16px;opacity:.92}
+.hero .meta{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px 20px;font-size:14px;opacity:.95}
+.hero .kpis{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.hero .kpi{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:12px 14px}
+.hero .kpi b{display:block;font-size:20px;font-weight:800}
+.hero .kpi span{font-size:12.5px;opacity:.9}
+/* top bar */
+.bar{position:sticky;top:0;z-index:1000;background:rgba(255,255,255,.97);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;align-items:center;gap:8px}
+.bar nav{flex:1;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.bar nav a{flex:none;text-decoration:none;color:var(--ink2);font-size:14px;font-weight:600;padding:12px 10px;border-bottom:2px solid transparent;white-space:nowrap}
+.bar nav a:hover{color:var(--teal-d);border-bottom-color:var(--teal)}
+.tools{flex:none;display:flex;gap:6px;align-items:center;padding:6px 0;position:relative}
+.tbtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:8px;padding:6px 11px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}
+.tbtn:hover{border-color:var(--teal);color:var(--teal-d)}
+.tbtn.on{background:var(--user);border-color:var(--user);color:#fff}
+.tbtn.save{background:var(--teal);border-color:var(--teal);color:#fff}
+.tbtn.save.dirty{box-shadow:0 0 0 3px rgba(19,168,180,.3)}
+.tbtn.prog b{color:var(--teal-d)}
+.prog-panel{position:absolute;right:0;top:44px;width:320px;max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.12);padding:12px 14px;display:none}
+.prog-panel.open{display:block}
+.prog-panel h5{margin:4px 0 8px;font-size:14px}
+.prog-panel a{display:flex;gap:8px;align-items:center;text-decoration:none;color:var(--ink);font-size:13.5px;padding:5px 4px;border-radius:6px}
+.prog-panel a:hover{background:#f4f6f8}
+.prog-panel .ok{color:var(--pro);font-weight:800;width:16px}
+.prog-panel .no{color:var(--user);font-weight:800;width:16px}
+.prog-panel .legend{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:12.5px;color:var(--ink2);display:grid;gap:4px}
+/* sections */
+section.part{margin-top:34px;scroll-margin-top:60px}
+.part-title{display:flex;align-items:baseline;gap:12px;margin:0 0 14px}
+.part-title .no{font-size:13px;font-weight:800;color:var(--teal-d);background:var(--teal-l);border-radius:6px;padding:2px 8px}
+.part-title h2{font-size:23px;margin:0;font-weight:800}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px 24px;margin-bottom:14px}
+.card h3{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
+.card h4{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
+.src{font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff;cursor:default}
+.src.auction{background:var(--auction)} .src.mcp{background:var(--mcp)} .src.field{background:var(--field)} .src.calc{background:var(--calc)} .src.user{background:var(--user)}
+.lock{font-size:11.5px;color:var(--ink3);font-weight:600;display:none}
+body.editing .lock{display:inline}
+.utabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
+.utab{border:1px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:999px;padding:5px 14px;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.utab.on{background:var(--teal);color:#fff}
+.unit-blk.u-hide{display:none}
+.u-title{font-weight:800;color:var(--teal-d);margin:6px 0 8px;font-size:15px}
+.unit-blk+.unit-blk{border-top:1px dashed #cfd8dc;padding-top:10px;margin-top:12px}
+.utabs ~ .unit-blk .u-title{display:none}
+table.qa td.q{width:170px;font-weight:700;background:#f6f8f9;white-space:nowrap}
+table.qa td.na .view-only{color:#9aa5ad}
+table.qa textarea.ed{width:100%}
+.box.gap{background:#fff8e1;border:1px solid #f0c36d;border-radius:10px;padding:12px 16px;margin-bottom:12px}
+.box.gap h4{margin:0 0 6px}
+.lead{font-size:16.5px;font-weight:600;background:var(--teal-l);border-left:4px solid var(--teal);border-radius:6px;padding:12px 16px;margin:0 0 14px;white-space:pre-line}
+.muted{color:var(--ink3);font-size:13px}
+.need{display:inline-block;color:#8a6d00;background:var(--user-l);border:1px dashed var(--user);border-radius:6px;padding:3px 10px;font-size:13px;font-weight:600}
+.empty{color:var(--ink3);font-size:13.5px;background:#f7f9fa;border:1px dashed var(--line);border-radius:8px;padding:10px 14px;margin:0}
+/* editable fields */
+.ed{width:100%;border:1.5px dashed var(--user);background:var(--user-l);border-radius:8px;padding:8px 10px;color:var(--ink);resize:vertical;line-height:1.5}
+.ed:focus{outline:none;border-style:solid;box-shadow:0 0 0 3px rgba(217,164,0,.2)}
+textarea.ed{min-height:70px}
+.ed-label{font-size:12.5px;font-weight:700;color:#8a6d00;margin:10px 0 4px;display:block}
+.ed-hint{font-size:12px;color:var(--ink3);margin-top:3px}
+.edit-only{display:none!important}
+body.editing .edit-only{display:revert!important}
+body.editing .view-only{display:none!important}
+.addbtn{border:1.5px dashed var(--user);background:#fff;color:#8a6d00;border-radius:8px;padding:7px 14px;font-weight:700;font-size:13.5px;cursor:pointer}
+.addbtn:hover{background:var(--user-l)}
+.xbtn{border:1px solid var(--line);background:#fff;color:var(--ink3);border-radius:50%;width:24px;height:24px;line-height:20px;padding:0;cursor:pointer;font-size:15px;flex:none}
+.xbtn:hover{border-color:var(--con);color:var(--con)}
+/* kv */
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.kv div{display:grid;grid-template-columns:96px 1fr;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:14px}
+.kv dt{background:#f7f9fa;color:var(--ink2);font-weight:600;padding:8px 10px;margin:0}
+.kv dd{margin:0;padding:8px 10px;word-break:keep-all}
+.kv .strong dd{font-weight:800;color:var(--teal-d)}
+/* tables */
+.tbl-wrap{overflow-x:auto;margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px}
+th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f7f9fa;color:var(--ink2);font-weight:700;white-space:nowrap}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.hl td{background:#fff8e6} tr.hl-red td{background:#fdecec}
+/* points */
+.points{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;list-style:none;margin:0 0 14px;padding:0}
+.points li{border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 36px;font-size:14.5px;position:relative}
+.points li:before{content:"✓";position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:var(--teal);color:#fff;font-size:11px;text-align:center;line-height:18px;font-weight:800}
+ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
+/* map */
+.mtabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px 8px;border-bottom:1px solid var(--line);background:#fafbfc}
+.mtab{border:1px solid transparent;background:none;border-radius:8px;padding:5px 12px;font-weight:700;font-size:13.5px;color:var(--ink2);cursor:pointer}
+.mtab.on{background:#fff;border-color:var(--line);color:var(--teal-d);box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.mtab-tools{margin-left:auto;display:flex;gap:4px;align-items:center;flex-wrap:wrap}
+.mini{border:1px solid var(--line);background:#fff;border-radius:6px;padding:3px 9px;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer;text-decoration:none}
+.mini.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .gpane,.ppane{position:relative}
+.ppane .map-warn{left:54px}
+.stack{position:relative;height:440px;background:#e8edf0}
+.stack.region{height:480px}
+.stack iframe.gmap{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+.stack .overlay{position:absolute;inset:0;z-index:2;background:transparent!important;pointer-events:none}
+.stack .overlay .leaflet-marker-icon{pointer-events:auto}
+.stack .overlay .leaflet-tooltip{pointer-events:none!important}
+.stack .overlay.editing{pointer-events:auto;cursor:crosshair}
+.stack .overlay.off{display:none}
+.stack .map-warn{z-index:3}
+.stack.kakao{height:auto;background:#eef1f3;overflow:hidden}
+.stack.kakao iframe.kmap{position:relative;display:block;width:100%;height:490px;border:0;pointer-events:none}
+.kov{position:absolute;inset:0;z-index:2;pointer-events:none}
+.kov.off{display:none}
+.kov.editing{pointer-events:auto;cursor:crosshair}
+.kov.cal{background:rgba(217,164,0,.06);outline:3px dashed var(--user);outline-offset:-3px}
+.kov .kp{position:absolute;transform:translate(-50%,-50%);pointer-events:auto}
+.ktag{position:absolute;white-space:nowrap;font-size:12px;font-weight:600;background:rgba(255,255,255,.92);border:1px solid #dde3e8;border-radius:6px;padding:1px 6px;color:#16202a;pointer-events:none}
+.ktag b{font-weight:800}
+.ktag.dist{transform:translate(-50%,-50%);font-size:11px;color:#4a5866;padding:0 5px}
+.ktag.selfl{background:#c62828;color:#fff;border-color:#c62828;font-weight:800}
+.cal-banner{position:absolute;z-index:4;left:50%;top:10px;transform:translateX(-50%);background:#16202a;color:#fff;border-radius:10px;padding:8px 14px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center;white-space:nowrap}
+.srctabs{display:inline-flex;gap:2px;margin-right:6px;padding-right:8px;border-right:1px solid var(--line)}
+.kakao-in{margin:4px 0 12px}
+.selfloc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--user-l);border-bottom:1px dashed var(--user);font-size:13px}
+.selfloc b{color:#8a6d00}
+.selfloc input.ed{flex:1;width:auto;min-width:220px;padding:5px 8px}
+.selfloc.need-loc{background:#fff1b8}
+.zoombox{display:inline-flex;align-items:center;gap:4px;margin-left:6px}
+.nudge{display:inline-flex;align-items:center;gap:3px;margin-left:auto}
+.pinmap{background-color:#f3f6f8;background-image:linear-gradient(#e3e8ec 1px,transparent 1px),linear-gradient(90deg,#e3e8ec 1px,transparent 1px);background-size:40px 40px}
+.stack .leaflet-container{background:transparent}
+.leaflet-tooltip.lbl.dist{font-size:11px;font-weight:600;color:#4a5866;background:rgba(255,255,255,.85);box-shadow:none;border-color:#dde3e8;padding:0 5px}
+.leaflet-tooltip.lbl.dist:before{display:none}
+.rad-lbl{display:inline-block;font-size:11px;font-weight:700;color:#c62828;background:rgba(255,255,255,.85);border-radius:4px;padding:0 5px;white-space:nowrap}
+.mapbox{position:relative;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:12px}
+.map{height:430px;background:#e8edf0}
+.map.region{height:460px}
+@media print{.mtabs .mtab-tools{display:none}}
+.map-tools{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 10px;background:var(--user-l);border-bottom:1px dashed var(--user);font-size:13px}
+.map-tools .kind-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.map-tools .kind-btn.sel{border-color:var(--ink);box-shadow:0 0 0 2px rgba(0,0,0,.08)}
+.map-tools .dot,.legend-row .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.legend-row{display:flex;flex-wrap:wrap;gap:12px;padding:8px 12px;font-size:12.5px;color:var(--ink2);border-top:1px solid var(--line);background:#fafbfc}
+.legend-row span{display:inline-flex;align-items:center;gap:5px}
+.map-warn{position:absolute;z-index:500;left:10px;top:10px;background:#fff;border:1px solid var(--user);border-radius:8px;padding:6px 10px;font-size:12.5px;font-weight:600;color:#8a6d00;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.pin{width:14px;height:14px;border-radius:50%;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.pin.self{width:22px;height:22px;border-width:3px}
+.pin.num{width:22px;height:22px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px;font-weight:800;border-width:2px}
+.leaflet-tooltip.lbl{font-family:inherit;font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.leaflet-tooltip.lbl.self{font-size:13px;background:#c62828;color:#fff;border-color:#c62828}
+.leaflet-tooltip.lbl.self:before{border-top-color:#c62828}
+.marker-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px;margin-top:6px}
+.marker-row{display:flex;gap:6px;align-items:center;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+.marker-row input{flex:1;min-width:0;border:none;background:transparent;padding:2px}
+.marker-row input:focus{outline:1px solid var(--user)}
+/* gallery */
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.gallery.one{grid-template-columns:1fr}
+figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+figure img{display:block;width:100%;height:auto;background:#fafbfc}
+figcaption{font-size:13.5px;color:var(--ink);padding:9px 12px;border-top:1px solid var(--line)}
+figcaption b{display:block;font-weight:700}
+figcaption p{margin:3px 0 0;color:var(--ink2);font-size:13px;white-space:pre-line}
+figure .ph-edit{padding:8px 10px;display:grid;gap:6px;border-top:1px solid var(--line);background:#fffdf2}
+figure .ph-edit .row{display:flex;gap:6px;align-items:center}
+.drop{border:2px dashed var(--user);border-radius:10px;background:var(--user-l);padding:20px;text-align:center;color:#8a6d00;font-weight:700;cursor:pointer;margin-bottom:12px}
+.drop.over{background:#fff1b8}
+.drop small{display:block;font-weight:500;color:var(--ink2);margin-top:4px}
+/* comps */
+.comps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.comp{border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px}
+.comp.self{border-color:var(--teal);box-shadow:0 0 0 2px var(--teal-l)}
+.comp .nm{font-weight:800;font-size:14.5px}
+.comp .tag{float:right;font-size:11px;font-weight:700;border-radius:4px;padding:1px 6px;background:#eef1f4;color:var(--ink2)}
+.comp.self .tag{background:var(--teal);color:#fff}
+.comp .ad{color:var(--ink3);font-size:12.5px;margin-bottom:6px}
+.comp .pr{margin-top:6px;display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.comp .pr span{color:var(--ink3)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.stat b{display:block;font-size:19px;font-weight:800;color:var(--teal-d)}
+.stat span{font-size:12.5px;color:var(--ink2)}
+/* floors */
+.floors{display:flex;flex-direction:column;gap:6px;max-width:560px}
+.floor{display:grid;grid-template-columns:70px 1fr 90px;align-items:center;border-radius:8px;background:#eef8f9;padding:9px 14px;font-size:14px}
+.floor b{color:var(--teal-d)} .floor .ar{text-align:right;color:var(--ink2);font-variant-numeric:tabular-nums}
+.floor.warn{background:var(--con-l)} .floor.warn b{color:var(--con)}
+.flag{display:inline-block;font-size:12px;font-weight:800;border-radius:4px;padding:2px 8px}
+.flag.bad{background:var(--con);color:#fff} .flag.ok{background:var(--pro-l);color:var(--pro)}
+/* brokers (horizontal) */
+.brk-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+table.brk{border-collapse:separate;border-spacing:0;width:auto;min-width:100%;font-size:13.5px}
+table.brk th,table.brk td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:8px 10px;vertical-align:top;min-width:240px;max-width:340px;white-space:pre-line}
+table.brk th.q,table.brk td.q{position:sticky;left:0;z-index:2;background:#f7f9fa;min-width:150px;max-width:170px;width:170px;font-weight:700;color:var(--ink2);white-space:normal}
+table.brk thead th{background:#f7fbfb;position:sticky;top:0}
+table.brk thead th.q{z-index:3}
+table.brk tr.grp td{background:var(--teal-l);color:var(--teal-d);font-weight:800;font-size:12.5px;padding:5px 10px}
+table.brk tr.grp td.q{background:var(--teal-l);color:var(--teal-d)}
+table.brk .bh{display:flex;gap:6px;align-items:center;justify-content:space-between}
+table.brk .bh b{font-size:15px;color:var(--ink)}
+table.brk td.na{color:var(--ink3)}
+table.brk img.namecard{width:100%;max-width:300px;border-radius:6px;border:1px solid var(--line);display:block}
+table.brk .ed{min-height:38px;font-size:13.5px;padding:6px 8px}
+table.brk td.addcol{min-width:120px;background:#fffdf2;text-align:center;vertical-align:middle}
+.brk-print{display:none}
+/* calc */
+.calc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.btn{font-size:13.5px;font-weight:700;border:1px solid var(--teal);background:#fff;color:var(--teal-d);border-radius:8px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--teal-l)}
+table.calc{font-size:13.5px;min-width:620px}
+table.calc th:first-child,table.calc td:first-child{position:sticky;left:0;background:#fff;z-index:1}
+table.calc td.grp{background:var(--teal-l);color:var(--teal-d);font-weight:800;font-size:12.5px}
+table.calc tr.sub td{background:#f7f9fa;font-weight:700}
+table.calc tr.key td{background:#fff8e6;font-weight:800}
+table.calc input{width:100%;min-width:110px;font-variant-numeric:tabular-nums;text-align:right;border:1px dashed var(--user);border-radius:6px;padding:4px 7px;background:var(--user-l)}
+table.calc input:focus{outline:2px solid var(--user);border-style:solid}
+table.calc input.lbl{text-align:center;font-weight:800;background:#fff;border-style:solid;border-color:var(--line)}
+.case-hd{display:flex;align-items:center;gap:4px}
+.neg{color:var(--con)}
+.note-list{font-size:12.5px;color:var(--ink3);margin:10px 0 0;padding-left:18px}
+/* conclusion */
+.concl{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.box{border-radius:12px;padding:16px 18px}
+.box h4{margin:0 0 8px;font-size:15px}
+.box ul{margin:0;padding-left:18px} .box li{margin:3px 0}
+.box.pro{background:var(--pro-l)} .box.pro h4{color:var(--pro)}
+.box.con{background:var(--con-l)} .box.con h4{color:var(--con)}
+.box.risk{background:var(--risk-l);grid-column:1/-1} .box.risk h4{color:var(--risk)}
+.verdict{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.verdict .box{background:#fff;border:2px solid var(--teal)}
+.verdict h4{color:var(--teal-d)}
+.verdict p{margin:0;white-space:pre-line;font-weight:600}
+.issues-ed{display:grid;gap:6px}
+.issues-ed .row{display:grid;grid-template-columns:180px 1fr 24px;gap:6px;align-items:start}
+footer{margin-top:40px;color:var(--ink3);font-size:12.5px;border-top:1px solid var(--line);padding-top:14px}
+.static-note{background:#fff8db;color:#5c4a00;border-bottom:1px solid #e9d27a;padding:10px max(16px,env(safe-area-inset-left,0px));font-size:14px;text-align:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#16202a;color:#fff;padding:10px 18px;border-radius:10px;font-size:14px;z-index:2000;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+@media (max-width:760px){
+  .hero h1{font-size:23px}
+  .card{padding:16px}
+  .concl,.verdict{grid-template-columns:1fr}
+  .kv div{grid-template-columns:86px 1fr}
+  .bar .wrap{flex-wrap:wrap}
+  .bar nav{order:2;flex-basis:100%}
+  .tools{width:100%;justify-content:flex-end}
+  .map{height:340px}
+  .issues-ed .row{grid-template-columns:1fr 24px}
+  .issues-ed .row textarea{grid-column:1/2}
+}
+@media print{
+  .unit-blk.u-hide{display:block!important} .utabs{display:none} .utabs ~ .unit-blk .u-title{display:block}
+  @page{size:A4;margin:10mm}
+  body{background:#fff;font-size:11.5px;line-height:1.5}
+  .bar,.edit-only,.map-tools,.addbtn,.xbtn,.btn,.drop,.calc-bar{display:none!important}
+  .wrap{max-width:none;padding:0}
+  .hero .wrap{padding:18px 16px} .hero h1{font-size:22px}
+  section.part{margin-top:14px}
+  #s-brokers,#s-calc{break-before:page}
+  .part-title,.card h3,h4{break-after:avoid}
+  .card{padding:12px 14px;margin-bottom:8px;break-inside:auto}
+  tr,figure,.comp,.box,.kv div,.floor,.mapbox{break-inside:avoid}
+  .map{height:300px} .map.region{height:320px}
+  .gallery{grid-template-columns:repeat(3,1fr);gap:8px}
+  figure img{max-height:300px;object-fit:cover}
+  table{font-size:10.5px} th,td{padding:4px 6px}
+  table.calc{min-width:0} table.calc td:first-child{min-width:150px}
+  table.calc input{border:none;background:transparent;padding:0;min-width:0;font-size:10.5px}
+  .brk-wrap{display:none} .brk-print{display:block}
+  .brk-print .one{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px;break-inside:avoid}
+  .brk-print h3{margin:0 0 6px;font-size:14px}
+  .brk-print dl{display:grid;grid-template-columns:150px 1fr;margin:0;font-size:10.5px}
+  .brk-print dt{color:var(--ink2);font-weight:700;padding:2px 0;border-top:1px solid var(--line)}
+  .brk-print dd{margin:0;padding:2px 0;border-top:1px solid var(--line);white-space:pre-line}
+  .brk-print img{max-width:200px;float:right;margin-left:10px}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div id="app"><!--APP-->
+<!--/APP--></div>
+<script id="report-data" type="application/json">/*__DATA__*/</script>
+<script>/*__LEAFLET_JS__*/</script>
+<script>
+(function(){
+/* 저장할 때 쓸 원본 HTML (렌더링 전 상태) */
+const MK1 = '<!-' + '-APP-->', MK2 = '<!-' + '-/APP-->';
+const PRISTINE = (() => { const h = '<!doctype html>\n' + document.documentElement.outerHTML, a = h.indexOf(MK1), b = h.indexOf(MK2, a); return h.slice(0, a + MK1.length) + h.slice(b); })();
+let STATIC = false;
+const S = JSON.parse(document.getElementById('report-data').textContent);
+let EDIT = false, DIRTY = false, MAPS = [];
+
+/* ---------- 기본 구조 보정 ---------- */
+S.meta = S.meta || {}; S.auction = S.auction || {}; S.location = S.location || {}; S.region = S.region || {};
+S.building = S.building || {}; S.rights = S.rights || {}; S.market = S.market || {}; S.calc = S.calc || {};
+S.conclusion = S.conclusion || {}; S.photos = S.photos || []; S.brokers = S.brokers || [];
+S.region.issues = S.region.issues || [];
+S.location.map = S.location.map || {}; S.region.map = S.region.map || {};
+S.location.map.markers = S.location.map.markers || []; S.region.map.markers = S.region.map.markers || [];
+S.market.map = S.market.map || {}; S.market.map.markers = S.market.map.markers || [];
+// 예전 형식(target 배열, recos 배열) → 텍스트 칸으로 변환
+S.brokers.forEach(b => {
+  b.answers = b.answers || {};
+  if (Array.isArray(b.target) && !b.targetText) b.targetText = b.target.map(x => x[0] + ': ' + x[1]).join('\n');
+  if (Array.isArray(b.recos) && !b.recosText) b.recosText = b.recos.map(r => [r.name, r.addr, r.price, r.fee, r.reason, r.etc].filter(Boolean).join(' · ')).join('\n');
+  delete b.target; delete b.recos;
+});
+
+S.mgmt = S.mgmt || {}; S.mgmt.answers = S.mgmt.answers || {};
+/* 여러 호실(사건번호가 다른 호실 묶음) — units[]가 있으면 개요·현황·권리·사진을 호실별로 */
+const UNITS = Array.isArray(S.units) && S.units.length ? S.units : null;
+let CUR_U = 0;
+if (UNITS) UNITS.forEach(u => { u.auction = u.auction || {}; u.rights = u.rights || {}; u.photos = u.photos || []; });
+const T = S.meta.type || '';
+const IS_FIELD = S.meta.kind !== '물건추천';
+const IS_COMMERCIAL = T === '근린상가' || T === '지식산업센터';
+const IS_HOUSE = T === '근린주택';
+const A = S.auction;
+const usum = k => UNITS ? UNITS.reduce((t, u) => t + (+u.auction[k] || 0), 0) : 0;
+if (UNITS) {
+  if (A.caseNo == null || A.caseNo === '') A.caseNo = UNITS.map(u => u.auction.caseNo).filter(v => v != null && v !== '').join(' · ');
+}
+const APPR = A.appraisal || usum('appraisal'), MINP = A.minPrice || usum('minPrice');
+
+/* ---------- helpers ---------- */
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const has = v => v != null && v !== '' && !(Array.isArray(v) && v.length === 0);
+const won = n => (n == null || n === '' || isNaN(n)) ? '-' : Math.round(n).toLocaleString('ko-KR');
+const eok = n => { if (n == null || isNaN(n)) return '-'; const v = Math.round(n), e = Math.floor(Math.abs(v) / 1e8), m = Math.round((Math.abs(v) % 1e8) / 1e4), s = v < 0 ? '-' : ''; return e && m ? `${s}${e}억 ${m.toLocaleString('ko-KR')}만` : e ? `${s}${e}억` : `${s}${m.toLocaleString('ko-KR')}만`; };
+const pct = (n, d = 1) => (n == null || !isFinite(n)) ? '-' : (n * 100).toFixed(d) + '%';
+const lines = v => Array.isArray(v) ? v.filter(has) : (has(v) ? String(v).split('\n').filter(x => x.trim()) : []);
+const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], S);
+const setP = (p, v) => { const ks = p.split('.'); let o = S; ks.slice(0, -1).forEach(k => { if (o[k] == null) o[k] = /^\d+$/.test(k) ? [] : {}; o = o[k]; }); o[ks[ks.length - 1]] = v; };
+const fetched = S.meta.fetchedAt ? ` (${S.meta.fetchedAt} 조회)` : '';
+const SRC = {
+  auction: ['auction', '옥션원', '스터디원이 붙여넣은 옥션원 정보를 옮긴 값'],
+  mcp: ['mcp', '레벨업 MCP', '레벨업 MCP에서 자동으로 불러온 값' + fetched],
+  field: ['field', '현장 조사', '임장 · 중개사 방문에서 작성자가 입력'],
+  user: ['user', '작성자 입력', '작성자가 직접 입력하는 칸 — 편집 모드에서 수정'],
+  calc: ['calc', '자동 계산', '입력값으로 계산'],
+};
+const src = k => SRC[k] ? `<span class="src ${SRC[k][0]}" title="${esc(SRC[k][2])}">${SRC[k][1]}</span>` : '';
+const lock = '<span class="lock">· 자동 불러옴, 편집 불가</span>';
+function kv(rows){ const r = rows.filter(x => has(x[1])); return r.length ? `<dl class="kv">${r.map(([k, v, s]) => `<div class="${s ? 'strong' : ''}"><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''; }
+function table(cols, rows, o = {}){
+  if (!has(rows)) return '';
+  const n = o.num || [], hl = o.hl || (() => '');
+  return `<div class="tbl-wrap"><table><thead><tr>${cols.map((c, i) => `<th class="${n.includes(i) ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${hl(r)}">${r.map((c, i) => `<td class="${n.includes(i) ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+function gallery(imgs, one){ const a = (imgs || []).filter(i => i && i.src); return a.length ? `<div class="gallery ${one ? 'one' : ''}">${a.map(i => `<figure><img src="${i.src}" alt="${esc(i.caption || '')}">${has(i.caption) ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''; }
+function bullets(a){ a = lines(a); return a.length ? `<ul class="plain">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
+function card(title, body, k, auto){ return body ? `<div class="card"><h3>${esc(title)} ${src(k)} ${auto ? lock : ''}</h3>${body}</div>` : ''; }
+function uTabs(){ return UNITS && !STATIC ? `<div class="utabs">${UNITS.map((u, i) => `<button class="utab ${i === CUR_U ? 'on' : ''}" data-act="unit" data-i="${i}">${esc(u.label || '호실 ' + (i + 1))}</button>`).join('')}<span class="muted">호실을 고르면 개요 · 현황 · 권리 · 사진이 함께 바뀌어요</span></div>` : ''; }
+function uBlk(i, html){ return `<div class="unit-blk ${!STATIC && i !== CUR_U ? 'u-hide' : ''}" data-u="${i}"><div class="u-title">${esc(UNITS[i].label || '호실 ' + (i + 1))}</div>${html || '<p class="muted">내용 없음</p>'}</div>`; }
+
+/* 작성자 입력 칸: 보기 모드에선 값(또는 '입력 필요'), 편집 모드에선 입력창 */
+function fText(path, o = {}){
+  const v = getP(path);
+  const view = has(v) ? (o.lead ? `<p class="lead">${esc(v)}</p>` : `<p style="margin:0 0 10px;white-space:pre-line">${esc(v)}</p>`) : `<p style="margin:0 0 10px"><span class="need">${esc(o.label || '입력')} 필요</span></p>`;
+  const edit = `<div class="edit-only">${o.label ? `<label class="ed-label">${esc(o.label)}</label>` : ''}<textarea class="ed" data-path="${path}" rows="${o.rows || 2}" placeholder="${esc(o.ph || '')}">${esc(v || '')}</textarea>${o.hint ? `<div class="ed-hint">${esc(o.hint)}</div>` : ''}</div>`;
+  return `<div class="view-only">${view}</div>${edit}`;
+}
+function fList(path, o = {}){
+  const v = lines(getP(path));
+  const view = v.length ? (o.render ? o.render(v) : bullets(v)) : `<p class="view-only" style="margin:0 0 10px"><span class="need">${esc(o.label || '입력')} 필요</span></p>`;
+  const edit = `<div class="edit-only">${o.label ? `<label class="ed-label">${esc(o.label)} <span class="muted">(한 줄에 하나씩)</span></label>` : ''}<textarea class="ed" data-path="${path}" data-list="1" rows="${Math.max(3, v.length + 1)}" placeholder="${esc(o.ph || '')}">${esc(v.join('\n'))}</textarea></div>`;
+  return `<div class="view-only">${view}</div>${edit}`;
+}
+
+/* ---------- 입력 현황 체크 ---------- */
+function checks(){
+  const cs = S.calc.cases || [];
+  const list = [
+    ['한 줄 물건설명', 's-overview', has(A.summary)],
+    ['입지 포인트', 's-location', lines(S.location.points).length > 0],
+    ['지도 — 본건 위치 확인', 's-location', !!S.location.map.confirmed],
+    ['투자 선정 이유', 's-region', has(S.region.reason)],
+    ['개발 호재 · 이슈', 's-region', S.region.issues.some(i => has(i.title))],
+  ];
+  if (IS_FIELD) {
+    list.push(['현장 사진', 's-photos', S.photos.length > 0]);
+    list.push(['부동산 조사 (1곳 이상)', 's-brokers', S.brokers.some(b => has(b.name))]);
+    list.push(['관리실 조사', 's-mgmt', MGMT.some(([k]) => has(S.mgmt.answers[k]))]);
+  }
+  list.push(['수익률 — 월세 · 매도가', 's-calc', cs.some(c => +c.rent > 0) && cs.some(c => +c.sale > 0)]);
+  if (IS_FIELD) list.push(['손품 vs 현장 차이', 's-concl', has(S.conclusion.gap)]);
+  list.push(['장점', 's-concl', lines(S.conclusion.pros).length > 0]);
+  list.push(['단점', 's-concl', lines(S.conclusion.cons).length > 0]);
+  list.push(['리스크', 's-concl', lines(S.conclusion.risks).length > 0]);
+  list.push(['결론 I', 's-concl', has(S.conclusion.c1)]);
+  list.push(['결론 II', 's-concl', has(S.conclusion.c2)]);
+  return list;
+}
+function updateProgress(){
+  const c = checks(), done = c.filter(x => x[2]).length;
+  const b = document.getElementById('prog-count'); if (b) b.textContent = `${done}/${c.length}`;
+  const p = document.getElementById('prog-list');
+  if (p) p.innerHTML = c.map(([l, id, ok]) => `<a href="#${id}"><span class="${ok ? 'ok' : 'no'}">${ok ? '✓' : '○'}</span>${esc(l)}</a>`).join('');
+  const sv = document.getElementById('btn-save'); if (sv) sv.classList.toggle('dirty', DIRTY);
+}
+function touch(){ DIRTY = true; updateProgress(); }
+
+/* ---------- 지도 ---------- */
+const KINDS = {
+  self: ['본건', '#c62828'], station: ['역', '#1e63d6'], school: ['학교', '#1a9a54'], mart: ['마트·상권', '#e07b00'],
+  issue: ['호재·개발', '#7b3fd1'], comp: ['비교 물건', '#5f6b76'], rent: ['임대 사례', '#0f7c8a'], sale: ['매매·실거래', '#8d5a2b'], etc: ['기타', '#7d8a96'],
+};
+const zDef = key => key === 'region' ? 14 : (key === 'market' ? 17 : 16);
+const zOf = key => S[key].map.gzoom || zDef(key);
+function gSrc(key){
+  const M = S[key].map;
+  const q = A.lat ? `${A.lat},${A.lng}` : (A.roadAddress || A.address || '').replace(/\s*외\s*\d+\s*필지/g, '').split(',')[0].replace(/\(.*?\)/g, '').trim();
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${zOf(key)}&t=${M.gview === 'k' ? 'k' : 'm'}&hl=ko&output=embed`;
+}
+function gLink(){ const q = A.lat ? `${A.lat},${A.lng}` : (A.roadAddress || A.address || ''); return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`; }
+function mapSection(key, opt){
+  const M = S[key].map, kinds = opt.kinds, hide = !!M.hidePins;
+  if (STATIC) {
+    const rows = A.lat ? M.markers.map((m, i) => [(key === 'market' ? (i + 1) + '. ' : '') + (KINDS[m.kind] || KINDS.etc)[0], m.label || '', fmtD(dist([+A.lat, +A.lng], [m.lat, m.lng])), m.note || '']) : [];
+    return `<div class="mapbox"><div class="empty" style="margin:10px">지도는 브라우저로 열면 보여요 · <a href="${gLink()}">구글 지도에서 위치 보기</a>${M.radius ? ` · 표시 반경 ${fmtD(+M.radius)}` : ''}</div>${rows.length ? `<div style="padding:0 10px 10px">${table(['종류', '이름', '본건에서 직선거리', '메모'], rows)}</div>` : ''}</div>${M.capture ? `<figure style="margin-bottom:12px"><img src="${M.capture}" alt="지도 캡처"><figcaption>${esc(M.captureCaption || '지도 캡처')}</figcaption></figure>` : ''}`;
+  }
+  const canOverlay = !!A.lat;
+  if (useKakao(M)) return kakaoSection(key, opt);
+  return `<div class="mapbox">
+    <div class="mtabs">
+      ${M.kakao ? srcTabs(key, 'google') : ''}
+      <button class="mini ${M.gview !== 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="m">지도</button><button class="mini ${M.gview === 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="k">위성</button>
+      <span class="zoombox"><button class="mini" data-act="g-zoom" data-map="${key}" data-d="-1" title="넓게 보기">−</button><span class="muted">확대 ${zOf(key)}</span><button class="mini" data-act="g-zoom" data-map="${key}" data-d="1" title="가깝게 보기">+</button></span>
+      ${canOverlay ? `<button class="mini ${hide ? '' : 'on'}" data-act="pins-toggle" data-map="${key}">핀 ${hide ? '보이기' : '숨기기'} (${M.markers.length + 1})</button>` : ''}
+      <a class="mini" style="margin-left:auto" href="${gLink()}" target="_blank" rel="noopener">구글 지도에서 크게 ↗</a>
+    </div>
+    ${(key === 'location' || !canOverlay) ? `<div class="selfloc edit-only ${canOverlay ? '' : 'need-loc'}">
+      <b>본건 위치</b>
+      <input class="ed" id="selfloc-${key}" placeholder="구글 지도 좌표(예: 37.4856, 127.0177) 또는 구글 지도 링크 붙여넣기" value="${A.lat ? esc(A.lat + ', ' + A.lng) : ''}">
+      <button class="mini on" data-act="set-self" data-map="${key}">적용</button>
+      <span class="ed-hint" style="flex-basis:100%">구글 지도(google.com/maps)에서 본건 건물을 <b>마우스 오른쪽 클릭 → 맨 위 숫자(좌표)</b>를 누르면 복사돼요. 붙여넣고 [적용]을 누르면 세 지도 모두 그 위치로 맞춰져요.${canOverlay ? ' 위치가 조금 어긋나면 빨간 본건 핀을 끌어서 옮겨도 돼요.' : ''}</span>
+    </div>` : ''}
+    <div class="map-tools edit-only" data-map="${key}">
+      <b style="color:#8a6d00">핀 편집</b> 종류 선택 후 지도를 클릭하면 추가 · 핀은 끌어서 이동 · <b>빨간 본건 핀을 실제 건물로 끌면</b> 지도가 그 위치로 다시 맞춰져요
+      ${kinds.map(k => `<button class="kind-btn ${selKind[key] === k ? 'sel' : ''}" data-kind="${k}"><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</button>`).join('')}
+      <label>반경 <select data-radius="${key}">${['', '300', '500', '1000', '2000'].map(r => `<option value="${r}" ${String(M.radius || '') === r ? 'selected' : ''}>${r ? (r >= 1000 ? r / 1000 + 'km' : r + 'm') : '없음'}</option>`).join('')}</select></label>
+      <span class="nudge" title="구글 지도의 빨간 핀과 우리 본건 핀이 어긋나 보이면 핀 레이어를 옮겨 맞추세요">위치 보정
+        <button class="mini" data-act="nudge" data-map="${key}" data-dx="-2" data-dy="0">←</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="2" data-dy="0">→</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="-2">↑</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="2">↓</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="0" data-reset="1">초기화</button>
+        <span class="muted">${M.dx || 0}, ${M.dy || 0}px</span></span>
+    </div>
+    <div class="stack ${key === 'region' ? 'region' : ''}">
+      <iframe class="gmap" src="${gSrc(key)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>
+      ${canOverlay ? `<div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-${key}" style="transform:translate(${M.dx || 0}px,${M.dy || 0}px)"></div>` : ''}
+      ${!canOverlay ? `<div class="map-warn">본건 좌표가 없어 핀을 올릴 수 없어요 — 편집 모드에서 [본건 위치] 칸에 구글 지도 좌표를 붙여넣어 주세요</div>` : (!S.location.map.confirmed && key === 'location' ? `<div class="map-warn view-only">본건 좌표는 주변 지번 기준 근사값이에요 — 편집 모드에서 빨간 핀을 실제 건물로 옮겨 주세요</div>` : '')}
+    </div>
+    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? '핀 번호 = 아래 표 번호 · 핀에 마우스를 올리면 내용' : "선 위 숫자 = 본건에서 직선거리 · 지도 이동은 '구글 지도에서 크게'에서"}</span></div>
+  </div>
+  ${mapTail(key)}`;
+}
+const selKind = {location: 'station', region: 'issue', market: 'rent'};
+/* 구글 지도 좌표·링크에서 위도·경도 찾기 (한국 범위: 위도 33~39, 경도 124~132) */
+function parseLatLng(txt){
+  txt = String(txt || '');
+  const m3d = txt.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/); if (m3d) return [+m3d[1], +m3d[2]];
+  const at = txt.match(/@(-?\d+\.\d+),\s*(-?\d+\.\d+)/); if (at) return [+at[1], +at[2]];
+  const nums = (txt.match(/-?\d{2,3}\.\d{3,}/g) || []).map(Number);
+  for (let i = 0; i < nums.length - 1; i++) {
+    const a = nums[i], b = nums[i + 1];
+    if (a >= 33 && a <= 39 && b >= 124 && b <= 132) return [a, b];
+    if (b >= 33 && b <= 39 && a >= 124 && a <= 132) return [b, a];
+  }
+  return null;
+}
+function mapTail(key){
+  const M = S[key].map;
+  return `${key === 'market' ? pinTable(M) : ''}
+  ${M.capture ? `<figure style="margin-bottom:12px"><img src="${M.capture}" alt="지도 캡처"><figcaption>${has(M.captureCaption) ? esc(M.captureCaption) : '지도 캡처'}<span class="edit-only" style="float:right"><input class="ed" data-path="${key}.map.captureCaption" value="${esc(M.captureCaption || '')}" placeholder="캡처 설명 (예: 카카오맵 — 역까지 도보 경로)" style="width:260px;padding:3px 6px"> <button class="tbtn" data-act="cap-del" data-map="${key}">캡처 삭제</button></span></figcaption></figure>` : ''}
+  <div class="edit-only" style="margin-bottom:10px"><button class="addbtn" data-act="cap-up" data-map="${key}">${M.capture ? '지도 캡처 바꾸기' : '+ 지도 캡처 올리기 (카카오맵·네이버지도 등)'}</button> <span class="muted">동선·상권을 그린 캡처를 함께 보여줄 때</span></div>
+  <div class="edit-only"><label class="ed-label">핀 목록 — 이름 · 메모 수정</label><div class="marker-list">${M.markers.map((m, i) => `
+    <div class="marker-row"><span class="dot" style="background:${(KINDS[m.kind] || KINDS.etc)[1]};width:10px;height:10px;border-radius:50%;flex:none"></span>
+    <input data-path="${key}.map.markers.${i}.label" value="${esc(m.label || '')}" placeholder="이름">
+    <input data-path="${key}.map.markers.${i}.note" value="${esc(m.note || '')}" placeholder="메모 (예: 도보 8분)">
+    <button class="xbtn" data-act="del-marker" data-map="${key}" data-i="${i}" title="삭제">×</button></div>`).join('') || '<span class="muted">아직 추가한 핀이 없어요. 지도를 클릭해 추가하세요.</span>'}</div></div>`;
+}
+
+/* ---------- 카카오맵 '지도 퍼가기' + 두 점 맞추기 ---------- */
+let CAL = null; // {key, step, refI, self}
+const useKakao = M => !!(M.kakao && M.kakao.key) && M.src !== 'google';
+const srcTabs = (key, cur) => `<span class="srctabs"><button class="mtab ${cur === 'kakao' ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="kakao">카카오</button><button class="mtab ${cur === 'google' ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="google">구글</button></span>`;
+function kLink(){ return A.lat ? `https://map.kakao.com/link/map/${encodeURIComponent(S.meta.pinLabel || '본건')},${A.lat},${A.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(A.roadAddress || A.address || '')}`; }
+function kakaoInput(key){
+  const K = S[key].map.kakao;
+  return `<div class="edit-only kakao-in"><label class="ed-label">카카오맵 '지도 퍼가기' 코드 ${K ? '<span class="muted">(등록됨 · 바꾸려면 새 코드를 붙여넣기)</span>' : ''}</label>
+    <textarea class="ed" data-kakao="${key}" rows="2" placeholder="카카오맵(map.kakao.com)에서 본건을 찾아 '지도 퍼가기'로 만든 HTML 코드를 통째로 붙여넣으세요">${K ? esc(`timestamp ${K.timestamp} · key ${K.key}`) : ''}</textarea>
+    <div class="ed-hint">붙여넣은 뒤 [위치 맞추기]로 본건과 기준 핀 두 곳을 클릭하면 핀이 카카오 지도 위에 올라가요. ${K ? `<button class="tbtn" data-act="kakao-del" data-map="${key}">카카오 지도 빼기</button>` : ''}</div></div>`;
+}
+function kakaoSection(key, opt){
+  const M = S[key].map, K = M.kakao, kinds = opt.kinds, hide = !!M.hidePins, cal = CAL && CAL.key === key;
+  const refOpts = M.markers.map((m, i) => ({m, i})).sort((a, b) => (b.m.kind === 'station') - (a.m.kind === 'station'));
+  const ready = !!(K.cal && A.lat);
+  const banner = cal ? `<div class="cal-banner">${CAL.step === 1 ? '① 카카오 지도에서 <b>본건 건물</b> 위치를 클릭하세요' : `② 카카오 지도에서 <b>${esc((M.markers[CAL.refI] || {}).label || '기준 핀')}</b> 위치를 클릭하세요`} <button class="mini" data-act="k-cal-cancel">취소</button></div>` : '';
+  return `<div class="mapbox">
+    <div class="mtabs">${srcTabs(key, 'kakao')}
+      ${ready ? `<button class="mini ${hide ? '' : 'on'}" data-act="pins-toggle" data-map="${key}">핀 ${hide ? '보이기' : '숨기기'} (${M.markers.length + 1})</button>` : ''}
+      <a class="mini" style="margin-left:auto" href="${kLink()}" target="_blank" rel="noopener">카카오맵에서 크게 ↗</a></div>
+    <div class="map-tools edit-only" data-map="${key}">
+      <b style="color:#8a6d00">핀 편집</b> ${ready ? '종류 선택 후 지도를 클릭하면 추가' : '먼저 위치를 맞춰 주세요'}
+      ${kinds.map(k => `<button class="kind-btn ${selKind[key] === k ? 'sel' : ''}" data-kind="${k}"><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</button>`).join('')}
+      <label>반경 <select data-radius="${key}">${['', '300', '500', '1000', '2000'].map(r => `<option value="${r}" ${String(M.radius || '') === r ? 'selected' : ''}>${r ? (r >= 1000 ? r / 1000 + 'km' : r + 'm') : '없음'}</option>`).join('')}</select></label>
+      <span class="nudge">기준 핀 <select id="kref-${key}">${refOpts.map(({m, i}) => `<option value="${i}" ${K.cal && K.cal.ref && K.cal.ref.i === i ? 'selected' : ''}>${esc(m.label || KINDS[m.kind][0])}</option>`).join('')}</select>
+        <button class="mini on" data-act="k-cal" data-map="${key}" ${M.markers.length ? '' : 'disabled title="기준이 될 핀(역 등)이 하나 이상 있어야 해요"'}>위치 맞추기</button></span>
+    </div>
+    <div class="stack kakao ${key === 'region' ? 'region' : ''}" id="kstack-${key}" data-map="${key}">
+      <iframe class="kmap" id="kmap-${key}" title="카카오 지도" tabindex="-1"></iframe>
+      <div class="kov ${hide || (!ready && !cal) ? 'off' : ''} ${EDIT ? 'editing' : ''} ${cal ? 'cal' : ''}" id="kov-${key}" data-map="${key}"></div>
+      ${banner}
+      ${!ready && !cal ? `<div class="map-warn">카카오 지도와 핀의 위치를 아직 맞추지 않았어요 — 편집 모드에서 [위치 맞추기]</div>` : ''}
+    </div>
+    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? '핀 번호 = 아래 표 번호' : '선 위 숫자 = 본건에서 직선거리'} · 지도 이동은 '카카오맵에서 크게'에서</span></div>
+  </div>
+  ${mapTail(key)}`;
+}
+function kSrc(K, W, H){
+  const ts = String(K.timestamp).replace(/\D/g, ''), ky = String(K.key).replace(/[^A-Za-z0-9]/g, '');
+  return `<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:#eef1f3}</style></head><body><div id="daumRoughmapContainer${ts}" class="root_daum_roughmap root_daum_roughmap_landing"></div><script charset="UTF-8" class="daum_roughmap_loader_script" src="https://ssl.daumcdn.net/dmaps/map_js_init/roughmapLoader.js"><\/script><script charset="UTF-8">new daum.roughmap.Lander({"timestamp":"${ts}","key":"${ky}","mapWidth":"${W}","mapHeight":"${H}"}).render();<\/script></body></html>`;
+}
+const enu = ll => [(ll[1] - A.lng) * Math.cos(A.lat * Math.PI / 180) * 111320, -(ll[0] - A.lat) * 110574];
+function kT(K){
+  const c = K && K.cal; if (!c || !A.lat) return null;
+  const m = enu(c.ref.ll), vx = c.ref.px[0] - c.self[0], vy = c.ref.px[1] - c.self[1];
+  const lm = Math.hypot(m[0], m[1]), lp = Math.hypot(vx, vy); if (!lm || !lp) return null;
+  return {s: lp / lm, th: Math.atan2(vy, vx) - Math.atan2(m[1], m[0]), self: c.self};
+}
+function kToPx(T, ll, W){ const v = enu(ll), c = Math.cos(T.th), n = Math.sin(T.th); return [W / 2 + T.self[0] + T.s * (v[0] * c - v[1] * n), T.self[1] + T.s * (v[0] * n + v[1] * c)]; }
+function kFromPx(T, px, W){
+  const dx = (px[0] - W / 2 - T.self[0]) / T.s, dy = (px[1] - T.self[1]) / T.s, c = Math.cos(T.th), n = Math.sin(T.th);
+  const e = dx * c + dy * n, ny = -dx * n + dy * c;
+  return [+(A.lat - ny / 110574).toFixed(6), +(A.lng + e / (Math.cos(A.lat * Math.PI / 180) * 111320)).toFixed(6)];
+}
+function initKakao(key){
+  const M = S[key].map, K = M.kakao, st = document.getElementById('kstack-' + key); if (!st) return;
+  const ifr = document.getElementById('kmap-' + key), W = Math.max(280, Math.round(st.clientWidth)), H = key === 'region' ? 460 : 420;
+  ifr.style.height = (H + 70) + 'px';
+  if (ifr.dataset.w !== String(W)) { ifr.dataset.w = W; ifr.srcdoc = kSrc(K, W, H); }
+  const ov = document.getElementById('kov-' + key), T = kT(K);
+  if (!T) { ov.innerHTML = ''; return; }
+  const self = [+A.lat, +A.lng], P = kToPx(T, self, W), compact = key === 'market';
+  let svg = '', html = '';
+  if (M.radius) svg += `<circle cx="${P[0]}" cy="${P[1]}" r="${+M.radius * T.s}" fill="rgba(198,40,40,.05)" stroke="#c62828" stroke-width="2" stroke-dasharray="6 6"/>`;
+  M.markers.forEach((m, i) => {
+    const q = kToPx(T, [m.lat, m.lng], W), col = (KINDS[m.kind] || KINDS.etc)[1];
+    if (!compact) {
+      svg += `<line x1="${P[0]}" y1="${P[1]}" x2="${q[0]}" y2="${q[1]}" stroke="${col}" stroke-width="2" stroke-opacity=".75" stroke-dasharray="5 5"/>`;
+      html += `<span class="ktag dist" style="left:${(P[0] + q[0]) / 2}px;top:${(P[1] + q[1]) / 2}px">${fmtD(dist(self, [m.lat, m.lng]))}</span>`;
+      html += `<div class="pin kp" style="left:${q[0]}px;top:${q[1]}px;background:${col}"></div><span class="ktag" style="left:${q[0] + 10}px;top:${q[1]}px;transform:translate(0,-50%)"><b>${esc(m.label || '')}</b>${m.note ? ' ' + esc(m.note) : ''}</span>`;
+    } else html += `<div class="pin num kp" title="${esc((i + 1) + '. ' + (m.label || '') + ' ' + (m.note || ''))}" style="left:${q[0]}px;top:${q[1]}px;background:${col}">${i + 1}</div>`;
+  });
+  html += `<div class="pin self kp" style="left:${P[0]}px;top:${P[1]}px;background:${KINDS.self[1]}"></div><span class="ktag selfl" style="left:${P[0]}px;top:${P[1] - 16}px;transform:translate(-50%,-100%)">${esc(S.meta.pinLabel || '본건')}</span>`;
+  ov.innerHTML = `<svg width="${W}" height="${H + 70}" style="position:absolute;left:0;top:0;overflow:visible">${svg}</svg>${html}`;
+}
+function kClick(key, e){
+  const M = S[key].map, ov = document.getElementById('kov-' + key), r = ov.getBoundingClientRect(), W = Math.round(r.width);
+  const x = e.clientX - r.left, y = e.clientY - r.top;
+  if (CAL && CAL.key === key) {
+    if (CAL.step === 1) { CAL.self = [+(x - W / 2).toFixed(1), +y.toFixed(1)]; CAL.step = 2; render(); return; }
+    const m = M.markers[CAL.refI];
+    M.kakao.cal = {self: CAL.self, ref: {i: CAL.refI, ll: [m.lat, m.lng], px: [+(x - W / 2).toFixed(1), +y.toFixed(1)], label: m.label || ''}};
+    CAL = null; touch(); render(); toast('위치를 맞췄어요 — 핀이 어긋나 보이면 다른 기준 핀으로 다시 맞춰 보세요'); return;
+  }
+  const T = kT(M.kakao); if (!T || e.target.closest('.kp')) return;
+  const kind = selKind[key], label = prompt(`${KINDS[kind][0]} 핀 이름을 입력하세요`, ''); if (label === null) return;
+  const ll = kFromPx(T, [x, y], W);
+  M.markers.push({lat: ll[0], lng: ll[1], label, kind}); touch(); render();
+}
+function parseKakao(txt){
+  const ts = (txt.match(/"?timestamp"?\s*[:=]?\s*"?(\d{10,})/) || [])[1], ky = (txt.match(/"?key"?\s*[:=]?\s*"?([A-Za-z0-9]{3,})/) || [])[1];
+  return ts && ky ? {timestamp: ts, key: ky} : null;
+}
+let kResizeT = null;
+window.addEventListener('resize', () => { clearTimeout(kResizeT); kResizeT = setTimeout(() => ['location', 'region', 'market'].forEach(k => useKakao(S[k].map) && initKakao(k)), 250); });
+
+function pinTable(M){
+  if (!M.markers.length) return '';
+  const self = [+A.lat, +A.lng];
+  return `<div class="tbl-wrap view-only" style="margin-bottom:12px"><table><thead><tr><th class="num">번호</th><th>구분</th><th>위치</th><th>내용</th><th class="num">본건에서</th></tr></thead><tbody>${M.markers.map((m, i) => `<tr><td class="num"><span class="pin num" style="display:inline-flex;position:static;background:${(KINDS[m.kind] || KINDS.etc)[1]}">${i + 1}</span></td><td style="white-space:nowrap">${esc((KINDS[m.kind] || KINDS.etc)[0])}</td><td style="white-space:nowrap;font-weight:700">${esc(m.label || '')}</td><td>${esc(m.note || '')}</td><td class="num">${A.lat ? fmtD(dist(self, [m.lat, m.lng])) : '-'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+function dist(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+const fmtD = d => d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm';
+function initMaps(){
+  MAPS.forEach(m => m.remove()); MAPS = [];
+  ['location', 'region', 'market'].forEach(k => { if (useKakao(S[k].map)) initKakao(k); });
+  if (typeof L === 'undefined') return;
+  ['location', 'region', 'market'].forEach(key => {
+    const el = document.getElementById('map-' + key); if (!el) return;
+    const M = S[key].map, self = [+A.lat, +A.lng];
+    // 구글 지도와 같은 중심·같은 확대 단계 → 같은 웹 메르카토르 좌표로 겹쳐진다. 어긋나지 않게 이동·휠 확대는 끈다.
+    const map = L.map(el, {dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 1}).setView(self, zOf(key));
+    const icon = (k, big) => L.divIcon({className: '', html: `<div class="pin ${big ? 'self' : ''}" style="background:${(KINDS[k] || KINDS.etc)[1]}"></div>`, iconSize: big ? [22, 22] : [14, 14], iconAnchor: big ? [11, 11] : [7, 7]});
+    if (M.radius) { L.circle(self, {radius: +M.radius, color: '#c62828', weight: 2, dashArray: '6 6', fillColor: '#c62828', fillOpacity: .05, interactive: false}).addTo(map);
+      L.marker([self[0] + (+M.radius / 111320), self[1]], {icon: L.divIcon({className: '', html: `<span class="rad-lbl">반경 ${fmtD(+M.radius)}</span>`, iconSize: [70, 16], iconAnchor: [35, 16]}), interactive: false}).addTo(map); }
+    const compact = key === 'market';
+    if (!compact) M.markers.forEach(m => {
+      L.polyline([self, [m.lat, m.lng]], {color: (KINDS[m.kind] || KINDS.etc)[1], weight: 2, opacity: .7, dashArray: '5 5', interactive: false}).addTo(map)
+        .bindTooltip(fmtD(dist(self, [m.lat, m.lng])), {permanent: true, direction: 'center', className: 'lbl dist'});
+    });
+    const sm = L.marker(self, {icon: icon('self', true), draggable: EDIT, zIndexOffset: 1000}).addTo(map)
+      .bindTooltip(esc(S.meta.pinLabel || '본건'), {permanent: true, direction: 'top', offset: [0, -12], className: 'lbl self'});
+    sm.on('dragend', e => { const p = e.target.getLatLng(); A.lat = +p.lat.toFixed(6); A.lng = +p.lng.toFixed(6); S.location.map.confirmed = true; touch(); render(); });
+    M.markers.forEach((m, i) => {
+      const nIcon = L.divIcon({className: '', html: `<div class="pin num" style="background:${(KINDS[m.kind] || KINDS.etc)[1]}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]});
+      const mk = L.marker([m.lat, m.lng], {icon: compact ? nIcon : icon(m.kind), draggable: EDIT}).addTo(map);
+      const tip = esc(m.label || '') + (m.note ? ` <span style="font-weight:500;color:#555">${esc(m.note)}</span>` : '');
+      if (compact) mk.bindTooltip(`${i + 1}. ` + tip, {direction: 'top', offset: [0, -10], className: 'lbl'});
+      else mk.bindTooltip(tip, {permanent: true, direction: 'right', offset: [8, 0], className: 'lbl'});
+      mk.on('dragend', e => { const p = e.target.getLatLng(); m.lat = +p.lat.toFixed(6); m.lng = +p.lng.toFixed(6); touch(); render(); });
+    });
+    if (EDIT) map.on('click', e => {
+      const kind = selKind[key];
+      const label = prompt(`${KINDS[kind][0]} 핀 이름을 입력하세요`, '');
+      if (label === null) return;
+      M.markers.push({lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), label, kind});
+      touch(); render();
+    });
+    MAPS.push(map);
+  });
+}
+/* 좌표가 없으면 브라우저에서 한 번 주소 검색 (인터넷 연결 시) */
+function tryGeocode(){
+  if (A.lat || !has(A.roadAddress || A.address)) return;
+  const q = encodeURIComponent((A.roadAddress || A.address).replace(/,.*$/, '').replace(/\(.*?\)/g, ''));
+  fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&q=${q}`).then(r => r.json()).then(j => {
+    if (j && j[0]) { A.lat = +(+j[0].lat).toFixed(6); A.lng = +(+j[0].lon).toFixed(6); render(); }
+  }).catch(() => {});
+}
+
+/* ---------- 섹션 ---------- */
+let parts, navs;
+function part(id, no, title, html){ if (!html) return; navs.push([id, title]); parts.push(`<section class="part" id="${id}"><div class="part-title"><span class="no">${no}</span><h2>${esc(title)}</h2></div>${html}</section>`); }
+
+function auctionBody(A){
+  let h = kv([
+    ['사건번호', (A.caseNo || '') + (A.itemNo ? ` (물건 ${A.itemNo})` : ''), true], ['법원', A.court], ['매각기일', A.saleDate, true], ['물건종별', A.category],
+    ['소재지', A.address], ['도로명', A.roadAddress],
+    ['감정가', has(A.appraisal) ? won(A.appraisal) + '원' : ''],
+    ['최저가', has(A.minPrice) ? won(A.minPrice) + '원' + (A.appraisal ? ` (${pct(A.minPrice / A.appraisal, 0)})` : '') : '', true],
+    ['입찰보증금', has(A.bidDeposit) ? won(A.bidDeposit) + '원' : ''], ['대지권', A.landArea], ['건물면적', A.buildingArea], ['매각물건', A.saleItems],
+    ['개시결정', A.startDate], ['사건명', A.caseName], ['소유자', A.owner], ['채무자', A.debtor], ['채권자', A.creditor],
+    ['청구금액', has(A.claimAmount) ? won(A.claimAmount) + '원' : ''],
+  ]);
+  if (has(A.rounds)) h += '<h4>회차별 진행</h4>' + table(['회차', '매각기일', '최저매각가격', '결과'], A.rounds.map(r => [r.round, r.date, has(r.price) ? won(r.price) : '', r.result || '']), {num: [2], hl: r => /진행|예정/.test(r[3]) ? 'hl' : ''});
+  if (has(A.extra)) h += kv(A.extra);
+  h += gallery(A.photos);
+  return h;
+}
+function sOverview(){
+  const sum = fText('auction.summary', {lead: true, label: '한 줄 물건설명', ph: '예) 공항시장역 남측, 2022년 신축 투룸 오피스텔. 소액임차인 전액 배당으로 명도 부담 작음'});
+  if (!UNITS) { part('s-overview', '1-1', '물건 개요', `<div class="card"><h3>경매 정보 ${src('auction')}</h3>${sum}${auctionBody(A)}</div>`); return; }
+  const common = kv([['호실', UNITS.map(u => u.label).filter(has).join(' · '), true], ['소재지', A.address], ['도로명', A.roadAddress], ['법원', A.court],
+    ['감정가 합계', APPR ? won(APPR) + '원' : ''], ['최저가 합계', MINP ? won(MINP) + '원' + (APPR ? ` (${pct(MINP / APPR, 0)})` : '') : '', true]]) + gallery(A.photos);
+  part('s-overview', '1-1', '물건 개요', `<div class="card"><h3>물건 요약 ${src('auction')}</h3>${sum}${common}</div>`
+    + `<div class="card"><h3>호실별 경매 정보 ${src('auction')}</h3>${uTabs()}${UNITS.map((u, i) => uBlk(i, auctionBody(u.auction))).join('')}</div>`);
+}
+function sLocation(){
+  const Lc = S.location;
+  let h = fList('location.points', {label: '입지 포인트', ph: '9호선 공항시장역 도보 10분\n초·중학교 도보권\n도보 13분 대형마트', render: v => `<ul class="points">${v.map(p => `<li>${esc(p)}</li>`).join('')}</ul>`});
+  h += mapSection('location', {kinds: ['station', 'school', 'mart', 'comp', 'etc']});
+  let st = '';
+  if (has(Lc.stations)) st = table(['역', '노선', '본건에서 직선거리', '비고'], Lc.stations.map(s => [s.name, s.line, s.distance || '', s.note || '']));
+  const links = has(A.roadAddress || A.address) ? [['카카오맵', 'https://map.kakao.com/?q=' + encodeURIComponent(A.roadAddress || A.address)], ['네이버지도', 'https://map.naver.com/p/search/' + encodeURIComponent(A.roadAddress || A.address)]] : [];
+  part('s-location', '1-2', '물건 분석 · 입지',
+    `<div class="card"><h3>입지 포인트와 지도 ${src('user')}</h3>${h}
+      ${links.length ? `<p class="muted" style="margin:0">자세한 지도: ${links.map(l => `<a href="${l[1]}" target="_blank" rel="noopener">${l[0]}</a>`).join(' · ')}</p>` : ''}
+      ${gallery(Lc.images)}</div>` + card('주변 지하철역', st, 'mcp', true));
+}
+function sRegion(){
+  const R = S.region;
+  let h = fText('region.reason', {lead: true, label: '투자 선정 이유', ph: '예) 신축 · 더블역세권 · 인근 재개발로 환경 개선 예정'});
+  h += mapSection('region', {kinds: ['issue', 'station', 'school', 'mart', 'etc']});
+  const iss = R.issues.filter(i => has(i.title));
+  h += `<div class="view-only">${iss.length ? `<div class="tbl-wrap"><table><thead><tr><th>호재·이슈</th><th>내용</th></tr></thead><tbody>${iss.map(i => `<tr><td style="white-space:nowrap;font-weight:700">${esc(i.title)}</td><td style="white-space:pre-line">${esc(i.desc || '')}</td></tr>`).join('')}</tbody></table></div>` : '<span class="need">개발 호재 · 이슈 필요</span>'}</div>
+    <div class="edit-only"><label class="ed-label">개발 호재 · 이슈</label><div class="issues-ed">${R.issues.map((i, n) => `<div class="row"><input class="ed" data-path="region.issues.${n}.title" value="${esc(i.title || '')}" placeholder="제목 (예: 면목선 경전철)"><textarea class="ed" data-path="region.issues.${n}.desc" rows="2" placeholder="내용 · 일정 · 출처">${esc(i.desc || '')}</textarea><button class="xbtn" data-act="del-issue" data-i="${n}">×</button></div>`).join('')}</div>
+    <button class="addbtn" data-act="add-issue" style="margin-top:8px">+ 호재 추가</button></div>`;
+  h += bullets(R.notes) + gallery(R.images);
+  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>`);
+}
+function sStatus(){
+  const B = S.building;
+  let h = '';
+  const flag = B.violation === true ? '<span class="flag bad">위반건축물</span>' : (B.violation === false ? '<span class="flag ok">위반건축물 아님</span>' : '');
+  const reg = kv([['건물명', B.name], ['주용도', B.mainUse], ['기타용도', B.etcUse], ['용도지역', B.zoning, true], ['대지면적', B.landArea], ['연면적', B.totalArea], ['건폐율', B.bcRat], ['용적률', B.vlRat], ['층수', B.floorsText], ['구조', B.structure], ['사용승인일', B.useAprDay, true], ['세대·호수', B.units], ['주차', B.parking], ['승강기', B.elevator]]);
+  if (reg || flag) h += card('건축물대장 · 토지이용', (flag ? `<p style="margin:0 0 10px">${flag} ${esc(B.violationNote || '')}</p>` : '') + reg, 'mcp', true);
+  if (has(B.floors)) {
+    const tot = B.floors.reduce((s, f) => s + (parseFloat(f.area) || 0), 0);
+    h += card(IS_HOUSE ? '층별 구성' : '층별 현황', `<div class="floors">${B.floors.map(f => `<div class="floor ${f.warn ? 'warn' : ''}"><b>${esc(f.floor)}</b><span>${esc(f.use)}${f.note ? ` · <span class="muted">${esc(f.note)}</span>` : ''}</span><span class="ar">${esc(f.area)}${/[㎡평]/.test(String(f.area)) ? '' : '㎡'}</span></div>`).join('')}</div>${tot ? `<p class="muted">합계 ${tot.toFixed(2)}㎡ (${(tot / 3.3058).toFixed(2)}평)${has(B.floorsNote) ? ' · ' + esc(B.floorsNote) : ''}</p>` : ''}`, 'mcp', true);
+  }
+  const ssBody = SS => {
+    if (!SS) return '';
+    let s = '';
+    if (has(SS.items)) s += table(['구분', '내용', '면적', '감정가', '비고'], SS.items.map(r => [r.kind, r.desc, r.area, has(r.price) ? won(r.price) : '', r.note || '']), {num: [3]});
+    s += bullets(SS.position);
+    if (has(SS.note)) s += `<p class="lead" style="background:var(--con-l);border-color:var(--con);font-size:14.5px">${esc(SS.note)}</p>`;
+    return s + gallery(SS.images);
+  };
+  if (UNITS) { if (UNITS.some(u => u.saleStatus)) h += card('매각물건현황 · 감정평가 (호실별)', uTabs() + UNITS.map((u, i) => uBlk(i, ssBody(u.saleStatus))).join(''), 'auction'); }
+  else h += card('매각물건현황 · 감정평가', ssBody(S.saleStatus), 'auction');
+  if (has(B.images)) h += card('참고 자료', gallery(B.images), '');
+  part('s-status', '1-4', '물건 현황', h);
+}
+function rightsBody(R, p){
+  let h = kv([['말소기준권리', R.baseRight, true], ['배당요구종기', R.claimDeadline], ['인수 금액', R.assumeAmount, true], ['예상 배당', R.dividendNote]]);
+  if (has(R.tenants)) h += '<h4>임차인 현황</h4>' + table(['임차인', '점유부분', '전입·사업자', '확정일자', '배당요구', '보증금/차임', '대항력', '배당예상', '비고'], R.tenants.map(t => [t.name, t.part, t.moveIn, t.fixed, t.claim, t.deposit, t.opposing, t.expected, t.note || '']), {hl: r => /있음|인수/.test(r[6] || '') ? 'hl-red' : ''});
+  h += bullets(R.tenantNote);
+  if (has(R.registry)) h += '<h4>등기부 현황</h4>' + table(['순위', '접수일', '권리종류', '권리자', '채권금액', '비고', '소멸여부'], R.registry.map(r => [r.no, r.date, r.kind, r.holder, has(r.amount) ? (typeof r.amount === 'number' ? won(r.amount) : r.amount) : '', r.note || '', r.status || '']), {num: [4], hl: r => /말소기준/.test(r[5]) ? 'hl' : (/인수/.test(r[6]) ? 'hl-red' : '')});
+  h += gallery(R.images);
+  const mine = '<h4>확인할 것 · 작성자 메모</h4>' + `<div class="view-only">${bullets(R.checks)}${has(R.memo) ? `<p class="lead">${esc(R.memo)}</p>` : ''}${!has(R.checks) && !has(R.memo) ? '<p class="muted">없음</p>' : ''}</div>`
+    + `<div class="edit-only"><label class="ed-label">확인할 것 <span class="muted">(한 줄에 하나씩)</span></label><textarea class="ed" data-path="${p}.checks" data-list="1" rows="3" placeholder="예) 전입세대 실제 점유 여부">${esc(lines(R.checks).join('\n'))}</textarea>
+      <label class="ed-label">권리분석 메모</label><textarea class="ed" data-path="${p}.memo" rows="2">${esc(R.memo || '')}</textarea></div>`;
+  return h + mine;
+}
+function sRights(){
+  const body = UNITS ? uTabs() + UNITS.map((u, i) => uBlk(i, rightsBody(u.rights, `units.${i}.rights`))).join('') : rightsBody(S.rights, 'rights');
+  part('s-rights', '1-5', '권리 분석', `<div class="card"><h3>임차인 · 등기${UNITS ? ' (호실별)' : ''} ${src('auction')}</h3>${body}</div>`);
+}
+function photoBox(arr, ph){
+  const view = ph.length ? `<div class="gallery">${ph.map(p => `<figure><img src="${p.src}" alt="${esc(p.caption || '')}">${(has(p.caption) || has(p.memo)) ? `<figcaption>${has(p.caption) ? `<b>${esc(p.caption)}</b>` : ''}${has(p.memo) ? `<p>${esc(p.memo)}</p>` : ''}</figcaption>` : ''}</figure>`).join('')}</div>` : `<p class="empty">현장 사진이 아직 없어요. 오른쪽 위 <b>편집 모드</b>를 켜고 사진을 올려 주세요.</p>`;
+  const edit = `<div class="drop" data-arr="${arr}">사진을 여기로 끌어오거나 눌러서 선택<small>여러 장 한 번에 가능 · 긴 변 1400px로 줄여서 저장돼요</small><input type="file" accept="image/*" multiple hidden></div>
+    <div class="gallery">${ph.map((p, i) => `<figure><img src="${p.src}" alt=""><div class="ph-edit">
+      <div class="row"><input class="ed" data-path="${arr}.${i}.caption" value="${esc(p.caption || '')}" placeholder="사진 제목 (예: 건물 외관)"><button class="xbtn" data-act="del-photo" data-arr="${arr}" data-i="${i}" title="삭제">×</button></div>
+      <textarea class="ed" data-path="${arr}.${i}.memo" rows="2" placeholder="메모 (예: 1층 공실, 관리 상태 양호)">${esc(p.memo || '')}</textarea>
+      <div class="row" style="justify-content:flex-end;gap:4px"><button class="tbtn" data-act="mv-photo" data-arr="${arr}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''}>←</button><button class="tbtn" data-act="mv-photo" data-arr="${arr}" data-i="${i}" data-d="1" ${i === ph.length - 1 ? 'disabled' : ''}>→</button></div>
+    </div></figure>`).join('')}</div>`;
+  return `<div class="view-only">${view}</div><div class="edit-only">${edit}</div>`;
+}
+function sPhotos(){
+  if (!IS_FIELD) return;
+  const notes = `<h4>현장 전체 메모</h4>` + fList('photoNotes', {label: '현장 전체 메모', ph: '주변 상가 이주로 공가 많음\n관리사무소 관리 양호'});
+  let h = `<div class="card"><h3>${UNITS ? '건물 · 공용부' : '현장 확인'} ${src('field')}</h3>${photoBox('photos', S.photos)}${notes}</div>`;
+  if (UNITS) h += `<div class="card"><h3>호실별 사진 ${src('field')}</h3>${uTabs()}${UNITS.map((u, i) => uBlk(i, photoBox(`units.${i}.photos`, u.photos))).join('')}</div>`;
+  part('s-photos', '1-6', '현장 사진', h);
+}
+function sExtra(){
+  const X = S.extraSections || []; if (!X.length) return;
+  const h = X.map((x, n) => {
+    let b = has(x.lead) ? `<p class="lead">${esc(x.lead)}</p>` : '';
+    if (has(x.text)) b += `<p style="white-space:pre-line;margin:0 0 10px">${esc(x.text)}</p>`;
+    if (has(x.kv)) b += kv(x.kv);
+    if (has(x.table)) b += table(x.table.cols, x.table.rows, {num: x.table.num || []});
+    b += `<div class="view-only">${gallery(x.images, x.images && x.images.length === 1)}</div>`;
+    b = bullets(x.bullets) ? b + bullets(x.bullets) : b;
+    b += `<div class="edit-only"><div class="gallery">${(x.images || []).map((im, j) => `<figure><img src="${im.src}" alt=""><div class="ph-edit"><div class="row"><input class="ed" data-path="extraSections.${n}.images.${j}.caption" value="${esc(im.caption || '')}" placeholder="이미지 설명 (예: 6층 도면 — 빨간 칸이 본건)"><button class="xbtn" data-act="x-img-del" data-i="${n}" data-j="${j}" title="삭제">×</button></div></div></figure>`).join('')}</div><button class="addbtn" data-act="x-img" data-i="${n}">+ 이미지 추가 (도면 · 배치도 · 캡처)</button></div>`;
+    return card(x.title, b, x.src || 'user');
+  }).join('');
+  part('s-extra', '1-7', ({'아파트': '단지 · 동별 선호도', '근린상가': '상권 분석', '지식산업센터': '단지 · 입주 업종', '근린주택': '건물 · 주변 분석', '오피스텔': '단지 · 수요 분석'})[T] || '추가 분석', h);
+}
+function sMarket(){
+  const M = S.market; let h = '';
+  if (has(M.stats)) h += `<div class="stats">${M.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join('')}</div>`;
+  if (has(M.summary)) h += `<p class="lead">${esc(M.summary)}</p>`;
+  h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래를 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'sale', 'comp', 'etc']})}</div>`;
+  const g = {}; (M.comps || []).forEach(c => (g[c.group || '비교 물건'] = g[c.group || '비교 물건'] || []).push(c));
+  Object.keys(g).forEach(k => {
+    h += `<div class="card"><h3>${esc(k)} ${src(g[k][0].src || 'user')}</h3><div class="comps">${g[k].map(c => `<div class="comp ${c.self ? 'self' : ''}">${c.tag ? `<span class="tag">${esc(c.tag)}</span>` : ''}<div class="nm">${esc(c.name)}</div><div class="ad">${esc(c.addr || '')}</div>${has(c.specs) ? `<div>${esc(c.specs)}</div>` : ''}<div class="pr">${['매매', '전세', '월세', '평당', '전용평당', '공급평당', '전용률', '수익률', '기타'].map(x => has(c[x]) ? `<span>${x}</span><b>${esc(c[x])}</b>` : '').join('')}</div>${has(c.note) ? `<div class="muted" style="margin-top:6px">${esc(c.note)}</div>` : ''}</div>`).join('')}</div></div>`;
+  });
+  (M.tables || []).forEach(t => { h += `<div class="card"><h3>${esc(t.title)} ${src(t.src || 'mcp')} ${(t.src || 'mcp') === 'mcp' ? lock : ''}</h3>${has(t.note) ? `<p class="muted" style="margin-top:-6px">${esc(t.note)}</p>` : ''}${table(t.cols, t.rows, {num: t.num || [], hl: r => (t.selfKey && r.join(' ').includes(t.selfKey)) ? 'hl' : ''})}</div>`; });
+  if (has(M.images)) h += card('참고 화면', gallery(M.images), '');
+  part('s-market', '1-8', '물건 비교 · 시세 분석', h);
+}
+
+/* 부동산 조사 — 부동산마다 세로 한 열, 가로로 추가 */
+const FORMS = {
+  주거: {price: [['expectSale', '예상 매매가'], ['expectRent', '예상 전세 · 월세'], ['investorYield', '투자자들이 찾는 수익률'], ['ownerFloor', '실거주자 매매가 마지노선'], ['investorFloor', '투자자 수익률 기준 매매가 마지노선']],
+    pref: [['pros', '건물의 장점'], ['cons', '건물의 단점'], ['bestLine', '가장 좋은 라인과 이유'], ['rank', '주변 비교 단지 대비 선호도'], ['rankWhy', '선호도 이유'], ['buyerDemand', '찾는 수요 · 매수자'], ['tenantDemand', '찾는 수요 · 임차'], ['rentTrend', '임대료 상승 추세'], ['opinion', '투자 여부 의견'], ['etc', '기타 중요한 사항']]},
+  상업: {price: [['expectDeposit', '예상 임대료 보증금'], ['expectRent', '예상 임대료'], ['expectSale', '예상 매매가'], ['mgmtFee', '평당 관리비'], ['tradeYield', '거래되는 수익률']],
+    pref: [['pros', '건물의 장점'], ['cons', '건물의 단점'], ['bestLine', '가장 좋은 라인과 이유'], ['rank', '주변 비교 건물 선호도 순위'], ['rankWhy', '선호도 이유'], ['opinion', '투자 여부 의견'], ['priceBasis', '부동산이 생각하는 가격과 근거'], ['etc', '기타 중요한 사항']]},
+};
+const BINFO = [['name', '부동산명'], ['phone', '연락처'], ['addr', '주소'], ['attitude', '성향'], ['field', '전문분야'], ['note', '기타 의견 (토박이 여부 등)']];
+function sBrokers(){
+  if (!IS_FIELD) return;
+  const F0 = FORMS[IS_COMMERCIAL ? '상업' : '주거'], BR = S.brokers;
+  const F = T === '지식산업센터' ? {price: F0.price, pref: [F0.pref[0], F0.pref[1], ['floorBiz', '층별 입주 업종'], ...F0.pref.slice(2)]} : F0;
+  const rows = [['grp', '부동산 정보']].concat(BINFO.map(x => ['info', ...x]), [['card', 'card', '명함'], ['grp', '조사 대상 · 추천 물건'], ['b', 'targetText', '조사 대상 (번지·층·면적·업종)'], ['b', 'recosText', '부동산 추천 물건 (한 줄에 하나)'], ['grp', '가격']], F.price.map(x => ['a', ...x]), [['grp', '선호도 · 의견']], F.pref.map(x => ['a', ...x]));
+  const cell = (b, i, r) => {
+    const [t, k] = r;
+    if (t === 'card') {
+      const img = b.card ? `<img class="namecard" src="${b.card}" alt="명함">` : '';
+      return `<td>${img}${!img ? '<span class="muted view-only">-</span>' : ''}<div class="edit-only" style="margin-top:6px"><button class="addbtn" data-act="card-up" data-i="${i}">${img ? '명함 바꾸기' : '+ 명함 사진'}</button>${img ? ` <button class="tbtn" data-act="card-del" data-i="${i}">삭제</button>` : ''}</div></td>`;
+    }
+    const path = (t === 'a' ? `brokers.${i}.answers.${k}` : `brokers.${i}.${k}`);
+    const v = getP(path);
+    const view = has(v) ? esc(v) : (t === 'a' ? '답변 없음' : '-');
+    return `<td class="${has(v) ? '' : 'na'}"><span class="view-only">${view}</span><textarea class="ed edit-only" data-path="${path}" rows="${t === 'a' || t === 'b' ? 2 : 1}">${esc(v || '')}</textarea></td>`;
+  };
+  const head = `<tr><th class="q">항목</th>${BR.map((b, i) => `<th><div class="bh"><b>${i + 1}. ${esc(b.name || '부동산 ' + (i + 1))}</b><button class="xbtn edit-only" data-act="del-broker" data-i="${i}" title="이 부동산 삭제">×</button></div></th>`).join('')}<th class="edit-only addcol" style="min-width:120px"><button class="addbtn" data-act="add-broker">+ 부동산 추가</button></th></tr>`;
+  const body = rows.map(r => r[0] === 'grp' ? `<tr class="grp"><td class="q">${esc(r[1])}</td>${BR.map(() => '<td></td>').join('')}<td class="edit-only"></td></tr>`
+    : `<tr><td class="q">${esc(r[2])}</td>${BR.map((b, i) => cell(b, i, [r[0], r[1]])).join('')}<td class="edit-only addcol"></td></tr>`).join('');
+  const tbl = BR.length || EDIT ? `<div class="brk-wrap"><table class="brk"><thead>${head}</thead><tbody>${body}</tbody></table></div>` : '';
+  const emptyMsg = !BR.length ? `<p class="empty view-only">방문한 부동산이 아직 없어요. 편집 모드에서 <b>+ 부동산 추가</b>로 열을 늘려 주세요.</p>` : '';
+  // 인쇄용 세로 배치
+  const pr = `<div class="brk-print">${BR.map((b, i) => `<div class="one">${b.card ? `<img src="${b.card}" alt="">` : ''}<h3>${i + 1}. ${esc(b.name || '')}</h3><dl>${BINFO.slice(1).concat([['targetText', '조사 대상'], ['recosText', '추천 물건']]).filter(x => has(b[x[0]])).map(x => `<dt>${x[1]}</dt><dd>${esc(b[x[0]])}</dd>`).join('')}${F.price.concat(F.pref).map(x => `<dt>${x[1]}</dt><dd>${esc(b.answers[x[0]] || '답변 없음')}</dd>`).join('')}</dl></div>`).join('')}</div>`;
+  part('s-brokers', '2-1', `부동산 조사내용 (${IS_COMMERCIAL ? '상업용' : '주거용'})`, `<div class="card"><h3>방문 부동산 ${BR.length}곳 ${src('field')}</h3><p class="muted" style="margin-top:-6px">부동산마다 한 열씩 — 옆으로 넘겨 비교하세요.</p>${emptyMsg}${tbl}${pr}</div>`);
+}
+
+/* 임대차 · 관리실 조사 (임장보고서) */
+const MGMT = [['unpaid', '미납 관리비'], ['fee', '관리비 수준'], ['occupy', '점유 · 임대차 현황'], ['vacancy', '공실률 · 임대 분위기'], ['parking', '주차'], ['rules', '관리 규약 · 공사 제한'], ['etc', '기타']];
+function sMgmt(){
+  if (!IS_FIELD) return;
+  const Q = S.mgmt.answers;
+  const rows = MGMT.map(([k, l]) => `<tr><td class="q">${esc(l)}</td><td class="${has(Q[k]) ? '' : 'na'}"><span class="view-only" style="white-space:pre-line">${has(Q[k]) ? esc(Q[k]) : '조사 안 함'}</span><textarea class="ed edit-only" data-path="mgmt.answers.${k}" rows="2" placeholder="${esc(({unpaid: '예) 640호 없음 · 762호 460만(2025.10부터 미납)', fee: '예) 전용 평당 7,000원', occupy: '예) 소유자 직접 사용 중, 재고 적재', vacancy: '예) 공실률 5% 미만, 임대는 잘 나감', parking: '예) 관리실 아닌 3층 주차관리실에서 담당', rules: '예) 복층 공사 적발 시 철거 명령'})[k] || '')}">${esc(Q[k] || '')}</textarea></td></tr>`).join('');
+  const any = MGMT.some(([k]) => has(Q[k])) || lines(S.mgmt.notes).length > 0;
+  const body = `${any || EDIT ? `<div class="tbl-wrap"><table class="qa"><tbody>${rows}</tbody></table></div>` : '<p class="empty view-only">관리실 · 임대차 조사 내용이 아직 없어요. 편집 모드에서 채워 주세요.</p>'}${lines(S.mgmt.notes).length ? '<h4>추가 메모</h4>' + bullets(S.mgmt.notes) : ''}<div class="edit-only"><label class="ed-label">추가 메모 <span class="muted">(한 줄에 하나씩)</span></label><textarea class="ed" data-path="mgmt.notes" data-list="1" rows="3" placeholder="관리소장 말로는 …">${esc(lines(S.mgmt.notes).join('\n'))}</textarea></div>
+    <p class="muted" style="margin:6px 0 0">미납 관리비 중 공용부분은 낙찰자가 떠안을 수 있어요 — 수익률 계산의 기타경비에 반영하세요.</p>`;
+  part('s-mgmt', '2-2', '임대차 · 관리실 조사', `<div class="card"><h3>관리사무소 · 임대차 확인 ${src('field')}</h3>${body}</div>`);
+}
+
+/* 수익률 계산 */
+const DEF = Object.assign({ltv: 0.8, rate: 0.05, acqRate: (IS_COMMERCIAL || T === '오피스텔' || IS_HOUSE) ? 0.04 : 0.01, eduRatio: 0.1, ruralRate: 0.002, bond: 1000000, legal: 1000000, demolition: 0, etcCost: 0, deposit: 0, rent: 0, sale: 0, taxRate: 0.09}, S.calc.defaults || {});
+S.calc.cases = (S.calc.cases && S.calc.cases.length ? S.calc.cases : [{label: 'Case 1', bid: MINP || 0}]).map(c => Object.assign({}, DEF, c));
+const FIELDS = [
+  ['grp', '낙찰 비용'], ['in', 'bid', '낙찰가 (원)', 'won'], ['in', 'ltv', '대출 비율 (%)', 'pct'], ['out', 'loan', '대출금액', 'won'], ['out', 'invest', '투자금 (낙찰가 − 대출)', 'won', 'sub'], ['out', 'bidRate', '감정가 대비 낙찰가율', 'pct'],
+  ['grp', '취득 비용'], ['in', 'acqRate', '취득세율 (%)', 'pct'], ['out', 'acqTax', '취득세', 'won'], ['out', 'eduTax', '지방교육세 (취득세×10%)', 'won'], ['in', 'ruralRate', '농어촌특별세율 (%)', 'pct'], ['out', 'ruralTax', '농어촌특별세', 'won'], ['in', 'bond', '국민주택채권 매입·매도 손실', 'won'], ['in', 'legal', '법무비', 'won'], ['out', 'acqTotal', '취득 비용 소계', 'won', 'sub'],
+  ['grp', '기타 비용'], ['in', 'demolition', '철거 · 수리비', 'won'], ['in', 'etcCost', '명도 · 이사비 · 기타경비', 'won'], ['out', 'etcTotal', '기타 비용 소계', 'won', 'sub'],
+  ['grp', '임대'], ['in', 'deposit', '보증금', 'won'], ['in', 'rent', '월 임대료', 'won'], ['in', 'rate', '대출 금리 (%)', 'pct'], ['out', 'monthInt', '한 달 이자', 'won'], ['out', 'grossYield', '표면 수익률 (연임대료 ÷ (낙찰가−보증금))', 'pct'], ['out', 'netYield', '실투자 대비 수익률 ((월세−이자)×12 ÷ 실투자금)', 'pct'],
+  ['grp', '자금'], ['out', 'balance', '잔금 (투자금+취득+기타)', 'won'], ['out', 'totalBuy', '총 매입가 (낙찰가+취득+기타)', 'won'], ['out', 'realInvest', '실투자금 (총매입−대출−보증금)', 'won', 'key'],
+  ['grp', '매도'], ['in', 'sale', '예상 매도가', 'won'], ['out', 'gain', '매도차익 · 세전 (매도가−총매입)', 'won', 'key'], ['out', 'gainRate', '세전 수익률 (차익 ÷ 실투자금)', 'pct', 'key'], ['in', 'taxRate', '적용 세율 (%)', 'pct'], ['out', 'after', '매도차익 · 세후', 'won'], ['out', 'afterRate', '세후 수익률', 'pct'],
+];
+function compute(c){
+  const n = k => +c[k] || 0, r = {};
+  r.loan = n('bid') * n('ltv'); r.invest = n('bid') - r.loan; r.bidRate = APPR ? n('bid') / APPR : NaN;
+  r.acqTax = n('bid') * n('acqRate'); r.eduTax = r.acqTax * n('eduRatio'); r.ruralTax = n('bid') * n('ruralRate');
+  r.acqTotal = r.acqTax + r.eduTax + r.ruralTax + n('bond') + n('legal'); r.etcTotal = n('demolition') + n('etcCost');
+  r.monthInt = r.loan * n('rate') / 12; r.balance = r.invest + r.acqTotal + r.etcTotal; r.totalBuy = n('bid') + r.acqTotal + r.etcTotal;
+  r.realInvest = r.totalBuy - r.loan - n('deposit');
+  r.grossYield = (n('bid') - n('deposit')) > 0 ? n('rent') * 12 / (n('bid') - n('deposit')) : NaN;
+  r.netYield = r.realInvest > 0 ? (n('rent') - r.monthInt) * 12 / r.realInvest : NaN;
+  r.gain = n('sale') ? n('sale') - r.totalBuy : NaN; r.gainRate = (r.realInvest > 0 && isFinite(r.gain)) ? r.gain / r.realInvest : NaN;
+  r.after = isFinite(r.gain) ? (r.gain > 0 ? r.gain * (1 - n('taxRate')) : r.gain) : NaN; r.afterRate = (r.realInvest > 0 && isFinite(r.after)) ? r.after / r.realInvest : NaN;
+  return r;
+}
+const fmtIn = (v, k) => k === 'pct' ? +((v || 0) * 100).toFixed(3) : Math.round(v || 0).toLocaleString('ko-KR');
+function calcHTML(){
+  const C = S.calc.cases, R = C.map(compute);
+  const head = `<tr><th>항목</th>${C.map((c, i) => `<th class="num"><div class="case-hd"><input class="lbl" data-ci="${i}" data-k="label" value="${esc(c.label || 'Case ' + (i + 1))}">${C.length > 1 ? `<button class="xbtn" data-act="del-case" data-i="${i}" title="이 Case 삭제">×</button>` : ''}</div></th>`).join('')}</tr>`;
+  const body = FIELDS.map(f => {
+    if (f[0] === 'grp') return `<tr><td class="grp" colspan="${C.length + 1}">${esc(f[1])}</td></tr>`;
+    const [io, k, label, kind, cls] = f;
+    return `<tr class="${cls || ''}"><td>${esc(label)}</td>${C.map((c, i) => io === 'in' ? `<td class="num"><input inputmode="decimal" data-ci="${i}" data-k="${k}" data-fmt="${kind}" value="${fmtIn(c[k], kind)}"></td>` : (v => `<td class="num ${v < 0 ? 'neg' : ''}" title="${kind === 'won' && isFinite(v) ? eok(v) : ''}">${kind === 'pct' ? pct(v, 2) : won(v)}</td>`)(R[i][k])).join('')}</tr>`;
+  }).join('');
+  return `<table class="calc"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+}
+function sCalc(){
+  part('s-calc', '3-1', '수익률 계산', `<div class="card"><h3>경우의 수별 수익률 ${src('user')} ${src('calc')}</h3>
+    <p class="muted" style="margin-top:-6px">노란 칸이 작성자 입력값이에요 — 고치면 바로 다시 계산돼요. 금액은 원, 비율은 % 단위.</p>
+    <div class="calc-bar"><button class="btn" data-act="add-case">+ Case 추가</button><button class="btn" data-act="dup-case">마지막 Case 복제</button><span class="muted">감정가${UNITS ? ' 합계' : ''} ${APPR ? won(APPR) + '원' : '미입력'} · 최저가${UNITS ? ' 합계' : ''} ${MINP ? won(MINP) + '원' : '미입력'}</span></div>
+    <div class="tbl-wrap" id="calc-box">${calcHTML()}</div>
+    <ul class="note-list"><li>취득세율 기본값: 주택 1%, 오피스텔·상가·근린주택 4%. 다주택 중과·고가주택·85㎡ 초과 여부에 따라 직접 바꾸세요.</li>${T === '지식산업센터' ? '<li>지식산업센터 취득세 감면은 최초 분양받아 직접 쓰는 경우라 경매 낙찰에는 해당하지 않아요 — 기본 4%(지방교육세·농특세 별도)로 잡았어요.</li>' : ''}${UNITS ? '<li>여러 호실을 함께 낙찰받는 경우 낙찰가는 호실 합계로 넣으세요.</li>' : ''}<li>적용 세율 기본값 9%는 법인 기준이에요. 개인 양도세는 보유기간·주택 수에 따라 달라지니 세무 확인이 필요해요.</li>${lines(S.calc.notes).map(n => `<li>${esc(n)}</li>`).join('')}</ul></div>`);
+}
+function sConcl(){
+  const box = (cls, title, path, ph) => `<div class="box ${cls}"><h4>${title}</h4><div class="view-only">${lines(getP(path)).length ? `<ul>${lines(getP(path)).map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : '<span class="need">입력 필요</span>'}</div><textarea class="ed edit-only" data-path="${path}" data-list="1" rows="4" placeholder="${esc(ph)}">${esc(lines(getP(path)).join('\n'))}</textarea></div>`;
+  const vd = (t, p, ph) => `<div class="box"><h4>${t}</h4><p class="view-only">${has(getP(p)) ? esc(getP(p)) : '<span class="need">입력 필요</span>'}</p><textarea class="ed edit-only" data-path="${p}" rows="3" placeholder="${esc(ph)}">${esc(getP(p) || '')}</textarea></div>`;
+  const gap = IS_FIELD ? `<div class="box gap"><h4>손품 vs 현장 — 달랐던 점</h4><p class="view-only" style="white-space:pre-line">${has(S.conclusion.gap) ? esc(S.conclusion.gap) : '<span class="need">입력 필요</span>'}</p><textarea class="ed edit-only" data-path="conclusion.gap" rows="4" placeholder="손품: 실거래 21건으로 수요 많을 거라 예상\n현장: 대출 한도 축소로 매수 문의 없음">${esc(S.conclusion.gap || '')}</textarea></div>` : '';
+  part('s-concl', '3-2', '물건 결론', gap + `<div class="concl">${box('pro', '장점 · PROS', 'conclusion.pros', '한 줄에 하나씩')}${box('con', '단점 · CONS', 'conclusion.cons', '한 줄에 하나씩')}${box('risk', '리스크 · RISK', 'conclusion.risks', '한 줄에 하나씩')}</div>
+    <div class="verdict">${vd('결론 I', 'conclusion.c1', '예) 2회 유찰 후 4회차에 매수')}${vd('결론 II', 'conclusion.c2', '예) 단기 임대 후 2년 뒤 비과세 매도')}</div>`);
+}
+
+/* ---------- 전체 렌더 ---------- */
+function pageHTML(){
+  parts = []; navs = [];
+  sOverview(); sLocation(); sRegion(); sStatus(); sRights(); sPhotos(); sExtra(); sMarket(); sBrokers(); sMgmt(); sCalc(); sConcl();
+  const M = S.meta;
+  const sd = A.saleDate || (UNITS ? [...new Set(UNITS.map(u => String(u.auction.saleDate || '').slice(0, 10)).filter(has))].join(' · ') : '');
+  const kpis = [[UNITS ? `감정가 합계 (${UNITS.length}개 호실)` : '감정가', APPR ? eok(APPR) : ''], [UNITS ? '최저가 합계' : '최저가', MINP ? eok(MINP) + (APPR ? ` · ${pct(MINP / APPR, 0)}` : '') : ''], ['매각기일', sd], ['면적', M.areaText || A.buildingArea]].filter(k => has(k[1]));
+  const hero = `<header class="hero"><div class="wrap"><span class="kind">레벨업 스터디 · ${esc(M.kind || '임장보고서')} · ${esc(T)}</span><h1>${esc(M.title || A.address || '')}</h1><div class="sub">${esc([A.caseNo, A.court].filter(has).join(' · '))}</div>
+    <div class="meta">${has(M.date) ? `<span>작성일 ${esc(M.date)}</span>` : ''}${has(M.author) ? `<span>작성 ${esc(M.author)}</span>` : ''}${has(M.fieldDate) ? `<span>임장일 ${esc(M.fieldDate)}</span>` : ''}${has(M.savedAt) ? `<span>마지막 저장 ${esc(M.savedAt)}</span>` : ''}</div>
+    <div class="kpis">${kpis.map(k => `<div class="kpi"><b>${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join('')}</div></div></header>`;
+  const bar = `<div class="bar"><div class="wrap"><nav>${navs.map(n => `<a href="#${n[0]}">${esc(n[1])}</a>`).join('')}</nav>
+    <div class="tools"><button class="tbtn prog" data-act="prog">입력 현황 <b id="prog-count"></b></button><button class="tbtn ${EDIT ? 'on' : ''}" data-act="edit">${EDIT ? '편집 끝내기' : '편집 모드'}</button><button class="tbtn save" id="btn-save" data-act="save">저장</button>
+      <div class="prog-panel" id="prog-panel"><h5>작성자가 채울 칸</h5><div id="prog-list"></div>
+        <div class="legend"><div>${src('auction')} 옥션원 붙여넣기에서 옮긴 값</div><div>${src('mcp')} 레벨업 MCP 자동 조회 — 편집 불가</div><div>${src('user')} 작성자 입력 — 편집 모드에서 노란 칸</div><div>${src('field')} 현장 · 중개사 조사</div><div>${src('calc')} 입력값으로 자동 계산</div></div></div></div></div></div>`;
+  const foot = `<footer>출처: ${['auction', 'mcp', 'user', 'field', 'calc'].map(src).join(' ')}<p>생성 ${esc(M.generatedAt || '')}${has(M.savedAt) ? ' · 저장 ' + esc(M.savedAt) : ''}. 스터디 공유용이며 투자 판단의 최종 책임은 작성자에게 있어요.</p></footer>`;
+  const note = STATIC ? `<div class="static-note">미리보기 화면이에요 — 지도·편집·수익률 계산은 이 파일을 <b>크롬·사파리·엣지 같은 브라우저</b>로 열면 동작해요.</div>` : '';
+  return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${parts.join('')}${foot}</main>`;
+}
+window.__staticHTML = () => { const e = EDIT; EDIT = false; STATIC = true; try { return pageHTML(); } finally { EDIT = e; STATIC = false; } };
+function render(){
+  const y = window.scrollY, M = S.meta;
+  document.getElementById('app').innerHTML = pageHTML();
+  document.body.classList.toggle('editing', EDIT);
+  document.title = (M.kind || '임장보고서') + ' · ' + (M.title || A.caseNo || '');
+  initMaps(); updateProgress(); bindDrop();
+  window.scrollTo(0, y);
+}
+
+/* ---------- 이미지 ---------- */
+function readImage(file, max = 1400){
+  return new Promise((ok, no) => {
+    const fr = new FileReader();
+    fr.onload = () => { const im = new Image(); im.onload = () => { const s = Math.min(1, max / Math.max(im.width, im.height)); const c = document.createElement('canvas'); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', 0.8)); }; im.onerror = no; im.src = fr.result; };
+    fr.onerror = no; fr.readAsDataURL(file);
+  });
+}
+async function addPhotos(files, arr = 'photos'){
+  const fs = [...files].filter(f => /^image\//.test(f.type));
+  if (!getP(arr)) setP(arr, []);
+  for (const f of fs) { try { getP(arr).push({src: await readImage(f), caption: f.name.replace(/\.[^.]+$/, ''), memo: ''}); } catch (e) { toast(f.name + ' 은(는) 열 수 없는 형식이에요 (JPG·PNG로 올려 주세요)'); } }
+  if (fs.length) { touch(); render(); toast(`사진 ${fs.length}장 추가`); }
+}
+function bindDrop(){
+  document.querySelectorAll('.drop[data-arr]').forEach(d => {
+    const inp = d.querySelector('input[type=file]'), arr = d.dataset.arr;
+    d.onclick = e => { if (e.target !== inp) inp.click(); }; inp.onchange = () => addPhotos(inp.files, arr);
+    d.ondragover = e => { e.preventDefault(); d.classList.add('over'); }; d.ondragleave = () => d.classList.remove('over');
+    d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); addPhotos(e.dataTransfer.files, arr); };
+  });
+}
+function pickImage(cb, max = 900){ const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { if (i.files[0]) cb(await readImage(i.files[0], max)); }; i.click(); }
+
+/* ---------- 저장 (데이터를 담은 새 HTML 내려받기) ---------- */
+function save(){
+  S.meta.savedAt = new Date().toLocaleString('ko-KR', {hour12: false}).replace(/\. /g, '.').replace(/\.$/, '');
+  const open = '<script id="report-' + 'data" type="application/json">';
+  const i = PRISTINE.indexOf(open), j = PRISTINE.indexOf('</' + 'script>', i);
+  const json = JSON.stringify(S).replace(/</g, '\\u003c');
+  let html = PRISTINE.slice(0, i + open.length) + json + PRISTINE.slice(j);
+  const snap = window.__staticHTML();
+  html = html.replace(MK1 + MK2, () => MK1 + snap + MK2);
+  const name = [S.meta.kind || '임장보고서', String(A.caseNo || '').split(' · ')[0], (S.meta.title || '').slice(0, 20)].filter(has).join('_').replace(/[\\/:*?"<>|\s]+/g, '_') + '.html';
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'})); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  DIRTY = false; render(); toast('저장했어요 — 내려받은 파일이 최신본이에요');
+}
+function toast(msg){ let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
+
+/* ---------- 이벤트 ---------- */
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.path) { setP(t.dataset.path, t.dataset.list ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value); touch(); }
+});
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.kakao) { const k = parseKakao(t.value), M = S[t.dataset.kakao].map; if (!k) { if (t.value.trim()) toast('퍼가기 코드에서 timestamp와 key를 찾지 못했어요 — 코드를 통째로 붙여넣어 주세요'); return; } if (!M.kakao || M.kakao.key !== k.key || M.kakao.timestamp !== k.timestamp) { M.kakao = k; } M.src = 'kakao'; touch(); render(); toast('카카오 지도를 넣었어요 — [위치 맞추기]를 눌러 주세요'); return; }
+  if (t.dataset.radius) { S[t.dataset.radius].map.radius = t.value ? +t.value : null; touch(); render(); return; }
+  if (t.dataset.ci == null) return;
+  const c = S.calc.cases[+t.dataset.ci], k = t.dataset.k;
+  if (k === 'label') { c.label = t.value; touch(); return; }
+  const raw = parseFloat(String(t.value).replace(/[^0-9.\-]/g, ''));
+  c[k] = isNaN(raw) ? 0 : (t.dataset.fmt === 'pct' ? raw / 100 : raw);
+  document.getElementById('calc-box').innerHTML = calcHTML(); touch();
+});
+document.addEventListener('click', e => {
+  const kov = e.target.closest('.kov.editing'); if (kov) { kClick(kov.dataset.map, e); return; }
+  const b = e.target.closest('[data-act],[data-kind]'); if (!b) { if (!e.target.closest('.prog-panel')) document.getElementById('prog-panel')?.classList.remove('open'); return; }
+  if (b.dataset.kind) { const box = b.closest('.map-tools'); box.querySelectorAll('.kind-btn').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); selKind[box.dataset.map] = b.dataset.kind; return; }
+  const act = b.dataset.act, i = +b.dataset.i;
+  const C = S.calc.cases;
+  switch (act) {
+    case 'edit': EDIT = !EDIT; render(); if (EDIT) toast('노란 칸을 채우고, 끝나면 저장을 눌러 주세요'); break;
+    case 'save': save(); break;
+    case 'prog': document.getElementById('prog-panel').classList.toggle('open'); break;
+    case 'add-case': C.push(Object.assign({}, DEF, {label: 'Case ' + (C.length + 1), bid: MINP || 0})); touch(); render(); break;
+    case 'dup-case': C.push(Object.assign({}, C[C.length - 1], {label: 'Case ' + (C.length + 1)})); touch(); render(); break;
+    case 'del-case': if (confirm('이 Case를 삭제할까요?')) { C.splice(i, 1); touch(); render(); } break;
+    case 'add-issue': S.region.issues.push({title: '', desc: ''}); render(); break;
+    case 'del-issue': S.region.issues.splice(i, 1); touch(); render(); break;
+    case 'del-marker': S[b.dataset.map].map.markers.splice(i, 1); touch(); render(); break;
+    case 'del-photo': if (confirm('이 사진을 삭제할까요?')) { getP(b.dataset.arr || 'photos').splice(i, 1); touch(); render(); } break;
+    case 'mv-photo': { const P = getP(b.dataset.arr || 'photos'), j = i + +b.dataset.d; [P[i], P[j]] = [P[j], P[i]]; touch(); render(); break; }
+    case 'unit': CUR_U = i; render(); break;
+    case 'x-img': pickImage(src => { const X = S.extraSections[i]; (X.images = X.images || []).push({src, caption: ''}); touch(); render(); }, 1800); break;
+    case 'x-img-del': if (confirm('이 이미지를 삭제할까요?')) { S.extraSections[i].images.splice(+b.dataset.j, 1); touch(); render(); } break;
+    case 'add-broker': S.brokers.push({name: '', answers: {}}); touch(); render(); setTimeout(() => document.querySelector('.brk-wrap').scrollLeft = 99999, 50); break;
+    case 'del-broker': if (confirm(`${S.brokers[i].name || (i + 1) + '번 부동산'} 열을 삭제할까요?`)) { S.brokers.splice(i, 1); touch(); render(); } break;
+    case 'card-up': pickImage(src => { S.brokers[i].card = src; touch(); render(); }); break;
+    case 'card-del': delete S.brokers[i].card; touch(); render(); break;
+    case 'set-self': {
+      const inp = document.getElementById('selfloc-' + b.dataset.map), ll = parseLatLng(inp && inp.value);
+      if (!ll) { toast('좌표를 찾지 못했어요 — "37.4856, 127.0177"처럼 위도, 경도를 붙여넣어 주세요'); break; }
+      A.lat = +ll[0].toFixed(6); A.lng = +ll[1].toFixed(6); S.location.map.confirmed = true;
+      ['location', 'region', 'market'].forEach(k => { if (S[k].map) { delete S[k].map.dx; delete S[k].map.dy; } });
+      touch(); render(); toast('본건 위치를 맞췄어요 — 거리도 새 위치 기준으로 다시 계산돼요'); break;
+    }
+    case 'map-src': S[b.dataset.map].map.src = b.dataset.v; CAL = null; if (EDIT) touch(); render(); break;
+    case 'kakao-del': delete S[b.dataset.map].map.kakao; S[b.dataset.map].map.src = 'google'; CAL = null; touch(); render(); break;
+    case 'k-cal': { const sel = document.getElementById('kref-' + b.dataset.map); CAL = {key: b.dataset.map, step: 1, refI: +(sel ? sel.value : 0)}; render(); document.getElementById('kstack-' + b.dataset.map).scrollIntoView({block: 'center'}); break; }
+    case 'k-cal-cancel': CAL = null; render(); break;
+    case 'pins-toggle': S[b.dataset.map].map.hidePins = !S[b.dataset.map].map.hidePins; render(); break;
+    case 'nudge': { const M = S[b.dataset.map].map; if (b.dataset.reset) { M.dx = 0; M.dy = 0; } else { M.dx = (M.dx || 0) + +b.dataset.dx; M.dy = (M.dy || 0) + +b.dataset.dy; } touch(); render(); break; }
+    case 'g-view': S[b.dataset.map].map.gview = b.dataset.v; if (EDIT) touch(); render(); break;
+    case 'g-zoom': { const M = S[b.dataset.map].map; M.gzoom = Math.max(10, Math.min(19, zOf(b.dataset.map) + +b.dataset.d)); if (EDIT) touch(); render(); break; }
+    case 'cap-up': pickImage(src => { S[b.dataset.map].map.capture = src; touch(); render(); }, 1800); break;
+    case 'cap-del': delete S[b.dataset.map].map.capture; touch(); render(); break;
+  }
+});
+window.addEventListener('beforeunload', e => { if (DIRTY) { e.preventDefault(); e.returnValue = ''; } });
+let wasEdit = false;
+window.addEventListener('beforeprint', () => { wasEdit = EDIT; if (EDIT) { EDIT = false; render(); } MAPS.forEach(m => m.invalidateSize()); });
+window.addEventListener('afterprint', () => { if (wasEdit) { EDIT = true; render(); } });
+
+render();
+tryGeocode();
+})();
+</script>
+</body>
+</html>

@@ -12,7 +12,8 @@ import base64, io, json, os, sys, datetime
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TPL = os.path.join(HERE, '..', 'assets', 'template.html')
 MAX_SIDE = 1400
-IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.heic')
+IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.heic', '.heif')
+HEIF_EXT = ('.heic', '.heif')  # 아이폰 기본 사진 형식 — 브라우저가 못 보여줘서 반드시 JPEG로 바꿔야 한다
 
 
 def to_data_uri(path, base_dir):
@@ -20,8 +21,17 @@ def to_data_uri(path, base_dir):
     if not os.path.exists(p):
         print(f'[경고] 이미지 없음: {path}', file=sys.stderr)
         return None
+    is_heif = p.lower().endswith(HEIF_EXT)
     try:
         from PIL import Image, ImageOps
+        if is_heif:
+            try:
+                from pillow_heif import register_heif_opener
+                register_heif_opener()
+            except ImportError:
+                print(f'[경고] HEIC 사진을 바꾸지 못해 뺐어요: {path}\n'
+                      f'       pip install pillow-heif --break-system-packages 후 다시 빌드하거나, JPG로 다시 올려 주세요.', file=sys.stderr)
+                return None
         im = Image.open(p)
         im = ImageOps.exif_transpose(im)
         if im.mode not in ('RGB', 'L'):
@@ -32,7 +42,10 @@ def to_data_uri(path, base_dir):
         buf = io.BytesIO()
         im.save(buf, 'JPEG', quality=80, optimize=True)
         return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
-    except Exception as e:  # PIL 없음 또는 변환 실패 → 원본 그대로
+    except Exception as e:  # PIL 없음 또는 변환 실패 → 원본 그대로 (HEIC는 브라우저가 못 보여주니 넣지 않는다)
+        if is_heif:
+            print(f'[경고] HEIC 사진을 바꾸지 못해 뺐어요 ({e}): {path} — JPG로 다시 올려 주세요.', file=sys.stderr)
+            return None
         print(f'[정보] 원본으로 삽입 ({e}): {path}', file=sys.stderr)
         ext = os.path.splitext(p)[1].lower().lstrip('.') or 'png'
         with open(p, 'rb') as f:

@@ -76,8 +76,10 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 
 ## 3. 레벨업 MCP 조회
 
-도구가 지연 로딩이면 `ToolSearch`로 한 번에 불러온다:
-`select:mcp__level_up_MCP__search_disco_transactions,mcp__level_up_MCP__search_building_registers,mcp__level_up_MCP__search_real_estate_sales,mcp__level_up_MCP__search_real_estate_rents,mcp__level_up_MCP__find_nearby_subway_stations,mcp__level_up_MCP__search_property_listings,mcp__level_up_MCP__get_auction_property_detail`
+아래에서 쓰는 도구 이름(`search_disco_transactions` 등)은 **뒷부분**이다. 앞부분(접두어)은 커넥터를 연결한 환경마다 다르다 — 예: `mcp__level_up_MCP__`, `mcp__claude_ai_MCP__`. 이름을 짐작해 부르지 말고, 사용 가능한 도구 목록에서 뒷부분이 같은 도구를 찾아 그 전체 이름을 쓴다.
+
+도구가 지연 로딩이면 `ToolSearch`로 먼저 실제 접두어를 확인한다(예: 쿼리 `search_disco_transactions`). 확인한 접두어(아래 `<접두어>`)로 이 스킬에서 쓰는 도구를 한 번에 불러온다:
+`select:<접두어>search_disco_transactions,<접두어>search_disco_parcels,<접두어>search_building_registers,<접두어>search_real_estate_sales,<접두어>search_real_estate_rents,<접두어>find_nearby_subway_stations,<접두어>get_property_subway_access,<접두어>search_property_listings,<접두어>get_auction_property_detail`
 
 ### 3-1. 주소 → 코드 · 좌표
 1. `search_disco_transactions(address="구 동 지번")` → 결과의 `pnu` 앞 10자리가 법정동코드. 앞 5자리 = `sigunguCd` = 실거래의 `lawdCd`, 6~10자리 = `bjdongCd`. 같은 응답의 `zoning_name`(용도지역)도 쓴다.
@@ -152,7 +154,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 
 ## 6. 빌드와 전달
 
-1. 작업 폴더에 `data.json`과 `img/`(첨부 이미지 사본)를 만든다. 이미지 파일명은 내용이 드러나게(`site_01.jpg`, `card_씨티부동산.jpg`). HEIC는 Pillow가 못 열 수 있으니 실패하면 사용자에게 JPG로 다시 올려달라고 한다.
+1. 작업 폴더에 `data.json`과 `img/`(첨부 이미지 사본)를 만든다. 이미지 파일명은 내용이 드러나게(`site_01.jpg`, `card_씨티부동산.jpg`). 아이폰 사진(HEIC)은 빌드 때 JPEG로 바뀐다 — `pillow-heif`가 필요하니 없으면 `pip install pillow-heif --break-system-packages`로 먼저 설치한다. 설치가 안 되면 빌드가 그 사진을 빼고 경고를 내므로, 사용자에게 JPG로 다시 올려달라고 한다.
 2. `python3 <skill>/scripts/build_report.py data.json "<구분>_<사건번호>_<건물명 또는 동>.html"`
    빌드 스크립트는 헤드리스 브라우저(playwright + Chrome/Chromium)로 보고서 화면을 한 번 그려 HTML 안에 **정적 미리보기**로 넣는다. 스크립트를 실행하지 않는 뷰어(아이폰 '파일' 앱, 카카오톡·메일 미리보기, 안드로이드 HTML 뷰어)에서도 내용이 보이게 하기 위해서다. playwright가 없으면 이 단계만 건너뛰고 안내가 출력된다 — 그때는 `pip install playwright --break-system-packages && python3 -m playwright install chromium` 후 다시 빌드한다.
 3. 가능하면 브라우저로 열어 콘솔 오류와 빈 섹션을 확인한다.

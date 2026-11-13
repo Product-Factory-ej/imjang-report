@@ -37,7 +37,7 @@
 ## 직접 빌드할 때
 
 ```bash
-pip install pillow playwright --break-system-packages
+pip install pillow pillow-heif playwright --break-system-packages
 python3 -m playwright install chromium
 python3 scripts/build_report.py data.json 임장보고서.html
 ```

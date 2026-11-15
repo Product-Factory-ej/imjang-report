@@ -61,7 +61,49 @@ section.part{margin-top:34px;scroll-margin-top:60px}
 .card h3{font-size:17px;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-weight:700}
 .card h4{font-size:15px;margin:18px 0 8px;color:var(--ink2)}
 .src{font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 7px;color:#fff;cursor:default}
-.src.auction{background:var(--auction)} .src.mcp{background:var(--mcp)} .src.field{background:var(--field)} .src.calc{background:var(--calc)} .src.user{background:var(--user)}
+.src.auction{background:var(--auction)} .src.mcp{background:var(--mcp)} .src.field{background:var(--field)} .src.calc{background:var(--calc)} .src.user{background:var(--user)} .src.appraisal{background:#3d7a5a}
+.ap-meta{margin:-4px 0 10px;font-size:13.5px;color:var(--ink2)}
+.ap-meta b{color:var(--ink)}
+/* 비교 물건 카드 지도 */
+.stack.cardmap{height:640px}
+.stack .cards{position:absolute;inset:0;z-index:4;pointer-events:none}
+.stack svg.clinks{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;overflow:visible}
+.mcard{position:absolute;width:clamp(170px,24%,250px);background:#fff;color:#1d252c;border:1.5px solid #13a8b4;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.2);font-size:12px;line-height:1.45;pointer-events:auto}
+.mcard header{background:#0f7c8a;color:#fff;font-weight:800;text-align:center;padding:3px 6px;font-size:12.5px}
+.mcard .sub{text-align:center;color:#c62828;font-style:italic;font-weight:700;padding:2px 6px 0}
+.mcard .key{padding:5px 9px 0;font-weight:800;font-size:14px;color:#0b6f78}
+.mcard ul{margin:0;padding:3px 9px 6px 22px}
+.mcard li::marker{color:#13a8b4}
+.fbadge{display:inline-block;margin-left:5px;background:#94600f;color:#fff;font-size:10.5px;font-weight:800;border-radius:3px;padding:0 5px;vertical-align:1px}
+.marker-row.fresh{outline:2px solid var(--field);background:var(--risk-l)}
+.marker-row{flex-wrap:wrap}
+.ftbl input,.ftbl select{width:100%;font:inherit;font-size:13px;border:1px solid var(--line);border-radius:5px;padding:4px 6px;background:#fff;min-width:70px}
+.ftbl td{padding:4px}
+.cat-title{display:flex;align-items:center;gap:6px;font-weight:800;font-size:14.5px;padding:10px 12px 6px}
+.cat-title .dot{width:10px;height:10px;border-radius:50%}
+.mcard.jeonse{border-color:#3b8f45}.mcard.jeonse header{background:#2f7d38}.mcard.jeonse .key{color:#2b6b33}.mcard.jeonse li::marker{color:#3b8f45}.mcard.jeonse .no{color:#2b6b33}
+.mcard.sale{border-color:#8d5a2b}.mcard.sale header{background:#9b6a3a}.mcard.sale .key{color:#6e421b}.mcard.sale li::marker{color:#8d5a2b}
+.mcard .no{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#fff;color:#0b7f89;font-size:10.5px;margin-right:4px;vertical-align:1px}
+.mcard.sale .no{color:#8d5a2b}
+.mhead{position:absolute;background:#fff;color:#1d252c;border:1.5px solid #222;padding:5px 14px;font-weight:800;font-size:15px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15);pointer-events:auto;transform:translateX(-50%)}
+.mmemo{position:absolute;width:min(38%,360px);background:rgba(255,255,255,.93);color:#1d252c;border-radius:6px;padding:7px 12px;font-size:12.5px;line-height:1.5;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:auto}
+.mmemo ul{margin:0;padding-left:16px}
+body.editing .mcard,body.editing .mhead,body.editing .mmemo{cursor:grab;outline:2px dashed var(--user);outline-offset:2px}
+.mcard.dragging,.mhead.dragging,.mmemo.dragging{cursor:grabbing;box-shadow:0 8px 18px rgba(0,0,0,.3)}
+mark.y,mark.g,mark.b{color:inherit;padding:0 2px;border-radius:2px}
+mark.y{background:#fff06a} mark.g{background:#9df0a0} mark.b{background:#9fe3ff}
+.print-only{display:none}
+/* 인쇄: 지도를 다시 그리면 구글 지도 · 핀 · 카드 · 화살표가 서로 어긋나므로, 화면에서 그린 크기 그대로 두고 비율만 줄인다 (--pw · --pz는 JS가 채움) */
+@media print{.print-only{display:block}.stack:not(.kakao){width:var(--pw,100%)!important;zoom:var(--pz,1)}.mtabs{display:none}}
+.mview{display:inline-flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
+.mview .mini{border:0;border-radius:0}
+.card-fields{display:grid;gap:4px;width:100%}
+.card-fields textarea{width:100%;font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:6px;padding:4px 6px;min-height:52px}
+.tbl-wrap.foldable:not(.open) tr.more-row{display:none}
+.more-btn{margin:8px 0 2px}
+@media print{.tbl-wrap.foldable tr.more-row{display:table-row!important}.more-btn{display:none}}
+.gallery.ap figure img{aspect-ratio:4/3;object-fit:cover}
+.gallery.ap-doc figure img{aspect-ratio:auto;max-height:520px;object-fit:contain;background:#fff}
 .lock{font-size:11.5px;color:var(--ink3);font-weight:600;display:none}
 body.editing .lock{display:inline}
 .utabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
@@ -101,6 +143,8 @@ body.editing .view-only{display:none!important}
 .kv .strong dd{font-weight:800;color:var(--teal-d)}
 /* tables */
 .tbl-wrap{overflow-x:auto;margin:6px 0}
+.tbl-wrap table{min-width:var(--mw,0)}
+@media print{.tbl-wrap table{min-width:0}}
 table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 th{background:#f7f9fa;color:var(--ink2);font-weight:700;white-space:nowrap}
@@ -356,7 +400,8 @@ const getP = p => p.split('.').reduce((o, k) => o == null ? o : o[k], S);
 const setP = (p, v) => { const ks = p.split('.'); let o = S; ks.slice(0, -1).forEach(k => { if (o[k] == null) o[k] = /^\d+$/.test(k) ? [] : {}; o = o[k]; }); o[ks[ks.length - 1]] = v; };
 const fetched = S.meta.fetchedAt ? ` (${S.meta.fetchedAt} 조회)` : '';
 const SRC = {
-  auction: ['auction', '옥션원', '스터디원이 붙여넣은 옥션원 정보를 옮긴 값'],
+  auction: ['auction', S.meta.auctionSite || '옥션원', `스터디원이 붙여넣은 ${S.meta.auctionSite || '옥션원'} 정보를 옮긴 값`],
+  appraisal: ['appraisal', '감정평가서', '법원 감정평가서 PDF에서 꺼낸 사진 · 내용 (감정 당시 기준)'],
   mcp: ['mcp', '레벨업 MCP', '레벨업 MCP에서 자동으로 불러온 값' + fetched],
   field: ['field', '현장 조사', '임장 · 중개사 방문에서 작성자가 입력'],
   user: ['user', '작성자 입력', '작성자가 직접 입력하는 칸 — 편집 모드에서 수정'],
@@ -368,7 +413,12 @@ function kv(rows){ const r = rows.filter(x => has(x[1])); return r.length ? `<dl
 function table(cols, rows, o = {}){
   if (!has(rows)) return '';
   const n = o.num || [], hl = o.hl || (() => '');
-  return `<div class="tbl-wrap"><table><thead><tr>${cols.map((c, i) => `<th class="${n.includes(i) ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${hl(r)}">${r.map((c, i) => `<td class="${n.includes(i) ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  // 10줄이 넘는 표는 앞 5줄 + 강조 줄만 보여주고 나머지는 [전체 보기]로 펼친다 (정적 미리보기 · 인쇄는 전부)
+  const more = rows.filter((r, i) => i >= 5 && !hl(r)).length, fold = !STATIC && !o.nofold && rows.length > 10 && more > 0;
+  const lbl = `나머지 ${more}줄 보기`;
+  // 열이 많은 표는 휴대폰에서 글자가 한두 글자씩 끊기지 않게 최소 폭을 주고 옆으로 밀어 보게 한다 (인쇄에서는 해제)
+  const mw = cols.length >= 4 ? Math.min(cols.length * 84, 900) : 0;
+  return `<div class="tbl-wrap ${fold ? 'foldable' : ''}"><table${mw ? ` style="--mw:${mw}px"` : ''}><thead><tr>${cols.map((c, i) => `<th class="${n.includes(i) ? 'num' : ''}">${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map((r, ri) => `<tr class="${hl(r)} ${fold && ri >= 5 && !hl(r) ? 'more-row' : ''}">${r.map((c, i) => `<td class="${n.includes(i) ? 'num' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table>${fold ? `<button class="tbtn more-btn" data-act="more-rows" data-label="${lbl}">${lbl}</button>` : ''}</div>`;
 }
 function gallery(imgs, one){ const a = (imgs || []).filter(i => i && i.src); return a.length ? `<div class="gallery ${one ? 'one' : ''}">${a.map(i => `<figure><img src="${i.src}" alt="${esc(i.caption || '')}">${has(i.caption) ? `<figcaption>${esc(i.caption)}</figcaption>` : ''}</figure>`).join('')}</div>` : ''; }
 function bullets(a){ a = lines(a); return a.length ? `<ul class="plain">${a.map(x => `<li>${esc(x)}</li>`).join('')}</ul>` : ''; }
@@ -426,14 +476,14 @@ function touch(){ DIRTY = true; updateProgress(); }
 /* ---------- 지도 ---------- */
 const KINDS = {
   self: ['본건', '#c62828'], station: ['역', '#1e63d6'], school: ['학교', '#1a9a54'], mart: ['마트·상권', '#e07b00'],
-  issue: ['호재·개발', '#7b3fd1'], comp: ['비교 물건', '#5f6b76'], rent: ['임대 사례', '#0f7c8a'], sale: ['매매·실거래', '#8d5a2b'], etc: ['기타', '#7d8a96'],
+  issue: ['호재·개발', '#7b3fd1'], comp: ['비교 물건', '#5f6b76'], rent: ['임대·월세 사례', '#0f7c8a'], jeonse: ['전세 사례', '#3b8f45'], sale: ['매매·실거래', '#8d5a2b'], etc: ['기타', '#7d8a96'],
 };
 const zDef = key => key === 'region' ? 14 : (key === 'market' ? 17 : 16);
 const zOf = key => S[key].map.gzoom || zDef(key);
-function gSrc(key){
+function gSrc(key, z){
   const M = S[key].map;
   const q = A.lat ? `${A.lat},${A.lng}` : (A.roadAddress || A.address || '').replace(/\s*외\s*\d+\s*필지/g, '').split(',')[0].replace(/\(.*?\)/g, '').trim();
-  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${zOf(key)}&t=${M.gview === 'k' ? 'k' : 'm'}&hl=ko&output=embed`;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${z || zOf(key)}&t=${M.gview === 'k' ? 'k' : 'm'}&hl=ko&output=embed`;
 }
 function gLink(){ const q = A.lat ? `${A.lat},${A.lng}` : (A.roadAddress || A.address || ''); return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`; }
 function mapSection(key, opt){
@@ -450,8 +500,11 @@ function mapSection(key, opt){
       <button class="mini ${M.gview !== 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="m">지도</button><button class="mini ${M.gview === 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="k">위성</button>
       <span class="zoombox"><button class="mini" data-act="g-zoom" data-map="${key}" data-d="-1" title="넓게 보기">−</button><span class="muted">확대 ${zOf(key)}</span><button class="mini" data-act="g-zoom" data-map="${key}" data-d="1" title="가깝게 보기">+</button></span>
       ${canOverlay ? `<button class="mini ${hide ? '' : 'on'}" data-act="pins-toggle" data-map="${key}">핀 ${hide ? '보이기' : '숨기기'} (${M.markers.length + 1})</button>` : ''}
+      ${key === 'market' && canOverlay && M.markers.length ? `<span class="mview"><button class="mini ${M.view === 'card' ? 'on' : ''}" data-act="m-view" data-v="card" title="매물 정보를 지도 위 카드로">카드 보기</button><button class="mini ${M.view !== 'card' ? 'on' : ''}" data-act="m-view" data-v="num" title="핀 번호 + 아래 표">번호 보기</button></span>` : ''}
+      ${key === 'market' && cardOn() && EDIT ? `<button class="mini" data-act="m-auto" title="카드를 처음 자리로">카드 자동 배치</button>` : ''}
       <a class="mini" style="margin-left:auto" href="${gLink()}" target="_blank" rel="noopener">구글 지도에서 크게 ↗</a>
     </div>
+    ${key === 'market' && M.view === 'card' && !cardOn() && canOverlay ? `<p class="muted" style="margin:6px 10px">화면이 좁아서 번호 보기로 보여드려요 — 넓은 화면에서 카드로 보여요.</p>` : ''}
     ${(key === 'location' || !canOverlay) ? `<div class="selfloc edit-only ${canOverlay ? '' : 'need-loc'}">
       <b>본건 위치</b>
       <input class="ed" id="selfloc-${key}" placeholder="구글 지도 좌표(예: 37.4856, 127.0177) 또는 구글 지도 링크 붙여넣기" value="${A.lat ? esc(A.lat + ', ' + A.lng) : ''}">
@@ -459,23 +512,140 @@ function mapSection(key, opt){
       <span class="ed-hint" style="flex-basis:100%">구글 지도(google.com/maps)에서 본건 건물을 <b>마우스 오른쪽 클릭 → 맨 위 숫자(좌표)</b>를 누르면 복사돼요. 붙여넣고 [적용]을 누르면 세 지도 모두 그 위치로 맞춰져요.${canOverlay ? ' 위치가 조금 어긋나면 빨간 본건 핀을 끌어서 옮겨도 돼요.' : ''}</span>
     </div>` : ''}
     <div class="map-tools edit-only" data-map="${key}">
-      <b style="color:#8a6d00">핀 편집</b> 종류 선택 후 지도를 클릭하면 추가 · 핀은 끌어서 이동 · <b>빨간 본건 핀을 실제 건물로 끌면</b> 지도가 그 위치로 다시 맞춰져요
-      ${kinds.map(k => `<button class="kind-btn ${selKind[key] === k ? 'sel' : ''}" data-kind="${k}"><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</button>`).join('')}
+      ${key === 'market' && cardOn() ? `<b style="color:#8a6d00">사례 추가</b> 넣을 종류(${shownCats().map(catName).join(' · ')})의 지도를 클릭하면 그 종류로 추가돼요 · 핀 · 카드는 끌어서 이동` : `<b style="color:#8a6d00">핀 편집</b> 종류 선택 후 지도를 클릭하면 추가 · 핀은 끌어서 이동 · <b>빨간 본건 핀을 실제 건물로 끌면</b> 지도가 그 위치로 다시 맞춰져요
+      ${kinds.map(k => `<button class="kind-btn ${selKind[key] === k ? 'sel' : ''}" data-kind="${k}"><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</button>`).join('')}`}
       <label>반경 <select data-radius="${key}">${['', '300', '500', '1000', '2000'].map(r => `<option value="${r}" ${String(M.radius || '') === r ? 'selected' : ''}>${r ? (r >= 1000 ? r / 1000 + 'km' : r + 'm') : '없음'}</option>`).join('')}</select></label>
       <span class="nudge" title="구글 지도의 빨간 핀과 우리 본건 핀이 어긋나 보이면 핀 레이어를 옮겨 맞추세요">위치 보정
         <button class="mini" data-act="nudge" data-map="${key}" data-dx="-2" data-dy="0">←</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="2" data-dy="0">→</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="-2">↑</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="2">↓</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="0" data-reset="1">초기화</button>
         <span class="muted">${M.dx || 0}, ${M.dy || 0}px</span></span>
     </div>
-    <div class="stack ${key === 'region' ? 'region' : ''}">
+    ${key === 'market' && cardOn() ? shownCats().map(c => `<div class="cat-title"><span class="dot" style="background:${KINDS[c][1]}"></span>${catName(c)} 비교 사례 <span class="muted">${M.markers.filter(m => catOf(m) === c).length}곳${(ZC[c] = zCat(c)) < zOf(key) ? ` · 핀이 다 보이게 확대 ${ZC[c]}` : ''}${EDIT && !M.markers.some(m => catOf(m) === c) ? ' · 이 지도를 클릭하면 ' + catName(c) + ' 사례로 추가돼요' : ''}</span></div>
+    <div class="stack cardmap" id="stack-market-${c}">
+      <iframe class="gmap" src="${gSrc(key, ZC[c])}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>
+      <div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-market-${c}" style="transform:translate(${M.dx || 0}px,${M.dy || 0}px)"></div>
+      <svg class="clinks"></svg><div class="cards" data-cat="${c}"></div>
+    </div>`).join('') : `<div class="stack ${key === 'region' ? 'region' : ''}">
       <iframe class="gmap" src="${gSrc(key)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>
       ${canOverlay ? `<div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-${key}" style="transform:translate(${M.dx || 0}px,${M.dy || 0}px)"></div>` : ''}
       ${!canOverlay ? `<div class="map-warn">본건 좌표가 없어 핀을 올릴 수 없어요 — 편집 모드에서 [본건 위치] 칸에 구글 지도 좌표를 붙여넣어 주세요</div>` : (!S.location.map.confirmed && key === 'location' ? `<div class="map-warn view-only">본건 좌표는 주변 지번 기준 근사값이에요 — 편집 모드에서 빨간 핀을 실제 건물로 옮겨 주세요</div>` : '')}
-    </div>
-    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? '핀 번호 = 아래 표 번호 · 핀에 마우스를 올리면 내용' : "선 위 숫자 = 본건에서 직선거리 · 지도 이동은 '구글 지도에서 크게'에서"}</span></div>
+    </div>`}
+    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? (cardOn() ? (EDIT ? '카드 · 결론 박스는 끌어서 옮기고, 내용은 아래 핀 목록에서 고쳐요' : '점선 화살표가 가리키는 곳이 매물 위치') : '핀 번호 = 아래 표 번호 · 핀에 마우스를 올리면 내용') : "선 위 숫자 = 본건에서 직선거리 · 지도 이동은 '구글 지도에서 크게'에서"}</span></div>
   </div>
   ${mapTail(key)}`;
 }
 const selKind = {location: 'station', region: 'issue', market: 'rent'};
+/* ---------- 비교 물건 카드 지도 ----------
+   사례를 월세(임대) · 전세 · 매매로 나눠 종류마다 지도를 한 장씩 그린다 (사례가 있는 종류만) */
+const CARD_MIN_W = 700;
+const catOf = m => m.kind === 'sale' ? 'sale' : (m.kind === 'jeonse' ? 'jeonse' : 'rent');
+const catName = c => c === 'sale' ? '매매' : (c === 'jeonse' ? '전세' : (IS_COMMERCIAL ? '임대' : '월세'));
+const CAT_COL = {rent: '#0f7c8a', jeonse: '#3b8f45', sale: '#8d5a2b'};
+function mCats(){ const ms = S.market.map.markers; return ['rent', 'jeonse', 'sale'].filter(c => ms.some(m => catOf(m) === c)); }
+function shownCats(){
+  const have = mCats(); if (!EDIT) return have;
+  const want = IS_COMMERCIAL ? ['rent', 'sale'] : ['rent', 'jeonse', 'sale'];
+  return ['rent', 'jeonse', 'sale'].filter(c => have.includes(c) || want.includes(c));
+}
+function headOf(M, c){ return c === 'sale' ? M.headlineSale : (c === 'jeonse' ? M.headlineJeonse : M.headline); }
+/* 종류별 지도 확대 단계: 기본 확대(gzoom)에서 시작해, 그 종류의 핀이 다 들어오지 않으면 한 단계씩 넓힌다 */
+let ZC = {};
+function zCat(cat){
+  const M = S.market.map, base = zOf('market'), W = Math.max(600, Math.min(document.documentElement.clientWidth, 1080) - 40 - 52), H = 640;
+  const ms = M.markers.filter(m => catOf(m) === cat); if (!ms.length || !A.lat) return base;
+  const need = Math.max(...ms.map(m => { const v = enu([m.lat, m.lng]); return Math.max(Math.abs(v[0]) / (W / 2 - 40), Math.abs(v[1]) / (H / 2 - 50)); }));
+  if (!need) return base;
+  const fit = Math.floor(Math.log2(156543.03392 * Math.cos(A.lat * Math.PI / 180) / need));
+  return Math.max(10, Math.min(base, fit));
+}
+function cardOn(){ const M = S.market.map; return !STATIC && M.view === 'card' && !!A.lat && !useKakao(M) && window.innerWidth >= CARD_MIN_W && M.markers.length > 0; }
+const hlx = s => esc(s).replace(/==(.+?)==/g, '<mark class="y">$1</mark>').replace(/\+\+(.+?)\+\+/g, '<mark class="g">$1</mark>').replace(/\^\^(.+?)\^\^/g, '<mark class="b">$1</mark>');
+const plain = s => String(s || '').replace(/==|\+\+|\^\^/g, '');
+function cardLines(m){ return has(m.lines) ? lines(m.lines) : String(m.note || '').split(/\s*·\s*/).filter(Boolean); }
+function layoutCards(map, cat){
+  const st = document.getElementById('stack-market-' + cat); if (!st) return;
+  const box = st.querySelector('.cards');
+  const M = S.market.map, W = st.clientWidth, H = st.clientHeight, dx = M.dx || 0, dy = M.dy || 0;
+  const pt = ll => { const p = map.latLngToContainerPoint(ll); return [p.x + dx, p.y + dy]; };
+  const self = pt([+A.lat, +A.lng]), vis = M.markers.map((m, i) => [m, i]).filter(([m]) => catOf(m) === cat);
+  const head = headOf(M, cat), showMemo = has(M.memo) && cat === mCats()[0], hp = (M.headPos || {})[cat];
+  box.innerHTML = vis.map(([m, i], j) => `<div class="mcard ${cat}" data-drag="m:${i}"><header><span class="no">${j + 1}</span>${hlx(m.label || '')}${m.src === 'field' ? '<span class="fbadge">현장</span>' : ''}</header>${has(m.sub) ? `<div class="sub">(${esc(m.sub)})</div>` : ''}${has(m.key) ? `<div class="key">${hlx(m.key)}</div>` : ''}${cardLines(m).length ? `<ul>${cardLines(m).map(l => `<li>${hlx(l)}</li>`).join('')}</ul>` : ''}</div>`).join('')
+    + (showMemo ? `<div class="mmemo" data-drag="memo"><ul>${lines(M.memo).map(l => `<li>${hlx(l)}</li>`).join('')}</ul></div>` : '')
+    + (has(head) ? `<div class="mhead" data-drag="head">${hlx(head)}</div>` : '');
+  // 위치: 저장된 값(%)이 있으면 그대로, 없으면 자동 배치 — 본건 왼쪽 핀은 왼쪽 가장자리, 오른쪽 핀은 오른쪽 가장자리
+  const memo = box.querySelector('.mmemo'), hd = box.querySelector('.mhead'), gap = 10;
+  if (memo) { memo.style.left = (M.memoX != null ? M.memoX : 100 - 1.5 - memo.offsetWidth / W * 100) + '%'; memo.style.top = (M.memoY != null ? M.memoY : 2) + '%'; }
+  if (hd) { hd.style.left = (hp ? hp.x : 50) + '%'; hd.style.top = (hp ? hp.y : 100 - (hd.offsetHeight + 14) / H * 100) + '%'; }
+  const cards = [...box.querySelectorAll('.mcard')], cols = {L: [], R: []};
+  cards.forEach((c, j) => { const m = vis[j][0]; c._m = m; c._p = pt([m.lat, m.lng]); if (m.cx != null && m.cy != null) { c.style.left = m.cx + '%'; c.style.top = m.cy + '%'; } else cols[c._p[0] < self[0] ? 'L' : 'R'].push(c); });
+  ['L', 'R'].forEach(side => {
+    const cs = cols[side].sort((a, b) => a._p[1] - b._p[1]); if (!cs.length) return;
+    // 카드를 핀과 같은 높이에 두고(화살표가 옆으로 짧게), 겹치면 아래로 밀고, 넘치면 위로 당긴다
+    const top0 = side === 'R' && memo && M.memoX == null ? memo.offsetTop + memo.offsetHeight + gap : gap;
+    const ys = []; let prev = top0;
+    cs.forEach(c => {
+      const cw = c.offsetWidth + W * .012 + 16, h = c.offsetHeight, under = side === 'L' ? c._p[0] < cw : c._p[0] > W - cw;
+      // 핀이 카드 자리 안쪽이면 카드가 핀을 덮지 않게 핀 위(안 되면 아래)로 비켜 둔다
+      const want = under ? (c._p[1] - h - 26 >= prev ? c._p[1] - h - 26 : c._p[1] + 26) : c._p[1] - h / 2;
+      const y = Math.max(prev, want); ys.push(y); prev = y + h + gap;
+    });
+    let over = ys[ys.length - 1] + cs[cs.length - 1].offsetHeight - (H - gap);
+    for (let k = cs.length - 1; k >= 0 && over > 0; k--) { const lim = k ? ys[k - 1] + cs[k - 1].offsetHeight + 2 : top0; const mv = Math.min(over, ys[k] - lim); if (mv > 0) { for (let q = k; q < cs.length; q++) ys[q] -= mv; over -= mv; } }
+    cs.forEach((c, k) => { c.style.left = (side === 'L' ? 1.2 : 100 - 1.2 - c.offsetWidth / W * 100) + '%'; c.style.top = (Math.max(0, ys[k]) / H * 100) + '%'; });
+  });
+  drawLinks(st);
+}
+function drawLinks(st){
+  const svg = st.querySelector('svg.clinks'), cards = [...st.querySelectorAll('.mcard')], W = st.clientWidth, H = st.clientHeight;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<defs>${Object.keys(CAT_COL).map(k => `<marker id="ah-${k}-${st.id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="${CAT_COL[k]}"/></marker>`).join('')}</defs>`
+    + cards.map(c => {
+      if (!c._p) return '';
+      const [px, py] = c._p, L = c.offsetLeft, T = c.offsetTop, R = L + c.offsetWidth, B = T + c.offsetHeight;
+      const ax = Math.min(Math.max(px, L), R), ay = Math.min(Math.max(py, T), B), ddx = px - ax, ddy = py - ay, len = Math.hypot(ddx, ddy);
+      if (len < 14) return '';
+      const k = (len - 9) / len, kd = catOf(c._m);
+      return `<line x1="${ax}" y1="${ay}" x2="${ax + ddx * k}" y2="${ay + ddy * k}" stroke="${CAT_COL[kd]}" stroke-width="2.6" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah-${kd}-${st.id})"/>`;
+    }).join('');
+}
+let CDRAG = null;
+document.addEventListener('pointerdown', e => {
+  const c = EDIT && e.target.closest('.cards [data-drag]'); if (!c) return;
+  const st = c.closest('.stack');
+  CDRAG = {c, st, sx: e.clientX, sy: e.clientY, ox: c.offsetLeft, oy: c.offsetTop, W: st.clientWidth, H: st.clientHeight};
+  c.setPointerCapture(e.pointerId); c.classList.add('dragging'); e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if (!CDRAG) return;
+  const {c, W, H} = CDRAG, cen = c.classList.contains('mhead');
+  const x = Math.min(Math.max(cen ? c.offsetWidth / 2 : 0, CDRAG.ox + e.clientX - CDRAG.sx), W - (cen ? c.offsetWidth / 2 : c.offsetWidth));
+  const y = Math.min(Math.max(0, CDRAG.oy + e.clientY - CDRAG.sy), H - c.offsetHeight);
+  c.style.left = (x / W * 100) + '%'; c.style.top = (y / H * 100) + '%';
+  drawLinks(CDRAG.st);
+});
+document.addEventListener('pointerup', () => {
+  if (!CDRAG) return;
+  const {c} = CDRAG, M = S.market.map, d = c.dataset.drag, cat = c.closest('.cards').dataset.cat, x = +parseFloat(c.style.left).toFixed(1), y = +parseFloat(c.style.top).toFixed(1);
+  c.classList.remove('dragging'); CDRAG = null;
+  if (d === 'head') { M.headPos = M.headPos || {}; M.headPos[cat] = {x, y}; } else if (d === 'memo') { M.memoX = x; M.memoY = y; } else { const m = M.markers[+d.slice(2)]; m.cx = x; m.cy = y; }
+  touch();
+});
+/* 인쇄용 지도 크기 기억: 화면 폭 그대로 인쇄하고 A4 폭(약 680px)에 맞게 줄인다 */
+const PRINT_MQ = window.matchMedia ? window.matchMedia('print') : null;
+function setPrintScale(){
+  if (PRINT_MQ && PRINT_MQ.matches) return;
+  document.querySelectorAll('.stack:not(.kakao)').forEach(st => { const w = st.clientWidth; if (!w) return; st.style.setProperty('--pw', w + 'px'); st.style.setProperty('--pz', Math.min(1, 680 / w).toFixed(4)); });
+}
+let CW_WIDE = window.innerWidth >= CARD_MIN_W, CW_LAST = document.documentElement.clientWidth, CW_T = null;
+window.addEventListener('resize', () => {
+  setPrintScale();
+  if (PRINT_MQ && PRINT_MQ.matches) return;
+  clearTimeout(CW_T);
+  CW_T = setTimeout(() => {
+    const w = window.innerWidth >= CARD_MIN_W, cw = document.documentElement.clientWidth;
+    if (S.market.map.view === 'card' && (w !== CW_WIDE || (w && Math.abs(cw - CW_LAST) > 4))) render();
+    CW_WIDE = w; CW_LAST = cw;
+  }, 250);
+});
 /* 구글 지도 좌표·링크에서 위도·경도 찾기 (한국 범위: 위도 33~39, 경도 124~132) */
 function parseLatLng(txt){
   txt = String(txt || '');
@@ -491,14 +661,21 @@ function parseLatLng(txt){
 }
 function mapTail(key){
   const M = S[key].map;
-  return `${key === 'market' ? pinTable(M) : ''}
+  const cm = key === 'market' && cardOn();
+  const cardEd = key === 'market' ? `<div class="edit-only" style="margin-bottom:10px"><label class="ed-label">지도 위 결론 박스 <span class="muted">— <code>==노랑==</code> <code>++초록++</code> <code>^^하늘^^</code>로 감싸면 형광펜</span></label>
+    ${(cardOn() ? shownCats() : (mCats().length ? mCats() : ['rent'])).map(c => { const f = c === 'sale' ? 'headlineSale' : (c === 'jeonse' ? 'headlineJeonse' : 'headline'); return `<input class="ed" data-path="market.map.${f}" data-rerender="1" value="${esc(M[f] || '')}" placeholder="${catName(c)} 지도 결론 박스 — 예) 물건지 현재 ++임차 중++인 시세 : ==1층== @16~23" style="margin-top:4px">`; }).join('')}
+    <label class="ed-label">지도 위 메모 <span class="muted">(한 줄에 하나 · 비우면 안 보임)</span></label>
+    <textarea class="ed" data-path="market.map.memo" data-list="1" data-rerender="1" rows="2">${esc(lines(M.memo).join('\n'))}</textarea></div>` : '';
+  return `${key === 'market' && !cm ? pinTable(M) : ''}${cardEd}
   ${M.capture ? `<figure style="margin-bottom:12px"><img src="${M.capture}" alt="지도 캡처"><figcaption>${has(M.captureCaption) ? esc(M.captureCaption) : '지도 캡처'}<span class="edit-only" style="float:right"><input class="ed" data-path="${key}.map.captureCaption" value="${esc(M.captureCaption || '')}" placeholder="캡처 설명 (예: 카카오맵 — 역까지 도보 경로)" style="width:260px;padding:3px 6px"> <button class="tbtn" data-act="cap-del" data-map="${key}">캡처 삭제</button></span></figcaption></figure>` : ''}
   <div class="edit-only" style="margin-bottom:10px"><button class="addbtn" data-act="cap-up" data-map="${key}">${M.capture ? '지도 캡처 바꾸기' : '+ 지도 캡처 올리기 (카카오맵·네이버지도 등)'}</button> <span class="muted">동선·상권을 그린 캡처를 함께 보여줄 때</span></div>
   <div class="edit-only"><label class="ed-label">핀 목록 — 이름 · 메모 수정</label><div class="marker-list">${M.markers.map((m, i) => `
     <div class="marker-row"><span class="dot" style="background:${(KINDS[m.kind] || KINDS.etc)[1]};width:10px;height:10px;border-radius:50%;flex:none"></span>
     <input data-path="${key}.map.markers.${i}.label" value="${esc(m.label || '')}" placeholder="이름">
-    <input data-path="${key}.map.markers.${i}.note" value="${esc(m.note || '')}" placeholder="메모 (예: 도보 8분)">
-    <button class="xbtn" data-act="del-marker" data-map="${key}" data-i="${i}" title="삭제">×</button></div>`).join('') || '<span class="muted">아직 추가한 핀이 없어요. 지도를 클릭해 추가하세요.</span>'}</div></div>`;
+    <input data-path="${key}.map.markers.${i}.note" value="${esc(m.note || '')}" placeholder="${key === 'market' ? '번호 표에 보일 한 줄 요약' : '메모 (예: 도보 8분)'}">
+    <button class="xbtn" data-act="del-marker" data-map="${key}" data-i="${i}" title="삭제">×</button>
+    ${key === 'market' ? `<div class="card-fields"><input data-path="market.map.markers.${i}.key" data-rerender="1" value="${esc(m.key || '')}" placeholder="카드 큰 숫자 (예: 3,000/250 @19.2)">
+      <textarea data-path="market.map.markers.${i}.lines" data-list="1" data-rerender="1" placeholder="카드 내용 — 한 줄에 하나 (예: 전용 13평 ++칼라파꼬치++)">${esc(lines(m.lines).join('\n'))}</textarea></div>` : ''}</div>`).join('') || '<span class="muted">아직 추가한 핀이 없어요. 지도를 클릭해 추가하세요.</span>'}</div></div>`;
 }
 
 /* ---------- 카카오맵 '지도 퍼가기' + 두 점 맞추기 ---------- */
@@ -600,7 +777,7 @@ window.addEventListener('resize', () => { clearTimeout(kResizeT); kResizeT = set
 function pinTable(M){
   if (!M.markers.length) return '';
   const self = [+A.lat, +A.lng];
-  return `<div class="tbl-wrap view-only" style="margin-bottom:12px"><table><thead><tr><th class="num">번호</th><th>구분</th><th>위치</th><th>내용</th><th class="num">본건에서</th></tr></thead><tbody>${M.markers.map((m, i) => `<tr><td class="num"><span class="pin num" style="display:inline-flex;position:static;background:${(KINDS[m.kind] || KINDS.etc)[1]}">${i + 1}</span></td><td style="white-space:nowrap">${esc((KINDS[m.kind] || KINDS.etc)[0])}</td><td style="white-space:nowrap;font-weight:700">${esc(m.label || '')}</td><td>${esc(m.note || '')}</td><td class="num">${A.lat ? fmtD(dist(self, [m.lat, m.lng])) : '-'}</td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="tbl-wrap view-only" style="margin-bottom:12px"><table style="--mw:420px"><thead><tr><th class="num">번호</th><th>구분</th><th>위치</th><th>내용</th><th class="num">본건에서</th></tr></thead><tbody>${M.markers.map((m, i) => `<tr><td class="num"><span class="pin num" style="display:inline-flex;position:static;background:${(KINDS[m.kind] || KINDS.etc)[1]}">${i + 1}</span></td><td style="white-space:nowrap">${esc((KINDS[m.kind] || KINDS.etc)[0])}${m.src === 'field' ? ' <span class="fbadge">현장</span>' : ''}</td><td style="white-space:nowrap;font-weight:700">${esc(m.label || '')}</td><td>${esc(m.note || '')}</td><td class="num">${A.lat ? fmtD(dist(self, [m.lat, m.lng])) : '-'}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function dist(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const fmtD = d => d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm';
@@ -608,15 +785,20 @@ function initMaps(){
   MAPS.forEach(m => m.remove()); MAPS = [];
   ['location', 'region', 'market'].forEach(k => { if (useKakao(S[k].map)) initKakao(k); });
   if (typeof L === 'undefined') return;
+  const jobs = [];
   ['location', 'region', 'market'].forEach(key => {
-    const el = document.getElementById('map-' + key); if (!el) return;
+    if (key === 'market' && cardOn()) shownCats().forEach(c => jobs.push([key, document.getElementById('map-market-' + c), c]));
+    else jobs.push([key, document.getElementById('map-' + key), null]);
+  });
+  jobs.forEach(([key, el, cat]) => {
+    if (!el) return;
     const M = S[key].map, self = [+A.lat, +A.lng];
     // 구글 지도와 같은 중심·같은 확대 단계 → 같은 웹 메르카토르 좌표로 겹쳐진다. 어긋나지 않게 이동·휠 확대는 끈다.
-    const map = L.map(el, {dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 1}).setView(self, zOf(key));
+    const map = L.map(el, {dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 1}).setView(self, cat ? (ZC[cat] || zCat(cat)) : zOf(key));
     const icon = (k, big) => L.divIcon({className: '', html: `<div class="pin ${big ? 'self' : ''}" style="background:${(KINDS[k] || KINDS.etc)[1]}"></div>`, iconSize: big ? [22, 22] : [14, 14], iconAnchor: big ? [11, 11] : [7, 7]});
     if (M.radius) { L.circle(self, {radius: +M.radius, color: '#c62828', weight: 2, dashArray: '6 6', fillColor: '#c62828', fillOpacity: .05, interactive: false}).addTo(map);
       L.marker([self[0] + (+M.radius / 111320), self[1]], {icon: L.divIcon({className: '', html: `<span class="rad-lbl">반경 ${fmtD(+M.radius)}</span>`, iconSize: [70, 16], iconAnchor: [35, 16]}), interactive: false}).addTo(map); }
-    const compact = key === 'market';
+    const compact = key === 'market', cards = !!cat, shown = cards ? new Set(M.markers.map((m, i) => catOf(m) === cat ? i : -1).filter(i => i >= 0)) : null;
     if (!compact) M.markers.forEach(m => {
       L.polyline([self, [m.lat, m.lng]], {color: (KINDS[m.kind] || KINDS.etc)[1], weight: 2, opacity: .7, dashArray: '5 5', interactive: false}).addTo(map)
         .bindTooltip(fmtD(dist(self, [m.lat, m.lng])), {permanent: true, direction: 'center', className: 'lbl dist'});
@@ -625,22 +807,31 @@ function initMaps(){
       .bindTooltip(esc(S.meta.pinLabel || '본건'), {permanent: true, direction: 'top', offset: [0, -12], className: 'lbl self'});
     sm.on('dragend', e => { const p = e.target.getLatLng(); A.lat = +p.lat.toFixed(6); A.lng = +p.lng.toFixed(6); S.location.map.confirmed = true; touch(); render(); });
     M.markers.forEach((m, i) => {
+      if (cards && !shown.has(i)) return;
       const nIcon = L.divIcon({className: '', html: `<div class="pin num" style="background:${(KINDS[m.kind] || KINDS.etc)[1]}">${i + 1}</div>`, iconSize: [22, 22], iconAnchor: [11, 11]});
-      const mk = L.marker([m.lat, m.lng], {icon: compact ? nIcon : icon(m.kind), draggable: EDIT}).addTo(map);
-      const tip = esc(m.label || '') + (m.note ? ` <span style="font-weight:500;color:#555">${esc(m.note)}</span>` : '');
-      if (compact) mk.bindTooltip(`${i + 1}. ` + tip, {direction: 'top', offset: [0, -10], className: 'lbl'});
+      const mk = L.marker([m.lat, m.lng], {icon: compact && !cards ? nIcon : icon(m.kind), draggable: EDIT}).addTo(map);
+      const tip = esc(plain(m.label)) + (m.note ? ` <span style="font-weight:500;color:#555">${esc(m.note)}</span>` : '');
+      if (cards) { /* 카드가 내용을 보여주니 툴팁 없음 */ }
+      else if (compact) mk.bindTooltip(`${i + 1}. ` + tip, {direction: 'top', offset: [0, -10], className: 'lbl'});
       else mk.bindTooltip(tip, {permanent: true, direction: 'right', offset: [8, 0], className: 'lbl'});
       mk.on('dragend', e => { const p = e.target.getLatLng(); m.lat = +p.lat.toFixed(6); m.lng = +p.lng.toFixed(6); touch(); render(); });
     });
     if (EDIT) map.on('click', e => {
-      const kind = selKind[key];
-      const label = prompt(`${KINDS[kind][0]} 핀 이름을 입력하세요`, '');
+      // 카드 지도에서는 클릭한 지도의 종류(월세·임대 / 전세 / 매매)로 추가한다
+      const kind = cat || selKind[key];
+      const label = prompt(key === 'market' ? `${cat ? catName(cat) : KINDS[kind][0]} 사례 위치를 입력하세요 (예: 555-42 1층)` : `${KINDS[kind][0]} 핀 이름을 입력하세요`, '');
       if (label === null) return;
-      M.markers.push({lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), label, kind});
+      const nm = {lat: +e.latlng.lat.toFixed(6), lng: +e.latlng.lng.toFixed(6), label, kind};
+      if (key === 'market') nm.src = 'field';
+      M.markers.push(nm);
       touch(); render();
+      // 바로 이어서 가격 · 내용을 쓰도록 새 핀의 입력칸으로 이동
+      if (key === 'market') setTimeout(() => { const f = document.querySelector(`[data-path="market.map.markers.${M.markers.length - 1}.${cardOn() ? 'key' : 'note'}"]`); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); f.closest('.marker-row').classList.add('fresh'); } }, 60);
     });
     MAPS.push(map);
+    if (cards) layoutCards(map, cat);
   });
+  setPrintScale();
 }
 /* 좌표가 없으면 브라우저에서 한 번 주소 검색 (인터넷 연결 시) */
 function tryGeocode(){
@@ -663,7 +854,7 @@ function auctionBody(A){
     ['최저가', has(A.minPrice) ? won(A.minPrice) + '원' + (A.appraisal ? ` (${pct(A.minPrice / A.appraisal, 0)})` : '') : '', true],
     ['입찰보증금', has(A.bidDeposit) ? won(A.bidDeposit) + '원' : ''], ['대지권', A.landArea], ['건물면적', A.buildingArea], ['매각물건', A.saleItems],
     ['개시결정', A.startDate], ['사건명', A.caseName], ['소유자', A.owner], ['채무자', A.debtor], ['채권자', A.creditor],
-    ['청구금액', has(A.claimAmount) ? won(A.claimAmount) + '원' : ''],
+    ['청구금액', has(A.claimAmount) ? (isNaN(A.claimAmount) ? String(A.claimAmount) : won(A.claimAmount) + '원') : ''],
   ]);
   if (has(A.rounds)) h += '<h4>회차별 진행</h4>' + table(['회차', '매각기일', '최저매각가격', '결과'], A.rounds.map(r => [r.round, r.date, has(r.price) ? won(r.price) : '', r.result || '']), {num: [2], hl: r => /진행|예정/.test(r[3]) ? 'hl' : ''});
   if (has(A.extra)) h += kv(A.extra);
@@ -721,14 +912,41 @@ function sStatus(){
   };
   if (UNITS) { if (UNITS.some(u => u.saleStatus)) h += card('매각물건현황 · 감정평가 (호실별)', uTabs() + UNITS.map((u, i) => uBlk(i, ssBody(u.saleStatus))).join(''), 'auction'); }
   else h += card('매각물건현황 · 감정평가', ssBody(S.saleStatus), 'auction');
+  h += appraisalCard(S.appraisal);
   if (has(B.images)) h += card('참고 자료', gallery(B.images), '');
   part('s-status', '1-4', '물건 현황', h);
 }
+/* 감정평가서: 도면(위치도·구조도)과 사진을 나눠 보여준다. 사진은 감정 당시 기준이라 날짜를 함께 표시 */
+function appraisalCard(AP){
+  if (!AP) return '';
+  const imgs = (AP.images || []).filter(i => i && i.src);
+  const docs = imgs.filter(i => i.group === 'doc'), pics = imgs.filter(i => i.group !== 'doc');
+  const meta = [AP.firm && `감정평가 <b>${esc(AP.firm)}</b>`, AP.date && `가격시점 <b>${esc(AP.date)}</b>`, AP.survey && `현장조사 ${esc(AP.survey)}`].filter(Boolean).join(' · ');
+  let b = meta ? `<p class="ap-meta">${meta}</p>` : '';
+  // 요항표 중 매각물건현황 · 건축물대장에 이미 나온 항목은 뺀다 (같은 문장이 두 번 나오지 않게)
+  const nz = s => String(s || '').replace(/[\s"'“”‘’.,()·\-]/g, '');
+  const SSs = UNITS ? UNITS.map(u => u.saleStatus || {}) : [S.saleStatus || {}];
+  const pos = SSs.flatMap(x => lines(x.position)).map(nz).filter(x => x.length > 8);
+  const items = SSs.flatMap(x => x.items || []).map(r => nz(r.desc)).join('|');
+  const B = S.building || {};
+  const dup = ([k, v]) => {
+    const t = nz(v);
+    if (pos.some(p => t.includes(p) || p.includes(t))) return true;
+    if (/건물의구조/.test(nz(k)) && (has(B.structure) || has(B.useAprDay))) return true;
+    if (nz(k) === '이용상태' && items) { const w = String(v).match(/[가-힣A-Za-z]{3,}/g) || []; if (w.length && w.filter(x => items.includes(x)).length * 2 >= w.length) return true; }
+    return false;
+  };
+  const notes = (AP.notes || []).filter(x => !dup(x)), cut = (AP.notes || []).length - notes.length;
+  if (notes.length) b += '<h4>감정평가 요항표</h4>' + table(['항목', '내용'], notes) + (cut ? `<p class="muted" style="margin:-4px 0 10px">위치 · 교통 · 건물 구조처럼 위 매각물건현황 · 건축물대장과 같은 항목 ${cut}개는 뺐어요.</p>` : '');
+  if (pics.length) b += `<h4>감정평가서 사진 <span class="muted" style="font-weight:500">· 감정 당시${AP.date ? ' (' + esc(AP.date) + ')' : ''} 모습이라 지금과 다를 수 있어요</span></h4>` + gallery(pics).replace('class="gallery ', 'class="gallery ap ');
+  if (docs.length) b += '<h4>위치도 · 내부구조도</h4>' + gallery(docs).replace('class="gallery ', 'class="gallery ap-doc ');
+  return b ? card('감정평가서', b, 'appraisal') : '';
+}
 function rightsBody(R, p){
   let h = kv([['말소기준권리', R.baseRight, true], ['배당요구종기', R.claimDeadline], ['인수 금액', R.assumeAmount, true], ['예상 배당', R.dividendNote]]);
-  if (has(R.tenants)) h += '<h4>임차인 현황</h4>' + table(['임차인', '점유부분', '전입·사업자', '확정일자', '배당요구', '보증금/차임', '대항력', '배당예상', '비고'], R.tenants.map(t => [t.name, t.part, t.moveIn, t.fixed, t.claim, t.deposit, t.opposing, t.expected, t.note || '']), {hl: r => /있음|인수/.test(r[6] || '') ? 'hl-red' : ''});
+  if (has(R.tenants)) h += '<h4>임차인 현황</h4>' + table(['임차인', '점유부분', '전입·사업자', '확정일자', '배당요구', '보증금/차임', '대항력', '배당예상', '비고'], R.tenants.map(t => [t.name, t.part, t.moveIn, t.fixed, t.claim, t.deposit, t.opposing, t.expected, t.note || '']), {nofold: true, hl: r => /있음|인수/.test(r[6] || '') ? 'hl-red' : ''});
   h += bullets(R.tenantNote);
-  if (has(R.registry)) h += '<h4>등기부 현황</h4>' + table(['순위', '접수일', '권리종류', '권리자', '채권금액', '비고', '소멸여부'], R.registry.map(r => [r.no, r.date, r.kind, r.holder, has(r.amount) ? (typeof r.amount === 'number' ? won(r.amount) : r.amount) : '', r.note || '', r.status || '']), {num: [4], hl: r => /말소기준/.test(r[5]) ? 'hl' : (/인수/.test(r[6]) ? 'hl-red' : '')});
+  if (has(R.registry)) h += '<h4>등기부 현황</h4>' + table(['순위', '접수일', '권리종류', '권리자', '채권금액', '비고', '소멸여부'], R.registry.map(r => [r.no, r.date, r.kind, r.holder, has(r.amount) ? (typeof r.amount === 'number' ? won(r.amount) : r.amount) : '', r.note || '', r.status || '']), {nofold: true, num: [4], hl: r => /말소기준/.test(r[5]) ? 'hl' : (/인수/.test(r[6]) ? 'hl-red' : '')});
   h += gallery(R.images);
   const mine = '<h4>확인할 것 · 작성자 메모</h4>' + `<div class="view-only">${bullets(R.checks)}${has(R.memo) ? `<p class="lead">${esc(R.memo)}</p>` : ''}${!has(R.checks) && !has(R.memo) ? '<p class="muted">없음</p>' : ''}</div>`
     + `<div class="edit-only"><label class="ed-label">확인할 것 <span class="muted">(한 줄에 하나씩)</span></label><textarea class="ed" data-path="${p}.checks" data-list="1" rows="3" placeholder="예) 전입세대 실제 점유 여부">${esc(lines(R.checks).join('\n'))}</textarea>
@@ -774,14 +992,28 @@ function sMarket(){
   const M = S.market; let h = '';
   if (has(M.stats)) h += `<div class="stats">${M.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join('')}</div>`;
   if (has(M.summary)) h += `<p class="lead">${esc(M.summary)}</p>`;
-  h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래를 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'sale', 'comp', 'etc']})}</div>`;
+  // 카드 지도에 이미 나온 사례 표(mapDup)는 카드 보기에서 숨긴다 — 번호 보기 · 휴대폰 미리보기에서는 보인다
+  const hideDup = cardOn(), dupN = (M.tables || []).filter(t => t.mapDup).length;
+  h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래를 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'jeonse', 'sale', 'comp', 'etc']})}${hideDup && dupN ? `<p class="muted" style="margin:0">지도 카드와 같은 내용의 표 ${dupN}개는 숨겼어요 — [번호 보기]를 누르면 표로 볼 수 있어요.</p>` : ''}</div>`;
   const g = {}; (M.comps || []).forEach(c => (g[c.group || '비교 물건'] = g[c.group || '비교 물건'] || []).push(c));
   Object.keys(g).forEach(k => {
     h += `<div class="card"><h3>${esc(k)} ${src(g[k][0].src || 'user')}</h3><div class="comps">${g[k].map(c => `<div class="comp ${c.self ? 'self' : ''}">${c.tag ? `<span class="tag">${esc(c.tag)}</span>` : ''}<div class="nm">${esc(c.name)}</div><div class="ad">${esc(c.addr || '')}</div>${has(c.specs) ? `<div>${esc(c.specs)}</div>` : ''}<div class="pr">${['매매', '전세', '월세', '평당', '전용평당', '공급평당', '전용률', '수익률', '기타'].map(x => has(c[x]) ? `<span>${x}</span><b>${esc(c[x])}</b>` : '').join('')}</div>${has(c.note) ? `<div class="muted" style="margin-top:6px">${esc(c.note)}</div>` : ''}</div>`).join('')}</div></div>`;
   });
-  (M.tables || []).forEach(t => { h += `<div class="card"><h3>${esc(t.title)} ${src(t.src || 'mcp')} ${(t.src || 'mcp') === 'mcp' ? lock : ''}</h3>${has(t.note) ? `<p class="muted" style="margin-top:-6px">${esc(t.note)}</p>` : ''}${table(t.cols, t.rows, {num: t.num || [], hl: r => (t.selfKey && r.join(' ').includes(t.selfKey)) ? 'hl' : ''})}</div>`; });
+  (M.tables || []).forEach(t => { if (hideDup && t.mapDup) return; h += `<div class="card"><h3>${esc(t.title)} ${src(t.src || 'mcp')} ${(t.src || 'mcp') === 'mcp' ? lock : ''}</h3>${has(t.note) ? `<p class="muted" style="margin-top:-6px">${esc(t.note)}</p>` : ''}${table(t.cols, t.rows, {num: t.num || [], hl: r => (t.selfKey && r.join(' ').includes(t.selfKey)) ? 'hl' : ''})}</div>`; });
+  h += fieldCases();
   if (has(M.images)) h += card('참고 화면', gallery(M.images), '');
   part('s-market', '1-8', '물건 비교 · 시세 분석', h);
+}
+
+/* 현장 조사 사례 — 임장 · 중개사에게 들은 임대 시세 · 매매 실거래를 직접 적는 표 (지도 위치를 몰라도 됨) */
+const FCOLS = [['type', '종류', 70], ['place', '위치 (건물 · 층)', 0], ['spec', '면적 · 업종', 0], ['price', '가격 (보증금/월세 · 매매가)', 0], ['source', '출처 (부동산 · 현장)', 0], ['date', '날짜', 90], ['memo', '메모', 0]];
+function fieldCases(){
+  const R = S.market.field || [], types = IS_COMMERCIAL ? ['임대', '매매'] : ['월세', '전세', '매매'];
+  const view = R.length ? table(FCOLS.map(c => c[1]), R.map(r => FCOLS.map(([k]) => r[k] || ''))) : '';
+  const edit = `<div class="tbl-wrap ftbl"><table><thead><tr>${FCOLS.map(c => `<th>${c[1]}</th>`).join('')}<th></th></tr></thead><tbody>${R.map((r, i) => `<tr>${FCOLS.map(([k, , w]) => `<td${w ? ` style="width:${w}px"` : ''}>${k === 'type' ? `<select data-path="market.field.${i}.type">${types.map(t => `<option ${r.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>` : `<input data-path="market.field.${i}.${k}" value="${esc(r[k] || '')}" ${k === 'date' ? 'placeholder="26.11.20"' : ''}>`}</td>`).join('')}<td><button class="xbtn" data-act="del-fcase" data-i="${i}" title="삭제">×</button></td></tr>`).join('')}</tbody></table></div>
+    <button class="addbtn" data-act="add-fcase" style="margin-top:8px">+ 사례 추가</button> <span class="muted">지도에 위치까지 표시하려면 위 지도를 클릭해 핀으로 추가하세요</span>`;
+  if (!R.length && !EDIT) return '';
+  return `<div class="card"><h3>현장 조사 사례 ${src('field')}</h3><p class="muted" style="margin-top:-6px">임장 · 중개사 방문에서 알게 된 임대 시세 · 매매 실거래</p><div class="view-only">${view}</div><div class="edit-only">${edit}</div></div>`;
 }
 
 /* 부동산 조사 — 부동산마다 세로 한 열, 가로로 추가 */
@@ -893,8 +1125,8 @@ function pageHTML(){
   const bar = `<div class="bar"><div class="wrap"><nav>${navs.map(n => `<a href="#${n[0]}">${esc(n[1])}</a>`).join('')}</nav>
     <div class="tools"><button class="tbtn prog" data-act="prog">입력 현황 <b id="prog-count"></b></button><button class="tbtn ${EDIT ? 'on' : ''}" data-act="edit">${EDIT ? '편집 끝내기' : '편집 모드'}</button><button class="tbtn save" id="btn-save" data-act="save">저장</button>
       <div class="prog-panel" id="prog-panel"><h5>작성자가 채울 칸</h5><div id="prog-list"></div>
-        <div class="legend"><div>${src('auction')} 옥션원 붙여넣기에서 옮긴 값</div><div>${src('mcp')} 레벨업 MCP 자동 조회 — 편집 불가</div><div>${src('user')} 작성자 입력 — 편집 모드에서 노란 칸</div><div>${src('field')} 현장 · 중개사 조사</div><div>${src('calc')} 입력값으로 자동 계산</div></div></div></div></div></div>`;
-  const foot = `<footer>출처: ${['auction', 'mcp', 'user', 'field', 'calc'].map(src).join(' ')}<p>생성 ${esc(M.generatedAt || '')}${has(M.savedAt) ? ' · 저장 ' + esc(M.savedAt) : ''}. 스터디 공유용이며 투자 판단의 최종 책임은 작성자에게 있어요.</p></footer>`;
+        <div class="legend"><div>${src('auction')} ${esc(M.auctionSite || '옥션원')} 붙여넣기에서 옮긴 값</div>${S.appraisal ? `<div>${src('appraisal')} 감정평가서 PDF에서 꺼낸 사진 · 내용</div>` : ''}<div>${src('mcp')} 레벨업 MCP 자동 조회 — 편집 불가</div><div>${src('user')} 작성자 입력 — 편집 모드에서 노란 칸</div><div>${src('field')} 현장 · 중개사 조사</div><div>${src('calc')} 입력값으로 자동 계산</div></div></div></div></div></div>`;
+  const foot = `<footer>출처: ${['auction'].concat(S.appraisal ? ['appraisal'] : [], ['mcp', 'user', 'field', 'calc']).map(src).join(' ')}<p>생성 ${esc(M.generatedAt || '')}${has(M.savedAt) ? ' · 저장 ' + esc(M.savedAt) : ''}. 스터디 공유용이며 투자 판단의 최종 책임은 작성자에게 있어요.</p></footer>`;
   const note = STATIC ? `<div class="static-note">미리보기 화면이에요 — 지도·편집·수익률 계산은 이 파일을 <b>크롬·사파리·엣지 같은 브라우저</b>로 열면 동작해요.</div>` : '';
   return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${parts.join('')}${foot}</main>`;
 }
@@ -933,13 +1165,27 @@ function bindDrop(){
 function pickImage(cb, max = 900){ const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*'; i.onchange = async () => { if (i.files[0]) cb(await readImage(i.files[0], max)); }; i.click(); }
 
 /* ---------- 저장 (데이터를 담은 새 HTML 내려받기) ---------- */
-function save(){
+/* 휴대폰 미리보기용 정적 화면에는 사진을 긴 변 600px로 줄여 넣는다 (빌드 스크립트와 같은 방식 — 원본은 데이터 쪽에 이미 있어 파일이 두 배로 커지지 않게) */
+async function shrinkSnap(html){
+  const uris = [...new Set(html.match(/data:image\/[a-z+]+;base64,[A-Za-z0-9+/=]+/g) || [])].filter(u => u.length > 60000);
+  for (const u of uris) {
+    const s = await new Promise(ok => {
+      const im = new Image();
+      im.onload = () => { const k = Math.min(1, 600 / Math.max(im.width, im.height)); if (k >= 1) return ok(u); const c = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL('image/jpeg', .7)); };
+      im.onerror = () => ok(u); im.src = u;
+    });
+    if (s !== u) html = html.split(u).join(s);
+  }
+  return html;
+}
+async function save(){
   S.meta.savedAt = new Date().toLocaleString('ko-KR', {hour12: false}).replace(/\. /g, '.').replace(/\.$/, '');
   const open = '<script id="report-' + 'data" type="application/json">';
   const i = PRISTINE.indexOf(open), j = PRISTINE.indexOf('</' + 'script>', i);
   const json = JSON.stringify(S).replace(/</g, '\\u003c');
   let html = PRISTINE.slice(0, i + open.length) + json + PRISTINE.slice(j);
-  const snap = window.__staticHTML();
+  let snap = window.__staticHTML();
+  try { snap = await shrinkSnap(snap); } catch (e) { /* 줄이기에 실패하면 원본 그대로 */ }
   html = html.replace(MK1 + MK2, () => MK1 + snap + MK2);
   const name = [S.meta.kind || '임장보고서', String(A.caseNo || '').split(' · ')[0], (S.meta.title || '').slice(0, 20)].filter(has).join('_').replace(/[\\/:*?"<>|\s]+/g, '_') + '.html';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'})); a.download = name; document.body.appendChild(a); a.click();
@@ -955,6 +1201,7 @@ document.addEventListener('input', e => {
 });
 document.addEventListener('change', e => {
   const t = e.target;
+  if (t.dataset.rerender) { render(); return; }
   if (t.dataset.kakao) { const k = parseKakao(t.value), M = S[t.dataset.kakao].map; if (!k) { if (t.value.trim()) toast('퍼가기 코드에서 timestamp와 key를 찾지 못했어요 — 코드를 통째로 붙여넣어 주세요'); return; } if (!M.kakao || M.kakao.key !== k.key || M.kakao.timestamp !== k.timestamp) { M.kakao = k; } M.src = 'kakao'; touch(); render(); toast('카카오 지도를 넣었어요 — [위치 맞추기]를 눌러 주세요'); return; }
   if (t.dataset.radius) { S[t.dataset.radius].map.radius = t.value ? +t.value : null; touch(); render(); return; }
   if (t.dataset.ci == null) return;
@@ -978,6 +1225,8 @@ document.addEventListener('click', e => {
     case 'dup-case': C.push(Object.assign({}, C[C.length - 1], {label: 'Case ' + (C.length + 1)})); touch(); render(); break;
     case 'del-case': if (confirm('이 Case를 삭제할까요?')) { C.splice(i, 1); touch(); render(); } break;
     case 'add-issue': S.region.issues.push({title: '', desc: ''}); render(); break;
+    case 'add-fcase': { const F = S.market.field = S.market.field || []; const t = new Date(), p2 = n => String(n).padStart(2, '0'); F.push({type: IS_COMMERCIAL ? '임대' : '월세', date: `${String(t.getFullYear()).slice(2)}.${p2(t.getMonth() + 1)}.${p2(t.getDate())}`}); touch(); render(); setTimeout(() => { const f = document.querySelector(`[data-path="market.field.${F.length - 1}.place"]`); if (f) { f.scrollIntoView({block: 'center'}); f.focus(); } }, 60); break; }
+    case 'del-fcase': S.market.field.splice(i, 1); touch(); render(); break;
     case 'del-issue': S.region.issues.splice(i, 1); touch(); render(); break;
     case 'del-marker': S[b.dataset.map].map.markers.splice(i, 1); touch(); render(); break;
     case 'del-photo': if (confirm('이 사진을 삭제할까요?')) { getP(b.dataset.arr || 'photos').splice(i, 1); touch(); render(); } break;
@@ -1001,6 +1250,9 @@ document.addEventListener('click', e => {
     case 'k-cal': { const sel = document.getElementById('kref-' + b.dataset.map); CAL = {key: b.dataset.map, step: 1, refI: +(sel ? sel.value : 0)}; render(); document.getElementById('kstack-' + b.dataset.map).scrollIntoView({block: 'center'}); break; }
     case 'k-cal-cancel': CAL = null; render(); break;
     case 'pins-toggle': S[b.dataset.map].map.hidePins = !S[b.dataset.map].map.hidePins; render(); break;
+    case 'm-view': S.market.map.view = b.dataset.v === 'card' ? 'card' : 'num'; touch(); render(); break;
+    case 'm-auto': { const M = S.market.map; M.markers.forEach(m => { delete m.cx; delete m.cy; }); delete M.headPos; delete M.memoX; delete M.memoY; touch(); render(); break; }
+    case 'more-rows': { const w = b.closest('.tbl-wrap'); const open = w.classList.toggle('open'); b.textContent = open ? '접기' : b.dataset.label; break; }
     case 'nudge': { const M = S[b.dataset.map].map; if (b.dataset.reset) { M.dx = 0; M.dy = 0; } else { M.dx = (M.dx || 0) + +b.dataset.dx; M.dy = (M.dy || 0) + +b.dataset.dy; } touch(); render(); break; }
     case 'g-view': S[b.dataset.map].map.gview = b.dataset.v; if (EDIT) touch(); render(); break;
     case 'g-zoom': { const M = S[b.dataset.map].map; M.gzoom = Math.max(10, Math.min(19, zOf(b.dataset.map) + +b.dataset.d)); if (EDIT) touch(); render(); break; }

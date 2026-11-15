@@ -30,16 +30,20 @@
 | `references/schema.md` | 보고서 데이터(data.json) 규격 |
 | `assets/template.html` | 보고서 화면 — 렌더링, 편집·저장, 지도, 수익률 계산기 |
 | `assets/leaflet.*` | 지도 라이브러리 (BSD-2) |
+| `assets/theme-toss.css` | 토스 스타일 · 파랑 디자인 (시험 중, `--theme toss`로 덧입힘) |
 | `scripts/build_report.py` | `data.json` → HTML (이미지 내장, 휴대폰용 정적 미리보기 생성) |
 | `scripts/extract_data.py` | 기존 보고서 HTML → `data.json` |
+| `scripts/extract_appraisal.py` | 감정평가서 PDF → 사진 · 위치도 · 내부구조도 · 요항표 (PyMuPDF 필요) |
 | `examples/` | 유형별 예시 data.json |
 
 ## 직접 빌드할 때
 
 ```bash
-pip install pillow pillow-heif playwright --break-system-packages
+pip install pillow pillow-heif pymupdf playwright --break-system-packages
 python3 -m playwright install chromium
 python3 scripts/build_report.py data.json 임장보고서.html
+python3 scripts/build_report.py data.json 임장보고서_토스스타일.html --theme toss   # 토스 스타일 · 파랑 (시험 중)
+python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json   # 감정평가서 사진 · 요항표 꺼내기
 ```
 
 ## 알아둘 점

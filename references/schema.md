@@ -27,7 +27,8 @@
 
 ## appraisal — 감정평가서 (선택, 출처 태그: 감정평가서)
 감정평가서 PDF를 받으면 `scripts/extract_appraisal.py`로 꺼낸 결과를 넣는다. "물건 현황" 섹션의 매각물건현황 아래에 카드로 나온다.
-`firm`(감정평가법인), `date`(가격시점), `survey`(현장조사 기간), `notes[[항목, 내용]]`(요항표: 위치 및 주위환경 · 교통상황 · 이용상태 등), `images[{src, caption, group}]` — group `"photo"` 사진(위), `"doc"` 위치도 · 내부구조도(아래)
+`firm`(감정평가법인), `date`(가격시점), `survey`(현장조사 기간), `notes[[항목, 내용]]`(요항표: 위치 및 주위환경 · 교통상황 · 이용상태 등), `images[{src, caption, group}]` — group `"photo"` 사진(위), `"doc"` 위치도 · 내부구조도(아래). 스캔본에서 꺼낸 그림은 caption이 비어 있으니 PDF를 보고 채운다
+- 요항표 중 매각물건현황 위치 문장과 같은 항목(한두 글자 다른 것 포함) · 건물의 구조는 화면에서 자동으로 빠진다
 - 사진은 감정 당시 모습이라 화면에 가격시점 날짜와 "지금과 다를 수 있다"는 안내가 함께 나온다
 - 개인 소유자 · 임차인 실명이 PDF에 있어도 보고서에는 가려서 쓴다
 
@@ -75,7 +76,7 @@
 `photos[] {src, caption, memo}`, `photoNotes[]`(현장 전체 메모). 사용자가 HTML 편집 모드에서 직접 올리고 메모할 수 있다.
 
 ## extraSections[] — 유형별 추가 분석
-`{title, src("field"|"mcp"|"input"|"auction"), lead, text, kv[[k,v]], table{cols, rows, num[]}, bullets[], images[]}`
+`{title, src("field"|"mcp"|"input"|"auction"|"appraisal"), lead, text, kv[[k,v]], table{cols, rows, num[]}, bullets[], images[]}` — 감정평가서 거래사례 · 같은 건물 평가전례 표는 src `"appraisal"`
 images는 편집 모드에서 [+ 이미지 추가]로 더할 수 있다(층 도면·배치도). 섹션 제목은 유형에 따라 자동: 아파트 "단지 · 동별 선호도", 근린상가 "상권 분석", 지식산업센터 "단지 · 입주 업종", 근린주택 "건물 · 주변 분석", 오피스텔 "단지 · 수요 분석".
 
 ## market — 물건 비교·시세 분석
@@ -111,6 +112,8 @@ answers 키 — **상업용** (근린상가·지산):
 `expectDeposit` 예상 보증금 · `expectRent` 예상 임대료 · `expectSale` 예상 매매가 · `mgmtFee` 평당 관리비 · `tradeYield` 거래 수익률 · `pros` · `cons` · `floorBiz` 층별 입주 업종(지산만) · `bestLine` · `rank` 선호도 순위 · `rankWhy` · `opinion` · `priceBasis` 부동산이 생각하는 가격과 근거 · `etc`
 
 중개사가 답하지 않은 질문은 키를 빼면 "답변 없음"으로 표시된다.
+
+녹취(클로바노트)로 채울 때는 답변 끝에 근거 시각을 붙인다: `"2억 2천 이상은 못 받는다 (00:35)"`, `"... (02:21~02:46, 05:38)"`. 받아쓰기가 불분명한 숫자는 원문을 따옴표로 남기고 "확인 필요". 녹취 길이 · 녹취 상태(통화 섞임, 중복 노트)는 `note`에.
 
 ## mgmt — 임대차 · 관리실 조사 (임장보고서만, 모든 유형)
 `answers{unpaid 미납 관리비, fee 관리비 수준, occupy 점유·임대차 현황, vacancy 공실률·임대 분위기, parking 주차, rules 관리 규약·공사 제한, etc 기타}`, `notes[]`. 빈 키는 "조사 안 함"으로 보인다.

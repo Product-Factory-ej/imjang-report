@@ -952,9 +952,12 @@ function appraisalCard(AP){
   const pos = SSs.flatMap(x => lines(x.position)).map(nz).filter(x => x.length > 8);
   const items = SSs.flatMap(x => x.items || []).map(r => nz(r.desc)).join('|');
   const B = S.building || {};
+  // 경매 사이트가 감정평가서 문장을 옮기며 한두 글자 고친 경우(으로써 → 으로서)도 같은 문장으로 본다: 두 글자 조각 90% 이상 일치
+  const bi = s => { const m = new Map(); for (let i = 0; i < s.length - 1; i++) { const g = s.slice(i, i + 2); m.set(g, (m.get(g) || 0) + 1); } return m; };
+  const dice = (a, b) => { if (a.length < 2 || b.length < 2) return 0; const A = bi(a), C = bi(b); let n = 0; A.forEach((c, g) => { n += Math.min(c, C.get(g) || 0); }); return 2 * n / (a.length + b.length - 2); };
   const dup = ([k, v]) => {
     const t = nz(v);
-    if (pos.some(p => t.includes(p) || p.includes(t))) return true;
+    if (pos.some(p => t.includes(p) || p.includes(t) || dice(t, p) >= 0.9)) return true;
     if (/건물의구조/.test(nz(k)) && (has(B.structure) || has(B.useAprDay))) return true;
     if (nz(k) === '이용상태' && items) { const w = String(v).match(/[가-힣A-Za-z]{3,}/g) || []; if (w.length && w.filter(x => items.includes(x)).length * 2 >= w.length) return true; }
     return false;

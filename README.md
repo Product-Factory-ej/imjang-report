@@ -18,7 +18,7 @@
 2. 받은 HTML을 크롬·엣지·사파리로 엽니다.
 3. 오른쪽 위 **[편집 모드]**에서 노란 칸(작성자 입력)을 채우고, 현장 사진을 올리고, 부동산을 열로 추가합니다.
 4. **[저장]**으로 최신본 HTML을 내려받습니다. **[입력 현황]**에서 빈 칸을 확인할 수 있습니다.
-5. 임장 후에는 HTML을 Claude에게 다시 올리고 "임장 내용 추가해줘"라고 하면 이어서 작업합니다.
+5. 임장 후에는 HTML을 Claude에게 다시 올리고 "임장 내용 추가해줘"라고 하면 이어서 작업합니다. 클로바노트 녹취 텍스트(부동산별 노트를 이어 붙인 것)를 함께 주면 부동산 조사 표에 답변을 녹취 시각과 함께 채웁니다.
 
 휴대폰의 파일 앱·메신저 미리보기에서는 읽기 전용 화면으로 보이고, 지도·편집·수익률 계산은 브라우저에서 동작합니다.
 
@@ -33,17 +33,20 @@
 | `assets/theme-toss.css` | 토스 스타일 · 파랑 디자인 (시험 중, `--theme toss`로 덧입힘) |
 | `scripts/build_report.py` | `data.json` → HTML (이미지 내장, 휴대폰용 정적 미리보기 생성) |
 | `scripts/extract_data.py` | 기존 보고서 HTML → `data.json` |
-| `scripts/extract_appraisal.py` | 감정평가서 PDF → 사진 · 위치도 · 내부구조도 · 요항표 (PyMuPDF 필요) |
+| `scripts/extract_appraisal.py` | 감정평가서 PDF → 사진 · 위치도 · 내부구조도 · 요항표 (PyMuPDF · numpy 필요). 글자 없는 스캔본은 쪽 그림에서 사진 칸을 잘라 냄 |
+| `scripts/split_transcript.py` | 클로바노트 녹취 텍스트 → 부동산별 발언(시각) · 금액 언급 정리, 중복 노트 표시 |
 | `examples/` | 유형별 예시 data.json |
 
 ## 직접 빌드할 때
 
 ```bash
-pip install pillow pillow-heif pymupdf playwright --break-system-packages
+pip install pillow pillow-heif pymupdf numpy playwright --break-system-packages
 python3 -m playwright install chromium
 python3 scripts/build_report.py data.json 임장보고서.html
 python3 scripts/build_report.py data.json 임장보고서_토스스타일.html --theme toss   # 토스 스타일 · 파랑 (시험 중)
 python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json   # 감정평가서 사진 · 요항표 꺼내기
+python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json --photo 18-21 --doc 15-17   # 스캔본: 쪽 번호 직접 지정
+python3 scripts/split_transcript.py 녹취.txt --json transcript.json --md transcript.md   # 클로바노트 녹취를 부동산별로 정리
 ```
 
 ## 알아둘 점

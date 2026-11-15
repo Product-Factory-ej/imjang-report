@@ -2,20 +2,24 @@
 """법원 감정평가서 PDF에서 사진 · 위치도 · 내부구조도와 요항표 내용을 꺼낸다.
 
 사용법:
-  python3 extract_appraisal.py appraisal.pdf img/appraisal [--json appraisal.json]
+  python3 extract_appraisal.py appraisal.pdf img/appraisal [--json appraisal.json] [--photo 18-21] [--doc 15-17]
 
 - 이미지는 img 폴더에 파일로 저장하고, data.json의 `appraisal`에 넣을 JSON을 출력한다
   (--json을 주면 파일로도 저장). 경로는 --json 파일 기준 상대경로, 없으면 현재 폴더 기준.
-- 사진 설명(caption)은 '사진용지' 페이지의 글자를 사진 순서대로 짝지은 것이라 틀릴 수 있다.
-  Claude가 결과를 한 번 훑어보고 고친다.
-- 감정평가법인 로고 · 나침반 같은 작은 그림(가로나 세로 500px 미만)은 뺀다.
-- 사진이 한 장씩 들어 있지 않은 스캔본 PDF는 사진 페이지를 통째로 이미지로 저장한다.
+- 글자를 고를 수 있는 PDF: '사진용지' · '위치도' 같은 쪽 제목으로 사진 쪽과 도면 쪽을 찾는다.
+  사진 설명(caption)은 사진 바로 아래 글자 줄로 짝지어서 틀릴 수 있다. Claude가 한 번 훑어보고 고친다.
+- 글자 없이 쪽마다 그림 한 장뿐인 스캔본 PDF: 쪽 그림에서 사진 · 지도처럼 색이 꽉 찬 네모 칸을 찾아
+  잘라 낸다. 큰 칸이 2개 이상인 쪽은 사진, 아주 큰 칸 1개인 쪽은 도면으로 짐작한다.
+  글자를 못 읽으니 사진 설명과 요항표는 Claude가 PDF 쪽을 보고 채운다.
+- 짐작이 틀리면 --photo / --doc 으로 쪽 번호를 직접 준다. 주면 그 쪽만 꺼낸다 (예: --photo 18-21 --doc 15,16,17).
+- 감정평가법인 로고 · 나침반 · 도장 같은 작은 그림은 뺀다.
 
-필요: pip install pymupdf --break-system-packages
+필요: pip install pymupdf numpy --break-system-packages
 """
 import json, os, re, sys
 
-MIN_SIDE = 500
+MIN_SIDE = 500                 # 이보다 작은 그림(로고 · 나침반)은 뺀다
+SCAN_DPI, CROP_DPI, PAGE_DPI = 100, 200, 110   # 칸 찾기 · 잘라 낸 사진 · 쪽 통째 저장 해상도
 DOC_TITLES = ('광역위치도', '위치도', '지적도', '내부구조도', '건물배치도', '배치도', '평면도', '토지이용계획', '지번약도')
 PHOTO_TITLES = ('사진용지', '사진', '현황사진')
 NOTE_KEYS = ['위치 및 주위환경', '교통상황', '건물의 구조', '이용상태', '설비내역', '토지의 형상 및 이용상태',
@@ -50,12 +54,60 @@ def parse_notes(text):
     return out
 
 
+def parse_pages(s):
+    """'15-17,21' → {15, 16, 17, 21}"""
+    out = set()
+    for part in re.split(r'[,\s]+', (s or '').strip()):
+        if part:
+            a, _, b = part.partition('-')
+            out.update(range(int(a), int(b or a) + 1))
+    return out
+
+
+def runs(mask, min_len):
+    """True가 min_len 이상 이어진 구간 [(시작, 끝)]"""
+    out, start = [], None
+    for i, v in enumerate(list(mask) + [False]):
+        if v and start is None:
+            start = i
+        elif not v and start is not None:
+            if i - start >= min_len:
+                out.append((start, i))
+            start = None
+    return out
+
+
+def boxes_on(page, fitz):
+    """쪽을 그림으로 그려서 사진 · 지도처럼 색이 꽉 찬 네모 칸을 찾는다 (위→아래, 왼→오른 순서).
+    빈 가로줄로 띠를 나누고, 띠 안을 빈 세로줄로 칸을 나눈 뒤, 칸 안이 40% 넘게 채워진 것만 남긴다
+    (사진은 거의 꽉 차고, 흰 도로가 많은 지도도 절반쯤 찬다). 글자 줄 · 표 · 테두리 선은 빈 곳이 많고
+    (10~25%), 도장 · 나침반은 작아서 빠진다."""
+    import numpy as np
+    pix = page.get_pixmap(dpi=SCAN_DPI)
+    a = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)[:, :, :3].astype(np.int16)
+    mx, mn = a.max(2), a.min(2)
+    ink = (mx < 215) | (mx - mn > 30)            # 진하거나 색이 있는 점
+    min_px, s, out = int(SCAN_DPI * 0.8), 72 / SCAN_DPI, []
+    for y0, y1 in runs(ink.mean(1) >= 0.012, min_px):
+        for x0, x1 in runs(ink[y0:y1].mean(0) >= 0.3, min_px):
+            ys = np.where(ink[y0:y1, x0:x1].mean(1) >= 0.3)[0]
+            if len(ys) < min_px:
+                continue
+            t, b = y0 + int(ys[0]), y0 + int(ys[-1]) + 1
+            if ink[t:b, x0:x1].mean() >= 0.4:
+                out.append(fitz.Rect(x0 * s, t * s, x1 * s, b * s))
+    return sorted(out, key=lambda r: (round(r.y0 / 20), r.x0))
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2:
         print(__doc__); sys.exit(1)
     pdf, img_dir = a[0], a[1]
-    out_json = a[a.index('--json') + 1] if '--json' in a else None
+    opt = lambda k: a[a.index(k) + 1] if k in a and a.index(k) + 1 < len(a) else None
+    out_json = opt('--json')
+    want_photo, want_doc = parse_pages(opt('--photo')), parse_pages(opt('--doc'))
+    explicit = bool(want_photo or want_doc)
     try:
         import fitz
     except ImportError:
@@ -63,8 +115,21 @@ def main():
     os.makedirs(img_dir, exist_ok=True)
     base = os.path.dirname(os.path.abspath(out_json)) if out_json else os.getcwd()
     d = fitz.open(pdf)
-    images, notes, seen, n = [], [], set(), 0
+    images, notes, seen, guessed, blind = [], [], set(), [], []
+    no_text = sum(len(p.get_text().strip()) for p in d) < 20 * len(d)
+
+    def save(pix, page_no, group, cap, where=''):
+        fn = os.path.join(img_dir, f'appraisal_{len(images) + 1:02d}.jpg')
+        try:
+            pix.save(fn, jpg_quality=85)
+        except TypeError:
+            pix.save(fn)
+        images.append({'src': os.path.relpath(fn, base).replace('\\', '/'), 'caption': cap, 'group': group, 'page': page_no})
+        if not cap:
+            blind.append(f'{os.path.basename(fn)} ← {page_no}쪽 {where}'.rstrip())
+
     for pi, page in enumerate(d):
+        pno, area = pi + 1, page.rect.get_area()
         text = page.get_text()
         lines = [l.strip() for l in text.split('\n') if l.strip()]
         if '요항표' in text:  # 페이지 위쪽 목차 줄을 건너뛰고 '요항표' 제목 뒤부터 읽는다 (여러 쪽이면 이어 붙임)
@@ -72,39 +137,67 @@ def main():
                 if k not in [x for x, _ in notes]:
                     notes.append([k, v])
         title = page_title(lines)
-        if not title:
+        boxes = None
+        if explicit:
+            role = 'photo' if pno in want_photo else 'doc' if pno in want_doc else None
+        elif title:
+            role = 'doc' if title in DOC_TITLES else 'photo'
+        elif not text.strip():  # 글자 없는 스캔 쪽: 꽉 찬 칸 모양으로 짐작
+            try:
+                boxes = [r for r in boxes_on(page, fitz) if r.get_area() >= 0.04 * area]
+            except ImportError:
+                print('numpy가 없어 스캔본 사진을 못 잘라요: pip install numpy --break-system-packages', file=sys.stderr); sys.exit(2)
+            role = 'photo' if len(boxes) >= 2 else ('doc' if boxes[0].get_area() >= 0.3 * area else 'photo') if boxes else None
+            if role:
+                guessed.append((pno, role))
+        else:
+            role = None
+        if not role:
             continue
-        big = [x for x in page.get_images(full=True) if x[2] >= MIN_SIDE and x[3] >= MIN_SIDE and x[0] not in seen]
-        is_doc = title in DOC_TITLES
+        is_doc = role == 'doc'
+        group = 'doc' if is_doc else 'photo'
+        spans = [(b[0], b[1], b[2], b[3], b[4].strip()) for b in page.get_text('blocks') if b[4].strip()]
         caps = [title] if is_doc else [l for l in lines if norm(l) != title and not SKIP_LINE.search(l)]
-        if not big:  # 스캔본: 페이지 통째로
-            n += 1
-            fn = os.path.join(img_dir, f'appraisal_{n:02d}.jpg')
-            page.get_pixmap(dpi=110).save(fn)
-            images.append({'src': os.path.relpath(fn, base).replace('\\', '/'), 'caption': title if is_doc else '감정평가서 사진 (p.%d)' % (pi + 1), 'group': 'doc' if is_doc else 'photo', 'page': pi + 1})
-            continue
-        # 이미지 데이터 순서와 화면 배치 순서가 다를 수 있어서, 페이지 위치(위→아래, 왼→오른)로 정렬하고
-        # 설명은 사진 바로 아래에 있는 글자 줄로 짝짓는다
+
+        def below(r):  # 사진 바로 아래 글자 줄을 설명으로
+            c = [s for s in spans if s[1] >= r.y1 - 3 and s[0] < r.x1 and s[2] > r.x0 and not SKIP_LINE.search(s[4]) and norm(s[4]) != title]
+            return min(c, key=lambda s: s[1])[4].replace('\n', ' ') if c else ''
+
+        # 1) 사진이 한 장씩 따로 들어 있는 PDF: 원본 그림 파일을 그대로 꺼낸다 (쪽 전체를 덮는 스캔 그림은 제외)
         def rect(x):
             r = page.get_image_rects(x[0])
             return r[0] if r else None
-        big = sorted(big, key=lambda x: (round(rect(x).y0) if rect(x) else 0, rect(x).x0 if rect(x) else 0))
-        spans = [(b[0], b[1], b[2], b[3], b[4].strip()) for b in page.get_text('blocks') if b[4].strip()]
-        for k, x in enumerate(big):
-            seen.add(x[0])
-            info = d.extract_image(x[0])
-            n += 1
-            ext = 'jpg' if info['ext'] in ('jpeg', 'jpg') else info['ext']
-            fn = os.path.join(img_dir, f'appraisal_{n:02d}.{ext}')
-            with open(fn, 'wb') as f:
-                f.write(info['image'])
-            cap = caps[0] if is_doc else (caps[k] if k < len(caps) else '')
-            r = rect(x)
-            if r and not is_doc:
-                below = [s for s in spans if s[1] >= r.y1 - 3 and s[0] < r.x1 and s[2] > r.x0 and not SKIP_LINE.search(s[4]) and norm(s[4]) != title]
-                if below:
-                    cap = min(below, key=lambda s: s[1])[4].replace('\n', ' ')
-            images.append({'src': os.path.relpath(fn, base).replace('\\', '/'), 'caption': cap, 'group': 'doc' if is_doc else 'photo', 'page': pi + 1})
+        emb = [x for x in page.get_images(full=True) if x[2] >= MIN_SIDE and x[3] >= MIN_SIDE and x[0] not in seen]
+        emb = [x for x in emb if not rect(x) or rect(x).get_area() < 0.7 * area]
+        if emb:
+            emb.sort(key=lambda x: (round(rect(x).y0 / 20), rect(x).x0) if rect(x) else (0, 0))
+            for k, x in enumerate(emb):
+                seen.add(x[0])
+                info = d.extract_image(x[0])
+                ext = 'jpg' if info['ext'] in ('jpeg', 'jpg') else info['ext']
+                fn = os.path.join(img_dir, f'appraisal_{len(images) + 1:02d}.{ext}')
+                with open(fn, 'wb') as f:
+                    f.write(info['image'])
+                cap = caps[0] if is_doc else (caps[k] if k < len(caps) else '')
+                if rect(x) and not is_doc:
+                    cap = below(rect(x)) or cap
+                images.append({'src': os.path.relpath(fn, base).replace('\\', '/'), 'caption': cap, 'group': group, 'page': pno})
+            continue
+        # 2) 스캔한 쪽: 꽉 찬 칸을 잘라 낸다. 도면은 가장 큰 칸 하나(쪽의 25% 이상일 때), 없으면 쪽 통째로
+        if boxes is None:
+            try:
+                boxes = [r for r in boxes_on(page, fitz) if r.get_area() >= 0.04 * area]
+            except ImportError:
+                boxes = []
+        if is_doc:
+            boxes = [max(boxes, key=lambda r: r.get_area())] if boxes and max(r.get_area() for r in boxes) >= 0.25 * area else []
+        if not boxes:
+            save(page.get_pixmap(dpi=PAGE_DPI), pno, group, title if is_doc else '', '쪽 통째')
+            continue
+        for k, r in enumerate(boxes):
+            cap = title if is_doc else below(r) if text.strip() else ''
+            save(page.get_pixmap(dpi=CROP_DPI, clip=r), pno, group, cap, f'{k + 1}번째 칸' if len(boxes) > 1 else '')
+
     # 사진 먼저, 도면은 뒤로 (보고서에서 사진이 위)
     images.sort(key=lambda i: (i['group'] == 'doc', i['page']))
     result = {'images': images, 'notes': notes}
@@ -113,8 +206,18 @@ def main():
         with open(out_json, 'w', encoding='utf-8') as f:
             f.write(js)
     sys.stdout.reconfigure(encoding='utf-8')
+    sys.stderr.reconfigure(encoding='utf-8')
     print(js)
-    print(f'\n이미지 {len(images)}개 (사진 {sum(i["group"] == "photo" for i in images)} · 도면 {sum(i["group"] == "doc" for i in images)}) → {img_dir}', file=sys.stderr)
+    err = lambda m: print(m, file=sys.stderr)
+    err(f'\n이미지 {len(images)}개 (사진 {sum(i["group"] == "photo" for i in images)} · 도면 {sum(i["group"] == "doc" for i in images)}) → {img_dir}')
+    if guessed:
+        pick = lambda g: ','.join(str(p) for p, r in guessed if r == g) or '없음'
+        err(f'글자 없는 스캔 쪽이라 모양으로 짐작했어요: 사진 {pick("photo")}쪽 · 도면 {pick("doc")}쪽. '
+            '틀리면 --photo / --doc 로 쪽 번호를 주세요 (예: --photo 18-21 --doc 15-17).')
+    if blind:
+        err('설명(caption)을 못 읽은 그림이에요. PDF 쪽을 보고 채우세요: ' + ' · '.join(blind))
+    if no_text and not notes:
+        err('글자 없는 스캔본이라 요항표(notes)를 못 읽었어요. PDF의 "감정평가요항표" 쪽을 보고 직접 채우세요.')
 
 
 if __name__ == '__main__':

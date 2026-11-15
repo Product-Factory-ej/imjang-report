@@ -2,7 +2,10 @@
 """임장보고서 HTML 빌드.
 
 사용법:
-  python3 build_report.py data.json output.html [--template path/to/template.html]
+  python3 build_report.py data.json output.html [--template path/to/template.html] [--theme toss] [--no-snapshot]
+
+- --theme toss: assets/theme-toss.css(토스 스타일 · 파랑, 시험 중)를 덧입힌다.
+- --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용).
 
 - data.json 안의 "src" / "card" 값이 로컬 이미지 경로이면 리사이즈(긴 변 1400px) 후 JPEG data URI로 넣는다.
 - 결과는 인터넷 없이 열리는 단일 HTML 파일 (폰트만 CDN, 없으면 시스템 산세리프).
@@ -91,6 +94,13 @@ def main():
                     if os.path.exists(ip):
                         txt = txt.replace(f'images/{img}', 'data:image/png;base64,' + base64.b64encode(open(ip, 'rb').read()).decode())
             html = html.replace(ph, txt)
+    if '--theme' in args:  # 예: --theme toss → assets/theme-toss.css를 덧입힌다
+        name = args[args.index('--theme') + 1]
+        tp = os.path.join(adir, f'theme-{name}.css')
+        if os.path.exists(tp):
+            html = html.replace('</head>', f'<style id="theme-{name}">' + open(tp, encoding='utf-8').read() + '</style>\n</head>', 1)
+        else:
+            print(f'[경고] 테마 파일 없음: {tp} — 기본 디자인으로 만들어요', file=sys.stderr)
     html = html.replace('/*__DATA__*/', payload)
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(html)
@@ -118,9 +128,42 @@ def prerender(path):
             b.close()
     except Exception as e:
         print(f'[정보] 정적 화면 생성 실패 ({e}) — 브라우저에서는 정상 동작', file=sys.stderr); return
+    snap = shrink_images(snap)
     html = open(path, encoding='utf-8').read()
     html = html.replace('<!--APP-->\n<!--/APP-->', '<!--APP-->' + snap + '<!--/APP-->', 1)
     open(path, 'w', encoding='utf-8').write(html)
+
+
+SNAP_SIDE = 600
+
+
+def shrink_images(snap):
+    """정적 미리보기는 휴대폰 미리보기용이라 사진을 긴 변 600px로 줄여 넣는다.
+    (원본 크기 사진은 이미 데이터 쪽에 한 번 들어 있어서, 그대로 두면 파일 크기가 두 배가 된다)"""
+    try:
+        from PIL import Image
+    except ImportError:
+        return snap
+    import re
+    cache = {}
+
+    def small(m):
+        uri = m.group(0)
+        if uri not in cache:
+            try:
+                im = Image.open(io.BytesIO(base64.b64decode(uri.split(',', 1)[1])))
+                if max(im.size) <= SNAP_SIDE:
+                    cache[uri] = uri
+                else:
+                    im = im.convert('RGB')
+                    im.thumbnail((SNAP_SIDE, SNAP_SIDE))
+                    buf = io.BytesIO()
+                    im.save(buf, 'JPEG', quality=70, optimize=True)
+                    cache[uri] = 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
+            except Exception:
+                cache[uri] = uri
+        return cache[uri]
+    return re.sub(r'data:image/[a-z+]+;base64,[A-Za-z0-9+/=]+', small, snap)
 
 
 if __name__ == '__main__':

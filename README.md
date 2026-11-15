@@ -19,6 +19,7 @@
 3. 오른쪽 위 **[편집 모드]**에서 노란 칸(작성자 입력)을 채우고, 현장 사진을 올리고, 부동산을 열로 추가합니다.
 4. **[저장]**으로 최신본 HTML을 내려받습니다. **[입력 현황]**에서 빈 칸을 확인할 수 있습니다.
 5. 임장 후에는 HTML을 Claude에게 다시 올리고 "임장 내용 추가해줘"라고 하면 이어서 작업합니다. 클로바노트 녹취 텍스트(부동산별 노트를 이어 붙인 것)를 함께 주면 부동산 조사 표에 답변을 녹취 시각과 함께 채웁니다.
+6. 발표 전에는 최신 HTML을 올리고 "슬라이드로 만들어줘"라고 하면 스터디 발표 양식의 파워포인트(.pptx)로 바꿔 줍니다. 인근 낙찰사례 자료도 함께 주면 들어갑니다.
 
 휴대폰의 파일 앱·메신저 미리보기에서는 읽기 전용 화면으로 보이고, 지도·편집·수익률 계산은 브라우저에서 동작합니다.
 
@@ -35,18 +36,21 @@
 | `scripts/extract_data.py` | 기존 보고서 HTML → `data.json` |
 | `scripts/extract_appraisal.py` | 감정평가서 PDF → 사진 · 위치도 · 내부구조도 · 요항표 (PyMuPDF · numpy 필요). 글자 없는 스캔본은 쪽 그림에서 사진 칸을 잘라 냄 |
 | `scripts/split_transcript.py` | 클로바노트 녹취 텍스트 → 부동산별 발언(시각) · 금액 언급 정리, 중복 노트 표시 |
+| `scripts/build_slides.py` | 보고서 HTML → 스터디 발표 슬라이드(.pptx) — 지도 캡처, 편집 가능한 표 (python-pptx · playwright 필요) |
+| `assets/slides_template.pptx` | 레벨업 스터디 발표 양식 (표지 · 목차 · 섹션 · 본문 · 결론 레이아웃) |
 | `examples/` | 유형별 예시 data.json |
 
 ## 직접 빌드할 때
 
 ```bash
-pip install pillow pillow-heif pymupdf numpy playwright --break-system-packages
+pip install pillow pillow-heif pymupdf numpy python-pptx playwright --break-system-packages
 python3 -m playwright install chromium
 python3 scripts/build_report.py data.json 임장보고서.html
 python3 scripts/build_report.py data.json 임장보고서_토스스타일.html --theme toss   # 토스 스타일 · 파랑 (시험 중)
 python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json   # 감정평가서 사진 · 요항표 꺼내기
 python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json --photo 18-21 --doc 15-17   # 스캔본: 쪽 번호 직접 지정
 python3 scripts/split_transcript.py 녹취.txt --json transcript.json --md transcript.md   # 클로바노트 녹취를 부동산별로 정리
+python3 scripts/build_slides.py 임장보고서.html 발표.pptx            # 발표 슬라이드 (지도 캡처는 인터넷 필요, 없으면 --no-maps)
 ```
 
 ## 알아둘 점

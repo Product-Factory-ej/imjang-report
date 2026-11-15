@@ -94,7 +94,7 @@ td.note{color:var(--sub)}
 </style>
 
 <div class="page">
-  <div class="eyebrow">imjang-report · 확정 · 2026-11-16 · 1~3단계 완료 · 4단계 녹취 반영</div>
+  <div class="eyebrow">imjang-report · 확정 · 2026-11-16 · 1~3 · 5단계 완료 · 4단계 녹취 반영</div>
   <h1>임장보고서 개선 로드맵</h1>
   <p class="lead">정한 것, 단계 순서, 공동 임장 날 자료가 흘러가는 길을 한 장에 정리했어요. 공동 임장 날은 참여자가 보고서 파일을 건드리지 않고 단톡방에 자료만 올리면 돼요.</p>
   <div class="chips">
@@ -106,6 +106,7 @@ td.note{color:var(--sub)}
     <span class="chip ok">1~3단계 · 완료</span>
     <span class="chip ok">4단계 녹취 · 스캔본 감정평가서 · 완료</span>
     <span class="chip wait">4단계 카톡 내보내기 · 자료 대기</span>
+    <span class="chip ok">5단계 발표 슬라이드 · 완료</span>
     <span class="chip wait">리뷰 요청 #1 · 리뷰 대기</span>
   </div>
 
@@ -153,7 +154,7 @@ td.note{color:var(--sub)}
           <line class="e" x1="672" y1="81" x2="692" y2="81" marker-end="url(#ar)"/>
           <rect class="n-box" x="694" y="52" width="140" height="58" rx="10"/>
           <text class="t-b" x="764" y="77" text-anchor="middle">5 발표 슬라이드</text>
-          <text class="t-sm t-sub" x="764" y="98" text-anchor="middle">.pptx</text>
+          <text class="t-sm t-ok" x="764" y="98" text-anchor="middle">완료</text>
           <line class="e" x1="834" y1="81" x2="854" y2="81" marker-end="url(#ar)"/>
           <rect class="n-box" x="856" y="52" width="150" height="58" rx="10"/>
           <text class="t-b" x="931" y="77" text-anchor="middle">6 토스 디자인 적용</text>
@@ -334,13 +335,14 @@ td.note{color:var(--sub)}
         </dl></div>
       </article>
       <article class="step" aria-labelledby="s4">
-        <div class="meta"><span class="no">5단계</span><h3 id="s4">발표 슬라이드 만들기 (.pptx)</h3><span class="tag ok">형식 확정</span><span class="tag acc">중간 작업</span></div>
+        <div class="meta"><span class="no">5단계</span><h3 id="s4">발표 슬라이드 만들기 (.pptx)</h3><span class="tag ok">완료</span></div>
         <div><dl>
           <dt>하는 일</dt><dd><ol class="plain">
-            <li><b>슬라이드 생성</b> (<code>scripts/build_slides.py</code>): 완성된 보고서 데이터로 파워포인트 파일을 만들어요. 기본 구성은 표지 · 물건 요약 · 입지 · 권리 분석 · 감정평가서 사진 · 현장 사진 · 비교 사례 지도(종류별) · 부동산 조사 요약 · 수익률 · 결론, 12~15장이에요.</li>
-            <li><b>지도 그림</b>: 카드 지도와 입지 지도는 보고서 화면을 캡처해 넣어요.</li>
-            <li><b>색</b>: 승인된 토스 스타일 · 파랑으로 처음부터 만들어요.</li>
-            <li><b>확인</b>: 화곡동 빌라 · 호계동 상가 보고서로 만들어 파워포인트와 구글 슬라이드에서 열어 봐요.</li>
+            <li><b>슬라이드 생성</b> — <span class="okt">완료</span> (<code>scripts/build_slides.py</code>): 완성된 보고서 HTML로 파워포인트를 만들어요. 화곡동 임장보고서는 34장 — 표지 · 목차 · 물건 설명(개요 · 입지 · 해당지역 · 현황 · 권리 · 감정평가서 · 현장 사진 · 점유 관리 · 월세 · 전세 · 매매 지도 · 시세 요약 · 인근 낙찰사례) · 부동산 조사(의견 종합 · 현장 사례 · 업소별) · 결론(수익률 · 물건 결론). 표는 파워포인트 표라 고칠 수 있고, 넘치면 다음 쪽으로 이어져요.</li>
+            <li><b>지도 그림</b> — <span class="okt">완료</span>: 카드 지도와 입지 지도는 보고서 화면을 캡처해 넣어요. 인터넷이 막힌 환경에서는 지도 자리에 사례 표가 들어가요.</li>
+            <li><b>양식</b> — 스터디원이 준 발표 자료의 양식(청록 · ONE INVEST)을 그대로 써서, 만든 슬라이드를 팀 발표 파일에 바로 이어 붙일 수 있어요. 처음 계획한 토스 파랑은 6단계에서 보고서에 적용할 때 슬라이드도 바꿀지 정해요.</li>
+            <li><b>발표 자료에서 배운 것</b>: 방문 부동산 의견 종합 한 장, 인근 낙찰사례(HUG 자기낙찰 구분 · 기준점)를 보고서에도 넣었어요.</li>
+            <li><b>확인</b> — <span class="okt">완료</span>: 화곡동 임장보고서 · 물건추천, 삼산동 상가 예시로 만들어 파워포인트에서 열어 봤어요(구조 검사 통과). 구글 슬라이드에서는 아직 안 열어 봤어요.</li>
           </ol></dd>
         </dl></div>
       </article>

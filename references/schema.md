@@ -96,13 +96,19 @@ images는 편집 모드에서 [+ 이미지 추가]로 더할 수 있다(층 도�
   - `memo[]` 첫 번째 지도 오른쪽 위 메모 박스 (작성자 말만. Claude가 결론을 쓰지 않는다)
   - `cx, cy`(카드) · `headPos{rent|jeonse|sale: {x, y}}` · `memoX, memoY` 위치(%) — 스터디원이 편집 모드에서 끌어 옮기면 저장된다. Claude는 쓰지 않는다(자동 배치)
   - markers[]의 `src: "field"` — 스터디원이 편집 모드에서 지도를 클릭해 추가한 현장 사례. 카드와 번호 표에 주황 "현장" 표시가 붙는다. 편집 모드에서는 클릭한 지도의 종류(월세·임대 / 전세 / 매매)로 들어간다
+- `auctions` **인근 낙찰사례** (보고서 "물건 비교 · 시세 분석"의 카드, 슬라이드 3쪽) — 경매 사이트 · 스터디원 조사 자료
+  `{title, src("user"), source(출처 문장 — 슬라이드 노트), lead(검색 조건), summary{cols, rows}(유형별 요약), bullets[](해석),
+  cases{title, cols, rows, grayKey("HUG" — 이 글자가 든 행을 회색), selfKey(본건 건물명 — 노란 행), note},
+  basis[{title, cols, rows, bullets[]}](기준점 · 본건 적용 표 — 표마다 해석)}`
 - `field[]` **현장 조사 사례 표** (출처: 현장 조사) — 임장 · 중개사에게 들은 시세를 스터디원이 편집 모드 [+ 사례 추가]로 적는다. 지도 위치를 몰라도 된다.
   `{type("월세"|"전세"|"매매", 상업용은 "임대"|"매매"), place, spec(면적·업종), price, source(부동산 이름·현장), date, memo}`. 사용자가 임장 내용을 말로 주면 Claude도 여기에 넣는다
 - 아래는 번호 보기 설명 (location.map과 같은 구조, 기본 확대 17~18). kind는 `rent` 월세·임대 사례 · `jeonse` 전세 사례 · `sale` 매매·실거래 · `comp` 기타 비교 물건(카드 지도에서는 월세·임대 지도에 들어감). 핀은 번호로 표시되고 지도 아래 번호표(위치·내용·본건에서 거리)가 자동으로 붙는다. 같은 지번 · 같은 종류의 여러 매물은 핀 하나로 합치고 note에 "1층 3,000/220 · 2층 3,000/180"처럼 이어 쓴다. radius는 보통 생략
 
 ## brokers[] — 부동산 조사 (임장보고서만)
 부동산 1곳 = 비교표의 한 열. HTML 편집 모드에서 "+ 부동산 추가"로 열을 늘릴 수 있다.
-`{name, phone, addr, attitude, field, note, card(명함 이미지), targetText(조사 대상: 번지·층·면적·업종, 여러 줄), recosText(추천 물건, 한 줄에 하나), answers{}}`
+`{name, phone, addr, attitude, field, note, card(명함 이미지), targetText(조사 대상: 번지·층·면적·업종, 여러 줄), recosText(추천 물건, 한 줄에 하나), brief{sale, rent, comment}, answers{}}`
+- `brief` 한 줄 요약(예상 매매가 · 예상 전세 · 월세 · 핵심 코멘트) — 부동산 조사 맨 위 "방문 부동산 의견 종합" 표와 슬라이드 의견 종합 쪽. 비어 있으면 슬라이드는 answers 첫 문장을 쓴다
+- 최상위 `brokerNotes[]` — 의견 종합 표 아래 종합 의견(작성자 판단 · 실거래 확인)
 (예전 형식 `target[[k,v]]`, `recos[{...}]`도 읽을 때 자동으로 텍스트로 바뀐다)
 
 answers 키 — **주거용** (아파트·오피스텔·근린주택):

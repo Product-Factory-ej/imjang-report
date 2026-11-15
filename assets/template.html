@@ -155,7 +155,7 @@ table{border-collapse:collapse;width:100%;font-size:13.5px}
 th,td{border-bottom:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
 th{background:#f7f9fa;color:var(--ink2);font-weight:700;white-space:nowrap}
 td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-tr.hl td{background:#fff8e6} tr.hl-red td{background:#fdecec}
+tr.hl td{background:#fff8e6} tr.hl-red td{background:#fdecec} tr.hl-gray td{background:#eef1f4;color:#4b5563}
 /* points */
 .points{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;list-style:none;margin:0 0 14px;padding:0}
 .points li{border:1px solid var(--line);border-radius:10px;padding:12px 14px 12px 36px;font-size:14.5px;position:relative}
@@ -1021,6 +1021,7 @@ function sMarket(){
   // 카드 지도에 이미 나온 사례 표(mapDup)는 카드 보기에서 숨긴다 — 번호 보기 · 휴대폰 미리보기에서는 보인다
   const hideDup = cardOn(), dupN = (M.tables || []).filter(t => t.mapDup).length;
   h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래를 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'jeonse', 'sale', 'comp', 'etc']})}${hideDup && dupN ? `<p class="muted" style="margin:0">지도 카드와 같은 내용의 표 ${dupN}개는 숨겼어요 — [번호 보기]를 누르면 표로 볼 수 있어요.</p>` : ''}</div>`;
+  h += auctionCard(M.auctions);
   const g = {}; (M.comps || []).forEach(c => (g[c.group || '비교 물건'] = g[c.group || '비교 물건'] || []).push(c));
   Object.keys(g).forEach(k => {
     h += `<div class="card"><h3>${esc(k)} ${src(g[k][0].src || 'user')}</h3><div class="comps">${g[k].map(c => `<div class="comp ${c.self ? 'self' : ''}">${c.tag ? `<span class="tag">${esc(c.tag)}</span>` : ''}<div class="nm">${esc(c.name)}</div><div class="ad">${esc(c.addr || '')}</div>${has(c.specs) ? `<div>${esc(c.specs)}</div>` : ''}<div class="pr">${['매매', '전세', '월세', '평당', '전용평당', '공급평당', '전용률', '수익률', '기타'].map(x => has(c[x]) ? `<span>${x}</span><b>${esc(c[x])}</b>` : '').join('')}</div>${has(c.note) ? `<div class="muted" style="margin-top:6px">${esc(c.note)}</div>` : ''}</div>`).join('')}</div></div>`;
@@ -1029,6 +1030,19 @@ function sMarket(){
   h += fieldCases();
   if (has(M.images)) h += card('참고 화면', gallery(M.images), '');
   part('s-market', '1-8', '물건 비교 · 시세 분석', h);
+}
+
+/* 인근 낙찰사례 — 경매 사이트(탱크옥션 · 굿옥션 등)에서 모은 주변 매각 결과. HUG(주택도시보증공사) 자기낙찰 행은 회색 */
+function auctionCard(AU){
+  if (!AU || !(has(AU.summary) || has(AU.cases) || has(AU.basis) || has(AU.bullets))) return '';
+  const T2 = (t, o = {}) => t && has(t.rows) ? (has(t.title) ? `<h4>${esc(t.title)}</h4>` : '') + table(t.cols, t.rows, Object.assign({num: t.num || [], nofold: true}, o)) + (has(t.note) ? `<p class="muted" style="margin:-4px 0 10px">${esc(t.note)}</p>` : '') + bullets(t.bullets) : '';
+  const C = AU.cases || {};
+  let b = has(AU.lead) ? `<p class="lead">${esc(AU.lead)}</p>` : '';
+  b += T2(AU.summary);
+  b += bullets(AU.bullets);
+  b += T2(C, {hl: r => (has(C.selfKey) && r.join(' ').includes(C.selfKey)) ? 'hl' : (C.grayKey && r.join(' ').includes(C.grayKey) ? 'hl-gray' : '')});
+  [].concat(AU.basis || []).forEach(t => { b += T2(t); });
+  return card(AU.title || '인근 낙찰사례', b, AU.src || 'user');
 }
 
 /* 현장 조사 사례 — 임장 · 중개사에게 들은 임대 시세 · 매매 실거래를 직접 적는 표 (지도 위치를 몰라도 됨) */
@@ -1073,7 +1087,14 @@ function sBrokers(){
   const emptyMsg = !BR.length ? `<p class="empty view-only">방문한 부동산이 아직 없어요. 편집 모드에서 <b>+ 부동산 추가</b>로 열을 늘려 주세요.</p>` : '';
   // 인쇄용 세로 배치
   const pr = `<div class="brk-print">${BR.map((b, i) => `<div class="one">${b.card ? `<img src="${b.card}" alt="">` : ''}<h3>${i + 1}. ${esc(b.name || '')}</h3><dl>${BINFO.slice(1).concat([['targetText', '조사 대상'], ['recosText', '추천 물건']]).filter(x => has(b[x[0]])).map(x => `<dt>${x[1]}</dt><dd>${esc(b[x[0]])}</dd>`).join('')}${F.price.concat(F.pref).map(x => `<dt>${x[1]}</dt><dd>${esc(b.answers[x[0]] || '답변 없음')}</dd>`).join('')}</dl></div>`).join('')}</div>`;
-  part('s-brokers', '2-1', `부동산 조사내용 (${IS_COMMERCIAL ? '상업용' : '주거용'})`, `<div class="card"><h3>방문 부동산 ${BR.length}곳 ${src('field')}</h3><p class="muted" style="margin-top:-6px">부동산마다 한 열씩 — 옆으로 넘겨 비교하세요.</p>${emptyMsg}${tbl}${pr}</div>`);
+  // 의견 종합 — 부동산마다 한 줄 요약(brief). 발표 슬라이드의 "방문 부동산 의견 종합" 표와 같다
+  const BC = IS_COMMERCIAL ? [['sale', '예상 매매가'], ['rent', '예상 임대료'], ['comment', '핵심 코멘트']] : [['sale', '예상 매매가'], ['rent', '예상 전세 · 월세'], ['comment', '핵심 코멘트']];
+  const hasBrief = BR.some(b => b.brief && BC.some(([k]) => has(b.brief[k])));
+  const brief = hasBrief || (EDIT && BR.length) ? `<div class="card"><h3>방문 부동산 의견 종합 ${src('field')}</h3>
+    <div class="view-only">${table(['부동산'].concat(BC.map(c => c[1])), BR.map(b => [b.name || ''].concat(BC.map(([k]) => (b.brief || {})[k] || '-'))), {nofold: true})}${bullets(S.brokerNotes)}</div>
+    <div class="edit-only"><div class="tbl-wrap"><table><thead><tr><th>부동산</th>${BC.map(c => `<th>${c[1]}</th>`).join('')}</tr></thead><tbody>${BR.map((b, i) => `<tr><td>${esc(b.name || '')}</td>${BC.map(([k]) => `<td><input class="ed" data-path="brokers.${i}.brief.${k}" value="${esc((b.brief || {})[k] || '')}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <label class="ed-label">종합 의견 <span class="muted">(한 줄에 하나씩)</span></label><textarea class="ed" data-path="brokerNotes" data-list="1" rows="3" placeholder="예) 7곳 중 5곳이 매매 2.2억 이하로 봄 → 단타 매도가는 2.0억 이하로">${esc(lines(S.brokerNotes).join('\n'))}</textarea></div></div>` : '';
+  part('s-brokers', '2-1', `부동산 조사내용 (${IS_COMMERCIAL ? '상업용' : '주거용'})`, `${brief}<div class="card"><h3>방문 부동산 ${BR.length}곳 ${src('field')}</h3><p class="muted" style="margin-top:-6px">부동산마다 한 열씩 — 옆으로 넘겨 비교하세요.</p>${emptyMsg}${tbl}${pr}</div>`);
 }
 
 /* 임대차 · 관리실 조사 (임장보고서) */

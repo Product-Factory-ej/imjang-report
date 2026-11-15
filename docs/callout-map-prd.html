@@ -1,3 +1,7 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>비교 물건 카드 지도</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
@@ -105,9 +109,23 @@ pre{background:var(--teal-l);color:var(--ink);border-radius:8px;padding:12px 14p
 </style>
 
 <div class="wrap">
-  <div class="eyebrow">imjang-report · PRD 초안 · 2026-11-13</div>
+  <div class="eyebrow">imjang-report · PRD 2026-11-13 · 구현 2026-11-15</div>
   <h1>비교 물건 카드 지도</h1>
   <p class="lead">임장보고서 "물건 비교 · 시세 분석"의 비교 물건 지도에서, 지금은 번호 핀과 아래 표로 나눠 보여주는 매물 정보를 지도 위 카드와 점선 화살표로 한 화면에 보여줍니다. 아래 목업은 직접 만져 볼 수 있어요.</p>
+  <section class="box" aria-labelledby="impl-h" style="border-color:var(--teal)">
+    <h2 id="impl-h">구현 결과 (assets/template.html)</h2>
+    <p>아래 PRD를 바탕으로 구현했고, 만들면서 바뀐 점은 이래요. 데이터 규격은 <code>references/schema.md</code>의 market 항목이 최신이에요.</p>
+    <ul class="plain">
+      <li><b>[임대 / 매매] 전환 버튼 대신 종류별 지도:</b> 월세(상가·지산은 임대) · 전세 · 매매 사례를 지도 한 장씩 따로 그려요. 지도마다 결론 박스(<code>headline</code> · <code>headlineJeonse</code> · <code>headlineSale</code>)가 따로 있어요.</li>
+      <li><b>확대 자동 맞춤:</b> 그 종류의 핀이 지도 밖으로 나가면 확대 단계를 낮춰요.</li>
+      <li><b>자동 배치:</b> 카드를 핀과 같은 높이에 두고, 카드가 핀을 덮으면 위 · 아래로 비켜요.</li>
+      <li><b>겹치는 표 숨김:</b> 카드와 같은 내용의 표는 <code>mapDup: true</code>로 표시해 카드 보기에서 숨겨요.</li>
+      <li><b>현장 사례 추가:</b> 편집 모드에서 지도를 클릭하면 그 지도의 종류로 사례가 추가되고 "현장" 표시가 붙어요. 위치를 모르는 사례는 "현장 조사 사례" 표(<code>market.field</code>)에 적어요.</li>
+      <li><b>위치 저장 키:</b> 카드 <code>cx/cy</code>, 결론 박스 <code>headPos{종류: {x, y}}</code>, 메모 <code>memoX/memoY</code>.</li>
+      <li><b>정해진 것:</b> 형광펜 3색, 카드 데이터가 있으면 카드 보기로 시작, 메모 박스 포함.</li>
+      <li><b>인쇄:</b> 화면에서 보던 모양 그대로 A4 폭에 맞게 줄여서 인쇄해요. 폭 700px 미만 화면과 휴대폰 미리보기는 번호 보기 + 표예요.</li>
+    </ul>
+  </section>
 
   <section class="box" aria-labelledby="mock-h">
     <h2 id="mock-h">목업</h2>

@@ -1,6 +1,6 @@
 ---
 name: imjang-report
-description: 레벨업 경매 스터디의 물건추천·개인 임장보고서를 스크롤형 HTML로 만들 때 사용. 옥션원 정보를 붙여넣고 "임장보고서 만들어줘", "물건추천 보고서", "임장 다녀왔어 보고서로 정리해줘", "이 보고서에 임장 내용 추가해줘"라고 하면 반드시 이 스킬을 먼저 읽는다. 아파트·오피스텔·근린주택·근린상가·지식산업센터(지산) 지원, 여러 호실 묶음 보고서 가능.
+description: 레벨업 경매 스터디의 물건추천·개인 임장보고서를 스크롤형 HTML로 만들 때 사용. 옥션원 정보를 붙여넣고 "임장보고서 만들어줘", "물건추천 보고서", "임장 다녀왔어 보고서로 정리해줘", "이 보고서에 임장 내용 추가해줘"라고 하면 반드시 이 스킬을 먼저 읽는다. 아파트·빌라(연립·다세대)·오피스텔·근린주택·근린상가·지식산업센터(지산) 지원, 여러 호실 묶음 보고서 가능.
 ---
 
 # 임장보고서 HTML 생성
@@ -33,7 +33,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 
 | 필수 | 내용 |
 |---|---|
-| 물건 유형 | 아파트 / 오피스텔 / 근린주택 / 근린상가 / 지식산업센터 (공장은 아직 미지원 → 지산 구조로 만들지 물어본다) |
+| 물건 유형 | 아파트 / 빌라(연립 · 다세대 · 도시형생활주택) / 오피스텔 / 근린주택 / 근린상가 / 지식산업센터 (공장은 아직 미지원 → 지산 구조로 만들지 물어본다) |
 | 호실 수 | 한 보고서에 사건번호가 다른 호실을 여러 개 다루면 `units[]` (2-1 참고) |
 | 보고서 구분 | 물건추천(손품) / 임장보고서(임장 후) |
 | 옥션원 정보 | 사건 기본정보·회차표·매각물건현황·임차인현황·등기부현황 텍스트 복붙. 굿옥션 등 다른 경매 사이트 텍스트도 같은 방식으로 받는다 — 표 이름(기일내역·임차인현황·등기부현황)으로 찾고 `meta.auctionSite`에 사이트 이름을 넣는다 |
@@ -97,7 +97,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 1. `search_disco_transactions(address="구 동 지번")` → 결과의 `pnu` 앞 10자리가 법정동코드. 앞 5자리 = `sigunguCd` = 실거래의 `lawdCd`, 6~10자리 = `bjdongCd`. 같은 응답의 `zoning_name`(용도지역)도 쓴다.
 2. 결과가 없으면 지번만 바꿔 한 번 더 시도(외 n필지면 대표 지번), 그래도 없으면 웹 검색 "○○동 법정동코드"로 찾는다.
 3. **본건 좌표** (`auction.lat/lng`) — 사용자에게 좌표를 묻지 않는다. 옥션원 주소의 동+지번으로 아래를 차례로 자동 조회한다.
-   ① `get_property_subway_access(address="동이름지번", assetType=…)` — **띄어쓰기 없이** `"서초동1603-71"`. 레벨업이 좌표를 미리 계산해 둔 목록에서 찾는 방식이라 assetType별로 다 시도한다: 유형에 맞는 것부터 `officetel` → `apartment` → `townhouse` → `factory`. 찾으면 `confirmed=true`.
+   ① `get_property_subway_access(address="동이름지번", assetType=…)` — **띄어쓰기 없이** `"서초동1603-71"`. 레벨업이 좌표를 미리 계산해 둔 목록에서 찾는 방식이라 assetType별로 다 시도한다: 유형에 맞는 것부터 `officetel` → `apartment` → `townhouse` → `factory`. 찾으면 `confirmed=true`. 빌라는 `townhouse`부터 시도하되, 최근 지은 빌라는 목록에 없을 때가 많다(2026-11 확인: 화곡동 340-13 2021년 준공 빌라는 ①②가 모두 비어 ③ 이웃 지번으로 갔다).
    ② `search_disco_parcels(address="동 지번")` — 띄어쓰기 **있게** `"삼산동 464-1"`. 응답의 `latitude/longitude`. 거래가 있었던 필지는 대부분 나온다(상가·통건물에 강함). 찾으면 `confirmed=true`.
    ③ 둘 다 없으면 이웃 지번: `search_disco_parcels(address="동 본번-")`(예: `"면목동 1-"`)와 ①의 `"면목동1-"`에서 부번이 가장 가까운 필지 좌표 → `confirmed=false`.
    ④ 그래도 없으면 `search_property_listings(source="skykey_lease"|"skykey_sale", address="동 본번")` 매물 좌표 (같은 지번이면 true, 이웃이면 false).
@@ -120,6 +120,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 |---|---|---|
 | 아파트 | `search_real_estate_sales/rents(assetType="apartment", lawdCd, dealYearMonth, neighborhood, propertyName=단지명)` 최근 6개월, 같은 평형 ±10㎡ | ① 본건 단지 매매 실거래 ② 본건 단지 전월세 실거래 ③ 인근 비교 단지(작성자가 지정한 단지명) |
 | 오피스텔 | 같은 방식 `assetType="officetel"`, 동 단위로 전용 ±10㎡ | ① 동 전체 전월세(본건 건물 `selfKey`로 강조) ② 동 전체 매매 |
+| 빌라 | `registerType="title"` → 공동주택(다세대 · 연립 · 도시형생활주택), 세대수는 `hhldCnt`(`hoCnt`가 0일 수 있음), 승강기 `rideUseElvtCnt`, 주차는 옥내외 자주식 · 기계식 합 · `registerType="exclusive_common_area", hoNm="602"` → 전유 · 공용 면적으로 전용률 · `search_real_estate_sales/rents(assetType="townhouse", lawdCd, dealYearMonth, neighborhood, minArea/maxArea=전용±5㎡)` 최근 3~6개월 — 연식(본건 ±5년) · 방 수가 비슷한 것 위주, 같은 건물은 `propertyName`(건물명) · 매물 호가는 MCP에 거의 없음(스카이키는 상가 · 사무실 위주) → 작성자 손품 · 중개사 의견으로 | ① 주변 비슷한 빌라 전세 실거래(전용 · 층 · 연식 · 보증금) ② 매매 실거래 ③ 같은 건물 거래(있으면) |
 | 근린주택 | `registerType="floors"` → `building.floors` (위층부터) · 단독다가구 `assetType="detached"` 매매 · 주변 소형 주택 전월세(`townhouse`·`detached`) · 1층 상가는 `search_disco_transactions` | ① 통건물 매매 실거래(대지·연면적·토지 평당가) ② 주택 전월세 ③ 상가 임대·매매 |
 | 근린상가 | `search_disco_transactions(address=본건 지번)` 같은 건물 거래 + 같은 동 상가 · `search_property_listings(source="assa_store"/"jumpo_store", neighborhood)` 임대 매물 · `registerType="exclusive_common_area"`로 전용률 | ① 같은 건물 실거래(층·전용평·평당가) ② 주변 상가 실거래 ③ 임대 매물(평당 월세 @만원) |
 | 지식산업센터 | `registerType="title"`(동별 표제부 → 단지 구성) · `registerType="exclusive_common_area", dongNm, hoNm`(호실별 전용률) · `search_disco_transactions(address=지번, minArea≈82㎡, transactionKind="매매")` 같은 건물 거래(propertyType 없이) · `search_property_listings(source="skykey_lease"/"skykey_sale", address=지번)` 본건·주변 지산 매물 | ① 손품 요약(임대·매매 평균 단가, 전용·공급평당 둘 다) ② 매매 실거래(최저·평균, 전용·공급평당, 건수) ③ 같은 건물 거래 이력(디스코) |
@@ -141,6 +142,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 
 - **아파트**: 세대수·연식·평형 타입·향·층, 동별 선호도(extraSections: 배치도 이미지 + 선호 동 순서), 초품아·학군 포인트
 - **오피스텔**: 공급/전용평, 구조(원룸·투룸), 주변 오피스텔 비교 카드, 중개사 공통 의견 요약(extraSections kv)
+- **빌라**: 전용평 · 방/화장실 수 · 엘리베이터 · 주차(세대수 대비) · 연식 · 층/향, 전용률, **공시가격과 보증보험 전세 상한**(공시가 × 126%, HUG 기준 — 공동주택 공시가격은 레벨업 MCP에 없으니 사용자에게 묻고, 모르면 비워 둔다. `building.officialPrice`에 원 단위로 넣으면 상한이 자동 계산되고, 작성자가 편집 모드에서 넣을 수도 있다), 위반건축물(근린생활시설을 주택으로 쓰는 경우 등) · 정비사업(재개발 · 모아타운 · 신속통합기획) 여부는 region에, 투룸 · 쓰리룸 수요 차이처럼 중개사가 말한 수요(brokers)
 - **근린주택**: 층별 구성(floors), 제시외건물, 위반건축물(violation), 주차, 호실별 예상 임대료(중개사 답변) — 수익률의 월세는 호실 합계
 - **지식산업센터**: 단지 구성(동별 용도), 지산 체크포인트, 층 도면, 전용·공급평당 시세표, 주변 비교 지산 카드(전용률 포함), 중개사 조사는 상업용 키 + `floorBiz`(층별 입주 업종), 관리실 조사(미납 관리비·주차)
 - **근린상가**: 상권 분석(extraSections: 배후세대, 주 동선, A급 상가 비교표, 공실 현황 사진), 평당 임대료·평당 매매가, 전용률, 현 업종, 중개사 조사는 상업용 키
@@ -148,7 +150,7 @@ description: 레벨업 경매 스터디의 물건추천·개인 임장보고서�
 ## 5. 수익률 계산
 
 `calc.defaults`에 공통 가정, `calc.cases`에 사용자가 말한 경우의 수를 넣는다. 비율은 소수(80% → 0.8).
-- 취득세율 기본: 주택(아파트) 1%, 오피스텔·상가·지산 4%. 지산 취득세 감면은 최초 분양받아 직접 쓰는 경우라 경매 낙찰엔 적용하지 않는다.
+- 취득세율 기본: 주택(아파트 · 빌라) 1% (다주택이면 중과될 수 있으니 사용자에게 확인), 오피스텔·상가·지산 4%. 지산 취득세 감면은 최초 분양받아 직접 쓰는 경우라 경매 낙찰엔 적용하지 않는다.
 - 미납 관리비(공용부분 인수 가능)는 `etcCost`에, 복층·불법 구조물 철거 예상비는 `demolition`에 넣고 notes에 근거를 적는다. 근린주택은 주택분·비주택분이 섞이므로 사용자에게 적용 세율을 물어보고, 답이 없으면 4%로 두고 notes에 "주택분 세율 확인 필요"를 넣는다.
 - 적용 세율 기본 9%(법인). 개인이면 사용자에게 확인한다.
 - 사용자가 Case를 "낙찰가 2.5억, 2.8억 두 가지" 식으로 말하면 그대로 Case 2개. 월세·매도가도 경우마다 다르면 Case에 따로 넣는다.

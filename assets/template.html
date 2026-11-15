@@ -388,6 +388,7 @@ const T = S.meta.type || '';
 let IS_FIELD = S.meta.kind !== '물건추천'; // 편집 모드의 [임장보고서로 바꾸기]로 바뀔 수 있어서 let
 const IS_COMMERCIAL = T === '근린상가' || T === '지식산업센터';
 const IS_HOUSE = T === '근린주택';
+const IS_VILLA = T === '빌라'; // 연립 · 다세대 · 도시형생활주택
 const A = S.auction;
 const usum = k => UNITS ? UNITS.reduce((t, u) => t + (+u.auction[k] || 0), 0) : 0;
 if (UNITS) {
@@ -461,6 +462,7 @@ function checks(){
     list.push(['부동산 조사 (1곳 이상)', 's-brokers', S.brokers.some(b => has(b.name))]);
     list.push(['관리실 조사', 's-mgmt', MGMT.some(([k]) => has(S.mgmt.answers[k]))]);
   }
+  if (IS_VILLA) list.push(['공시가격 (전세 보증보험 상한)', 's-status', has(S.building.officialPrice)]);
   list.push(['수익률 — 월세 · 매도가', 's-calc', cs.some(c => +c.rent > 0) && cs.some(c => +c.sale > 0)]);
   if (IS_FIELD) list.push(['손품 vs 현장 차이', 's-concl', has(S.conclusion.gap)]);
   list.push(['장점', 's-concl', lines(S.conclusion.pros).length > 0]);
@@ -919,8 +921,23 @@ function sStatus(){
   if (UNITS) { if (UNITS.some(u => u.saleStatus)) h += card('매각물건현황 · 감정평가 (호실별)', uTabs() + UNITS.map((u, i) => uBlk(i, ssBody(u.saleStatus))).join(''), 'auction'); }
   else h += card('매각물건현황 · 감정평가', ssBody(S.saleStatus), 'auction');
   h += appraisalCard(S.appraisal);
+  h += officialPriceCard(B);
   if (has(B.images)) h += card('참고 자료', gallery(B.images), '');
   part('s-status', '1-4', '물건 현황', h);
+}
+/* 공시가격 · 전세 보증보험 상한: 빌라(연립 · 다세대)는 전세가 보증보험 가입 한도(HUG, 공시가 × 140% × 담보인정 90% = 126%)에 묶이는 경우가 많다.
+   공동주택 공시가격은 레벨업 MCP에 없어서 작성자가 넣고, 상한은 자동 계산한다 */
+function officialPriceCard(B){
+  const P = +B.officialPrice || 0;
+  if (!IS_VILLA && !P) return '';
+  const cap = P ? Math.round(P * 1.26) : 0, yr = has(B.officialPriceYear) ? ` (${esc(B.officialPriceYear)}년)` : '';
+  const view = P ? kv([['공시가격', eok(P) + '원' + yr, true], ['보증보험 전세 상한', eok(cap) + '원 (공시가 × 126%)', true]])
+    : '<p class="empty view-only">공시가격이 아직 없어요. 편집 모드에서 넣으면 보증보험 전세 상한이 자동으로 계산돼요.</p>';
+  const edit = `<div class="edit-only" style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-top:10px">
+      <label style="display:grid;gap:4px"><span class="ed-label" style="margin:0">공시가격 (만원)</span><input class="ed" style="width:170px" data-man="building.officialPrice" data-rerender="1" inputmode="numeric" value="${P ? Math.round(P / 10000) : ''}" placeholder="예) 22000"></label>
+      <label style="display:grid;gap:4px"><span class="ed-label" style="margin:0">기준 연도</span><input class="ed" style="width:110px" data-path="building.officialPriceYear" data-rerender="1" value="${esc(B.officialPriceYear || '')}" placeholder="2026"></label>
+      <span class="ed-hint" style="flex-basis:100%">부동산 공시가격 알리미(공동주택 공시가격)에서 확인해 넣어요. 보증보험 기준이 바뀌면 상한도 달라질 수 있어요.</span></div>`;
+  return card('공시가격 · 전세 보증보험 상한', view + edit, 'user');
 }
 /* 감정평가서: 도면(위치도·구조도)과 사진을 나눠 보여준다. 사진은 감정 당시 기준이라 날짜를 함께 표시 */
 function appraisalCard(AP){
@@ -992,7 +1009,7 @@ function sExtra(){
     b += `<div class="edit-only"><div class="gallery">${(x.images || []).map((im, j) => `<figure><img src="${im.src}" alt=""><div class="ph-edit"><div class="row"><input class="ed" data-path="extraSections.${n}.images.${j}.caption" value="${esc(im.caption || '')}" placeholder="이미지 설명 (예: 6층 도면 — 빨간 칸이 본건)"><button class="xbtn" data-act="x-img-del" data-i="${n}" data-j="${j}" title="삭제">×</button></div></div></figure>`).join('')}</div><button class="addbtn" data-act="x-img" data-i="${n}">+ 이미지 추가 (도면 · 배치도 · 캡처)</button></div>`;
     return card(x.title, b, x.src || 'user');
   }).join('');
-  part('s-extra', '1-7', ({'아파트': '단지 · 동별 선호도', '근린상가': '상권 분석', '지식산업센터': '단지 · 입주 업종', '근린주택': '건물 · 주변 분석', '오피스텔': '단지 · 수요 분석'})[T] || '추가 분석', h);
+  part('s-extra', '1-7', ({'아파트': '단지 · 동별 선호도', '근린상가': '상권 분석', '지식산업센터': '단지 · 입주 업종', '근린주택': '건물 · 주변 분석', '빌라': '건물 · 정비사업 · 수요', '오피스텔': '단지 · 수요 분석'})[T] || '추가 분석', h);
 }
 function sMarket(){
   const M = S.market; let h = '';
@@ -1207,6 +1224,7 @@ function toast(msg){ let t = document.querySelector('.toast'); if (!t) { t = doc
 /* ---------- 이벤트 ---------- */
 document.addEventListener('input', e => {
   const t = e.target;
+  if (t.dataset.man) { const v = parseFloat(String(t.value).replace(/[^0-9.]/g, '')); setP(t.dataset.man, isNaN(v) ? '' : Math.round(v * 10000)); touch(); return; }
   if (t.dataset.path) { setP(t.dataset.path, t.dataset.list ? t.value.split('\n').map(s => s.trim()).filter(Boolean) : t.value); touch(); }
 });
 document.addEventListener('change', e => {

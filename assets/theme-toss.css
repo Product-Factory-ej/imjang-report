@@ -1,0 +1,108 @@
+/* 토스 스타일 · 파랑 테마 (샘플) — template.html의 기본 스타일 위에 덧입힌다.
+   대표색만 파랑으로 바꾸고, 출처 색(옥션원 보라 · MCP 청록 · 작성자 노랑 · 현장 주황)과
+   비교 지도 종류 색(임대 청록 · 전세 초록 · 매매 갈색)은 그대로 둔다. */
+:root{
+  /* 글자색은 흰 바탕 · 회색 바탕 모두에서 읽기 기준(대비 4.5:1)을 넘는 값만 쓴다 */
+  --ink:#191f28; --ink2:#4e5968; --ink3:#5f6b78; --line:#e5e8eb; --bg:#f2f4f6; --card:#fff;
+  --teal:#3182f6; --teal-d:#1b64da; --teal-l:#e8f3ff;
+}
+/* 작은 흰 글자가 올라가는 바탕은 진한 색으로 (밝은 파랑 · 청록 · 노랑 위 흰 글자는 잘 안 읽힌다) */
+.src.mcp{background:#0f7c8a} .src.field{background:#94600f} .src.user{background:var(--user);color:#3d2e00}
+.tbtn.on{color:#3d2e00}
+.comp.self .tag{background:var(--teal-d)}
+body{letter-spacing:-.01em}
+a{color:var(--teal-d)}
+/* 머리글: 그라데이션 대신 흰 바탕 + 큰 숫자 */
+.hero{background:#fff;color:var(--ink)}
+.hero .wrap{padding-top:30px;padding-bottom:26px}
+.hero .kind{background:#f2f4f6;border:0;color:var(--ink2);font-weight:600}
+.hero h1{font-size:28px;letter-spacing:-.03em}
+.hero .sub{color:var(--ink2);opacity:1}
+.hero .meta{color:var(--ink3);opacity:1}
+.hero .kpis{gap:8px}
+.hero .kpi{background:#f2f4f6;border:0;border-radius:16px;padding:14px 16px}
+.hero .kpi b{font-size:21px;letter-spacing:-.02em;color:var(--ink)}
+.hero .kpi:nth-child(2) b{color:var(--teal-d)}
+.hero .kpi span{color:var(--ink3);opacity:1;font-weight:600}
+/* 위 메뉴 */
+.bar{background:rgba(255,255,255,.96);border-bottom:1px solid #f2f4f6}
+.bar nav a{color:var(--ink3)}
+.bar nav a:hover{color:var(--ink);border-bottom-color:var(--ink)}
+.tbtn{border:0;background:#f2f4f6;border-radius:10px;padding:7px 12px;color:var(--ink2)}
+.tbtn:hover{color:var(--ink)}
+.tbtn.save{background:var(--teal-d);color:#fff}
+.tbtn.save.dirty{box-shadow:0 0 0 3px rgba(49,130,246,.3)}
+/* 섹션 · 카드: 테두리 대신 회색 바탕 위 흰 카드 */
+section.part{margin-top:40px}
+.part-title .no{background:var(--teal-l);color:var(--teal-d);border-radius:8px}
+.part-title h2{font-size:24px;letter-spacing:-.03em}
+.card{border:0;border-radius:20px;padding:24px 26px}
+.card h3{font-size:18px;letter-spacing:-.02em;font-weight:800}
+.card h4{color:var(--ink);font-size:15px}
+.lead{background:var(--teal-l);border-left:0;border-radius:14px;color:var(--ink);font-weight:600}
+.stats{gap:8px}
+.stat{border:0;border-radius:16px;padding:16px 18px}
+.stat b{font-size:22px;letter-spacing:-.03em;color:var(--ink)}
+.stat:first-child b{color:var(--teal-d)}
+.stat span{color:var(--ink3);font-weight:600}
+/* 항목 · 값 목록: 격자 테두리 대신 줄선 */
+.kv{border:0;gap:0 24px}
+.kv div{border:0;border-bottom:1px solid #f2f4f6;grid-template-columns:104px 1fr}
+.kv dt{background:transparent;color:var(--ink3);padding:11px 0}
+.kv dd{padding:11px 0;font-weight:600}
+.kv .strong dd{color:var(--teal-d);font-weight:800}
+/* 표: 머리글 바탕 없이 회색 글자, 줄선은 유지 */
+th{background:transparent;color:var(--ink3);font-weight:600;font-size:12.5px;border-bottom:1px solid var(--line)}
+th,td{padding:10px 8px}
+td{border-bottom:1px solid #f2f4f6}
+tr.hl td{background:#fffbe6}
+/* 사진 · 비교 카드 */
+figure{border:0;border-radius:14px;background:#f9fafb}
+.comp{border:0;background:#f9fafb;border-radius:16px}
+.comp.self{box-shadow:0 0 0 2px var(--teal)}
+.floor{background:#f2f4f6;border-radius:12px}
+.floor b{color:var(--ink)}
+/* 지도 */
+.mapbox{border:0;border-radius:16px;background:#fff}
+.mtabs,.legend-row{background:#fff;border-color:#f2f4f6}
+.mini{border:0;background:#f2f4f6;border-radius:8px;padding:4px 10px}
+.mini.on{background:var(--teal-d);color:#fff}
+.mview{border:0;background:#f2f4f6;border-radius:9px;padding:2px}
+.mview .mini{border-radius:7px;background:transparent}
+.mview .mini.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.cat-title{font-size:16px;letter-spacing:-.02em}
+/* 카드 지도: 흰 카드 + 큰 가격, 머리 띠 대신 종류 색 번호 */
+.mcard,.mcard.jeonse,.mcard.sale{border:0;border-radius:12px;box-shadow:0 4px 16px rgba(0,25,50,.16);padding:2px 0 4px}
+.mcard header,.mcard.jeonse header,.mcard.sale header{background:transparent;color:var(--ink2);text-align:left;font-weight:700;font-size:11.5px;padding:7px 11px 0}
+.mcard .no{background:#0f7c8a;color:#fff}
+.mcard.jeonse .no{background:#2f7d38;color:#fff}
+.mcard.sale .no{background:#8d5a2b;color:#fff}
+.mcard .key,.mcard.jeonse .key,.mcard.sale .key{color:var(--ink);font-size:15.5px;letter-spacing:-.02em;padding:2px 11px 1px}
+.mcard ul{padding:2px 11px 6px 26px;color:var(--ink2)}
+.mhead{background:#191f28;color:#fff;border:0;border-radius:12px;font-size:14px;font-weight:700;padding:8px 16px}
+.mhead mark.y{background:transparent;color:#ffd84d}
+.mhead mark.g{background:transparent;color:#7ee2a0}
+.mhead mark.b{background:transparent;color:#8fd3ff}
+.mmemo{border-radius:12px}
+/* 버튼 · 탭 */
+.addbtn{border-radius:10px}
+.utab{border:0;background:#f2f4f6;color:var(--ink2)}
+.utab.on{background:var(--ink);color:#fff}
+/* 인쇄: 여백을 줄여 쪽수가 늘지 않게 */
+@media print{
+  /* 이 파일은 template.html보다 뒤에 붙으므로, 화면용 넓은 여백이 인쇄에도 걸리지 않게 기본 인쇄 값으로 되돌린다 */
+  body{background:#fff}
+  .hero .wrap{padding:14px 16px 12px}
+  .hero h1{font-size:21px}
+  .hero .kpi{border:1px solid var(--line);padding:8px 10px;border-radius:10px}
+  .hero .kpi b{font-size:15px}
+  section.part{margin-top:14px}
+  .part-title h2{font-size:18px}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+  .card h3{font-size:14.5px}
+  .stat{border:1px solid var(--line);padding:8px 10px}
+  .stat b{font-size:16px}
+  .kv dt,.kv dd{padding:4px 0}
+  th,td{padding:4px 6px}
+  .lead{font-size:13px;padding:8px 12px}
+}

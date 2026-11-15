@@ -74,6 +74,12 @@ section.part{margin-top:34px;scroll-margin-top:60px}
 .mcard .key{padding:5px 9px 0;font-weight:800;font-size:14px;color:#0b6f78}
 .mcard ul{margin:0;padding:3px 9px 6px 22px}
 .mcard li::marker{color:#13a8b4}
+.kindbox{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:22px;padding:14px 18px;background:var(--user-l);border:1.5px dashed var(--user);border-radius:12px;font-size:14.5px}
+.kindbox > div{flex:1 1 320px;min-width:0}
+.kindbox .tbtn.go{background:#1f7a45;border-color:#1f7a45;color:#fff;padding:9px 16px;font-size:14.5px}
+.kindbox .kb-date{display:inline-flex;align-items:center;gap:8px}
+.kindbox .kb-date input{width:140px;padding:6px 10px}
+@media print{.kindbox{display:none}}
 .fbadge{display:inline-block;margin-left:5px;background:#94600f;color:#fff;font-size:10.5px;font-weight:800;border-radius:3px;padding:0 5px;vertical-align:1px}
 .marker-row.fresh{outline:2px solid var(--field);background:var(--risk-l)}
 .marker-row{flex-wrap:wrap}
@@ -379,7 +385,7 @@ const UNITS = Array.isArray(S.units) && S.units.length ? S.units : null;
 let CUR_U = 0;
 if (UNITS) UNITS.forEach(u => { u.auction = u.auction || {}; u.rights = u.rights || {}; u.photos = u.photos || []; });
 const T = S.meta.type || '';
-const IS_FIELD = S.meta.kind !== '물건추천';
+let IS_FIELD = S.meta.kind !== '물건추천'; // 편집 모드의 [임장보고서로 바꾸기]로 바뀔 수 있어서 let
 const IS_COMMERCIAL = T === '근린상가' || T === '지식산업센터';
 const IS_HOUSE = T === '근린주택';
 const A = S.auction;
@@ -1120,7 +1126,7 @@ function pageHTML(){
   const sd = A.saleDate || (UNITS ? [...new Set(UNITS.map(u => String(u.auction.saleDate || '').slice(0, 10)).filter(has))].join(' · ') : '');
   const kpis = [[UNITS ? `감정가 합계 (${UNITS.length}개 호실)` : '감정가', APPR ? eok(APPR) : ''], [UNITS ? '최저가 합계' : '최저가', MINP ? eok(MINP) + (APPR ? ` · ${pct(MINP / APPR, 0)}` : '') : ''], ['매각기일', sd], ['면적', M.areaText || A.buildingArea]].filter(k => has(k[1]));
   const hero = `<header class="hero"><div class="wrap"><span class="kind">레벨업 스터디 · ${esc(M.kind || '임장보고서')} · ${esc(T)}</span><h1>${esc(M.title || A.address || '')}</h1><div class="sub">${esc([A.caseNo, A.court].filter(has).join(' · '))}</div>
-    <div class="meta">${has(M.date) ? `<span>작성일 ${esc(M.date)}</span>` : ''}${has(M.author) ? `<span>작성 ${esc(M.author)}</span>` : ''}${has(M.fieldDate) ? `<span>임장일 ${esc(M.fieldDate)}</span>` : ''}${has(M.savedAt) ? `<span>마지막 저장 ${esc(M.savedAt)}</span>` : ''}</div>
+    <div class="meta">${has(M.date) ? `<span>작성일 ${esc(M.date)}</span>` : ''}${has(M.author) ? `<span>작성 ${esc(M.author)}</span>` : ''}${IS_FIELD && has(M.fieldDate) ? `<span>임장일 ${esc(M.fieldDate)}</span>` : ''}${has(M.savedAt) ? `<span>마지막 저장 ${esc(M.savedAt)}</span>` : ''}</div>
     <div class="kpis">${kpis.map(k => `<div class="kpi"><b>${esc(k[1])}</b><span>${esc(k[0])}</span></div>`).join('')}</div></div></header>`;
   const bar = `<div class="bar"><div class="wrap"><nav>${navs.map(n => `<a href="#${n[0]}">${esc(n[1])}</a>`).join('')}</nav>
     <div class="tools"><button class="tbtn prog" data-act="prog">입력 현황 <b id="prog-count"></b></button><button class="tbtn ${EDIT ? 'on' : ''}" data-act="edit">${EDIT ? '편집 끝내기' : '편집 모드'}</button><button class="tbtn save" id="btn-save" data-act="save">저장</button>
@@ -1128,7 +1134,11 @@ function pageHTML(){
         <div class="legend"><div>${src('auction')} ${esc(M.auctionSite || '옥션원')} 붙여넣기에서 옮긴 값</div>${S.appraisal ? `<div>${src('appraisal')} 감정평가서 PDF에서 꺼낸 사진 · 내용</div>` : ''}<div>${src('mcp')} 레벨업 MCP 자동 조회 — 편집 불가</div><div>${src('user')} 작성자 입력 — 편집 모드에서 노란 칸</div><div>${src('field')} 현장 · 중개사 조사</div><div>${src('calc')} 입력값으로 자동 계산</div></div></div></div></div></div>`;
   const foot = `<footer>출처: ${['auction'].concat(S.appraisal ? ['appraisal'] : [], ['mcp', 'user', 'field', 'calc']).map(src).join(' ')}<p>생성 ${esc(M.generatedAt || '')}${has(M.savedAt) ? ' · 저장 ' + esc(M.savedAt) : ''}. 스터디 공유용이며 투자 판단의 최종 책임은 작성자에게 있어요.</p></footer>`;
   const note = STATIC ? `<div class="static-note">미리보기 화면이에요 — 지도·편집·수익률 계산은 이 파일을 <b>크롬·사파리·엣지 같은 브라우저</b>로 열면 동작해요.</div>` : '';
-  return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${parts.join('')}${foot}</main>`;
+  // 편집 모드 맨 위: 물건추천이면 [임장보고서로 바꾸기], 임장보고서면 임장일 칸 (+ 바꾼 보고서면 되돌리기)
+  const kindBox = !EDIT || STATIC ? '' : (!IS_FIELD
+    ? `<div class="kindbox"><div><b>임장을 다녀오셨나요?</b> 임장보고서로 바꾸면 현장 사진 · 부동산 조사 · 관리실 조사 · "손품 vs 현장" 칸이 열려요. 지금까지 쓴 내용은 그대로 남아요.</div><button class="tbtn go" data-act="to-field">임장보고서로 바꾸기</button></div>`
+    : `<div class="kindbox"><label class="kb-date"><b>임장일</b> <input class="ed" data-path="meta.fieldDate" data-rerender="1" value="${esc(M.fieldDate || '')}" placeholder="2026.11.20"></label>${M.kindFrom === '물건추천' ? `<span class="muted">물건추천에서 바꾼 보고서예요.</span><button class="tbtn" data-act="to-plan">물건추천으로 되돌리기</button>` : ''}</div>`);
+  return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${kindBox}${parts.join('')}${foot}</main>`;
 }
 window.__staticHTML = () => { const e = EDIT; EDIT = false; STATIC = true; try { return pageHTML(); } finally { EDIT = e; STATIC = false; } };
 function render(){
@@ -1219,6 +1229,19 @@ document.addEventListener('click', e => {
   const C = S.calc.cases;
   switch (act) {
     case 'edit': EDIT = !EDIT; render(); if (EDIT) toast('노란 칸을 채우고, 끝나면 저장을 눌러 주세요'); break;
+    case 'to-field': {
+      S.meta.kindFrom = S.meta.kind || '물건추천'; S.meta.kind = '임장보고서'; IS_FIELD = true;
+      if (!has(S.meta.fieldDate)) { const t = new Date(), p2 = n => String(n).padStart(2, '0'); S.meta.fieldDate = `${t.getFullYear()}.${p2(t.getMonth() + 1)}.${p2(t.getDate())}`; }
+      touch(); render(); toast('임장보고서로 바꿨어요 — 현장 사진 · 부동산 조사 · 관리실 조사 칸이 열렸어요');
+      setTimeout(() => { const s = document.getElementById('s-photos'); if (s) s.scrollIntoView({behavior: 'smooth', block: 'start'}); }, 80);
+      break;
+    }
+    case 'to-plan': {
+      if (!confirm('물건추천으로 되돌릴까요? 입력한 현장 내용은 지우지 않고 숨겨 둬요.')) break;
+      S.meta.kind = S.meta.kindFrom || '물건추천'; delete S.meta.kindFrom; IS_FIELD = false;
+      touch(); render(); toast('물건추천으로 되돌렸어요 — 현장 내용은 숨겨 두었어요'); window.scrollTo(0, 0);
+      break;
+    }
     case 'save': save(); break;
     case 'prog': document.getElementById('prog-panel').classList.toggle('open'); break;
     case 'add-case': C.push(Object.assign({}, DEF, {label: 'Case ' + (C.length + 1), bid: MINP || 0})); touch(); render(); break;

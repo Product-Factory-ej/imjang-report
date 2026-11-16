@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>임장보고서 개선 로드맵</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 레이아웃: 위에서 아래로 "정한 것 → 단계 순서 → 공동 임장 날 흐름 → 단계별 할 일 → 같이 할 일". 그림은 넓은 화면 기준으로 그리고, 휴대폰에서는 그림만 옆으로 밀어 본다 */
+:root{
+  --bg:#f3f5f7; --panel:#ffffff; --ink:#18212b; --sub:#56636f; --line:#d5dce3;
+  --accent:#0b7f89; --accent-soft:#e1f2f3; --gate:#9a6412; --gate-soft:#fbf0dc; --hold:#6f7b86; --ok:#1f7a45; --ok-soft:#e3f4ea;
+  --font:"Noto Sans KR","Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11171d; --panel:#19212a; --ink:#e5ebf1; --sub:#a3b0bc; --line:#2e3a45;
+  --accent:#4cc7d0; --accent-soft:#15353b; --gate:#e3ab55; --gate-soft:#3a2d14; --hold:#95a1ac; --ok:#62c98f; --ok-soft:#163323; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171d; --panel:#19212a; --ink:#e5ebf1; --sub:#a3b0bc; --line:#2e3a45;
+  --accent:#4cc7d0; --accent-soft:#15353b; --gate:#e3ab55; --gate-soft:#3a2d14; --hold:#95a1ac; --ok:#62c98f; --ok-soft:#163323; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15.5px;line-height:1.7;-webkit-font-smoothing:antialiased}
+.page{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 80px}
+.eyebrow{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:var(--accent)}
+h1{font-size:28px;line-height:1.3;margin:6px 0 8px;font-weight:800;text-wrap:balance}
+h2{font-size:21px;line-height:1.35;margin:0 0 6px;font-weight:800;text-wrap:balance}
+h3{font-size:17px;margin:0;font-weight:800;text-wrap:balance}
+p{margin:0 0 10px}
+.lead{color:var(--sub);max-width:68ch;margin:0}
+code{font-size:13px;background:var(--accent-soft);color:var(--accent);padding:1px 6px;border-radius:5px;word-break:break-all}
+section{margin-top:36px}
+.sec-sub{color:var(--sub);margin:0 0 14px;max-width:74ch}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:13.5px;font-weight:700;border-radius:999px;padding:5px 12px;background:var(--panel);border:1px solid var(--line)}
+.chip.ok{border-color:var(--ok);color:var(--ok)}
+.chip.wait{border-color:var(--accent);color:var(--accent)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.cols > div{min-width:0}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.box h3{margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tag{font-size:12px;font-weight:800;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.tag.ok{background:var(--ok-soft);color:var(--ok)}
+.tag.acc{background:var(--accent-soft);color:var(--accent)}
+.tag.hold{background:transparent;color:var(--hold);border:1px dashed var(--hold)}
+ul.plain,ol.plain{margin:0;padding-left:1.3em}
+ul.plain li,ol.plain li{margin:4px 0}
+figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 16px 12px}
+.fig-scroll{overflow-x:auto}
+.fig-scroll svg{display:block;width:100%;height:auto;min-width:960px}
+figcaption{color:var(--sub);font-size:14px;margin-top:10px}
+svg text{fill:currentColor;font-family:var(--font)}
+.dg{color:var(--ink)}
+.t-md{font-size:15px;font-weight:700}
+.t-b{font-size:13.5px;font-weight:700}
+.t-sm{font-size:13px}
+.t-lane{font-size:13px;font-weight:800;letter-spacing:.04em}
+.t-sub{fill:var(--sub)}
+.t-acc{fill:var(--accent);font-weight:700}
+.t-ok{fill:var(--ok);font-weight:700}
+.n-box{fill:var(--panel);stroke:var(--line);stroke-width:1.5}
+.n-acc{stroke:var(--accent);stroke-width:2.5}
+.n-hold{stroke:var(--hold);stroke-width:1.8;stroke-dasharray:6 5}
+.n-soft{fill:var(--bg);stroke:var(--line);stroke-width:1.2}
+.colbg{fill:var(--bg)}
+.sep{stroke:var(--line);stroke-width:1.2;stroke-dasharray:4 5}
+.e{stroke:currentColor;stroke-width:1.6;fill:none}
+.e-acc{stroke:var(--accent)}
+.e-dash{stroke-dasharray:5 5}
+.m-ink path{fill:currentColor}
+.m-acc path{fill:var(--accent)}
+.steps{display:grid;gap:14px}
+.step{display:grid;grid-template-columns:210px 1fr;gap:18px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px}
+.step.first{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.step.held{border-style:dashed}
+.step > div{min-width:0}
+.step .no{font-size:13px;font-weight:800;color:var(--accent)}
+.step.held .no{color:var(--hold)}
+.step .meta{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.step dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:6px 14px}
+.step dt{font-weight:700;color:var(--sub);font-size:14px}
+.step dd{margin:0}
+@media (max-width:720px){.step{grid-template-columns:1fr}.step dl{grid-template-columns:1fr}.step dt{margin-top:6px}}
+.tw{overflow-x:auto;background:var(--panel);border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;color:var(--sub);font-weight:700;background:var(--bg);white-space:nowrap}
+td.k{font-weight:700;white-space:nowrap}
+td.no{font-weight:800;color:var(--accent);white-space:nowrap;font-size:16px}
+td.who{white-space:nowrap}
+td.note{color:var(--sub)}
+.okt{color:var(--ok);font-weight:700}
+.holdt{color:var(--hold);font-weight:700}
+</style>
+
+<div class="page">
+  <div class="eyebrow">imjang-report · 확정 · 2026-11-16 · 1~3 · 5 · 6단계 완료 · 4단계 녹취 반영</div>
+  <h1>임장보고서 개선 로드맵</h1>
+  <p class="lead">정한 것, 단계 순서, 공동 임장 날 자료가 흘러가는 길을 한 장에 정리했어요. 공동 임장 날은 참여자가 보고서 파일을 건드리지 않고 단톡방에 자료만 올리면 돼요.</p>
+  <div class="chips">
+    <span class="chip ok">A 토스 디자인 · 승인</span>
+    <span class="chip ok">B 카톡 수집 방식 · 확정</span>
+    <span class="chip ok">슬라이드 · 파워포인트</span>
+    <span class="chip ok">C 실시간 편집 · 보류</span>
+    <span class="chip ok">D 커밋 기록 · 그대로</span>
+    <span class="chip ok">1~3단계 · 완료</span>
+    <span class="chip ok">4단계 녹취 · 스캔본 감정평가서 · 완료</span>
+    <span class="chip wait">4단계 카톡 내보내기 · 자료 대기</span>
+    <span class="chip ok">5단계 발표 슬라이드 · 완료</span>
+    <span class="chip ok">6단계 토스 디자인 · 완료</span>
+    <span class="chip wait">리뷰 요청 #1 · 리뷰 대기</span>
+  </div>
+
+  <section aria-labelledby="dec-h">
+    <h2 id="dec-h">정한 것</h2>
+    <div class="tw"><table>
+      <thead><tr><th>결정</th><th>상태</th><th>내용</th><th>단계</th></tr></thead>
+      <tbody>
+        <tr><td class="k">A. 디자인 범위 · 인쇄</td><td class="okt">승인</td><td>토스 스타일 · 파랑을 보고서 전체에 적용하고, 인쇄는 촘촘하게</td><td>6단계</td></tr>
+        <tr><td class="k">B. 공동 임장 운영 방식</td><td class="okt">확정</td><td>평소에는 작성자 혼자. 공동 임장 날은 모두 카톡 단톡방에 사진 · 녹취록을 올리고, 작성자가 그 자료를 Claude에 전달해 보고서에 반영해요. 참여자는 보고서 파일을 열 필요가 없어요.</td><td>4단계</td></tr>
+        <tr><td class="k">슬라이드 형식</td><td class="okt">확정</td><td>파워포인트(.pptx). 지금까지 PPT로 발표하던 방식 그대로이고, 파워포인트 · 구글 슬라이드에서 고칠 수 있어요.</td><td>5단계</td></tr>
+        <tr><td class="k">C. 실시간 공동 편집</td><td class="holdt">보류</td><td>파일 하나로 공유하고 인터넷 없이 여는 지금 방식을 유지해요.</td><td>7단계</td></tr>
+        <tr><td class="k">빌라 보고서 유형</td><td class="okt">추가함</td><td>실제 자료(화곡동 340-13 빌라)로 4 · 5단계를 시험하려고 카톡 반영보다 먼저 넣었어요.</td><td>3단계</td></tr>
+        <tr><td class="k">D. 예전 커밋 전화번호 기록</td><td class="okt">그대로 둠</td><td>내부용 저장소라 정리하지 않아요.</td><td>없음</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section aria-labelledby="order-h">
+    <h2 id="order-h">단계 순서</h2>
+    <p class="sec-sub">기능을 먼저 넣고 디자인은 마지막에 한 번 입혀요. 그래야 같은 화면을 두 번 손보지 않아요. 처음 생각했던 "파일 합치기"는 카톡 수집 방식으로 바뀌면서 필요 없어졌어요. 빌라 유형은 실제 자료(화곡동 빌라)로 4 · 5단계를 시험하려고 3단계로 먼저 넣었어요.</p>
+    <figure>
+      <div class="fig-scroll">
+        <svg class="dg" viewBox="0 0 1196 300" role="img" aria-label="1 커밋, 2 임장보고서 전환 버튼, 3 빌라 보고서 유형, 5 발표 슬라이드, 6 토스 디자인 적용은 완료했다. 4 카톡 자료로 채우기는 녹취까지 끝났고 카톡 내보내기 자료를 기다린다. 7 실시간 공동 편집은 보류한다. 단계마다 관리자 리뷰를 거친다">
+          <defs>
+            <marker id="ar" class="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="ar-acc" class="m-acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <text class="t-lane t-sub" x="16" y="34">주 순서</text>
+          <rect class="n-box" x="16" y="52" width="140" height="58" rx="10"/>
+          <text class="t-b" x="86" y="77" text-anchor="middle">1 커밋 · PR 갱신</text>
+          <text class="t-sm t-ok" x="86" y="98" text-anchor="middle">완료</text>
+          <line class="e" x1="156" y1="81" x2="176" y2="81" marker-end="url(#ar)"/>
+          <rect class="n-box" x="178" y="52" width="160" height="58" rx="10"/>
+          <text class="t-b" x="258" y="77" text-anchor="middle">2 임장보고서 전환 버튼</text>
+          <text class="t-sm t-ok" x="258" y="98" text-anchor="middle">완료</text>
+          <line class="e" x1="338" y1="81" x2="358" y2="81" marker-end="url(#ar)"/>
+          <rect class="n-box" x="360" y="52" width="140" height="58" rx="10"/>
+          <text class="t-b" x="430" y="77" text-anchor="middle">3 빌라 보고서 유형</text>
+          <text class="t-sm t-ok" x="430" y="98" text-anchor="middle">완료</text>
+          <line class="e e-acc" x1="500" y1="81" x2="520" y2="81" marker-end="url(#ar-acc)"/>
+          <rect class="n-box n-acc" x="522" y="52" width="150" height="58" rx="10"/>
+          <text class="t-b" x="597" y="77" text-anchor="middle">4 카톡 자료로 채우기</text>
+          <text class="t-sm t-acc" x="597" y="98" text-anchor="middle">녹취 완료 · 카톡 대기</text>
+          <line class="e" x1="672" y1="81" x2="692" y2="81" marker-end="url(#ar)"/>
+          <rect class="n-box" x="694" y="52" width="140" height="58" rx="10"/>
+          <text class="t-b" x="764" y="77" text-anchor="middle">5 발표 슬라이드</text>
+          <text class="t-sm t-ok" x="764" y="98" text-anchor="middle">완료</text>
+          <line class="e" x1="834" y1="81" x2="854" y2="81" marker-end="url(#ar)"/>
+          <rect class="n-box" x="856" y="52" width="150" height="58" rx="10"/>
+          <text class="t-b" x="931" y="77" text-anchor="middle">6 토스 디자인 적용</text>
+          <text class="t-sm t-ok" x="931" y="98" text-anchor="middle">완료</text>
+          <line class="e e-dash" x1="1006" y1="81" x2="1026" y2="81" marker-end="url(#ar)"/>
+          <rect class="n-box n-hold" x="1028" y="52" width="152" height="58" rx="10"/>
+          <text class="t-b" x="1104" y="77" text-anchor="middle">7 실시간 공동 편집</text>
+          <text class="t-sm t-sub" x="1104" y="98" text-anchor="middle">보류</text>
+          <text class="t-lane t-sub" x="16" y="152">관리자</text>
+          <line class="e e-dash" x1="86" y1="110" x2="86" y2="158" marker-end="url(#ar)"/>
+          <line class="e e-dash" x1="258" y1="110" x2="258" y2="158" marker-end="url(#ar)"/>
+          <line class="e e-dash" x1="430" y1="110" x2="430" y2="158" marker-end="url(#ar)"/>
+          <line class="e e-dash" x1="597" y1="110" x2="597" y2="158" marker-end="url(#ar)"/>
+          <line class="e e-dash" x1="764" y1="110" x2="764" y2="158" marker-end="url(#ar)"/>
+          <line class="e e-dash" x1="931" y1="110" x2="931" y2="158" marker-end="url(#ar)"/>
+          <rect class="n-soft" x="16" y="160" width="990" height="40" rx="10"/>
+          <text class="t-sm" x="511" y="185" text-anchor="middle">단계마다 리뷰 요청 → 관리자가 확인하고 main에 합치기 (1~3단계는 리뷰 요청 #1에 올라감)</text>
+          <text class="t-lane t-sub" x="16" y="232">언제든 같이 (순서와 무관)</text>
+          <rect class="n-soft" x="16" y="242" width="320" height="44" rx="10"/>
+          <text class="t-sm" x="176" y="269" text-anchor="middle">claude.ai 실사용 테스트</text>
+          <rect class="n-soft" x="356" y="242" width="320" height="44" rx="10"/>
+          <text class="t-sm" x="516" y="269" text-anchor="middle">예시 보강 (감정평가서 · 카드 지도 · 빌라)</text>
+        </svg>
+      </div>
+      <figcaption>청록 테두리가 다음에 진행할 단계, 점선 상자는 보류예요. 1~6단계는 각각 리뷰 요청을 거쳐 관리자가 main에 합쳐요.</figcaption>
+    </figure>
+  </section>
+
+  <section aria-labelledby="joint-h">
+    <h2 id="joint-h">공동 임장 날 자료가 흘러가는 길</h2>
+    <p class="sec-sub">모든 자료는 단톡방 한곳에 모이고, 보고서에 넣는 일은 작성자가 Claude에게 맡겨요. 참여자는 사진과 녹취록을 올리는 것으로 끝이에요. 동그라미 숫자는 아래 표의 순서예요.</p>
+    <figure>
+      <div class="fig-scroll">
+        <svg class="dg" viewBox="0 0 1196 440" role="img" aria-label="임장 전 작성자가 Claude로 물건추천을 만들어 단톡방에 공유한다. 임장 날 참여자와 작성자 모두 단톡방에 사진과 녹취록을 올린다. 작성자가 단톡방 자료를 꺼내 물건추천 HTML과 함께 Claude에 올리면 Claude가 임장 내용을 반영한 임장보고서를 만든다. 작성자가 결론과 수익률을 쓰면 Claude가 발표 슬라이드를 만들고, 작성자가 보고서와 슬라이드를 단톡방에 공유한다">
+          <defs>
+            <marker id="sr" class="m-ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+          <rect class="colbg" x="310" y="44" width="250" height="392"/>
+          <rect class="colbg" x="816" y="44" width="180" height="392"/>
+          <rect class="n-soft" x="112" y="6" width="190" height="30" rx="8"/><text class="t-b" x="207" y="26" text-anchor="middle">임장 전</text>
+          <rect class="n-soft" x="310" y="6" width="250" height="30" rx="8"/><text class="t-b" x="435" y="26" text-anchor="middle">임장 날 ~ 다음 날</text>
+          <rect class="n-soft" x="568" y="6" width="240" height="30" rx="8"/><text class="t-b" x="688" y="26" text-anchor="middle">자료 반영</text>
+          <rect class="n-soft" x="816" y="6" width="180" height="30" rx="8"/><text class="t-b" x="906" y="26" text-anchor="middle">마무리</text>
+          <rect class="n-soft" x="1004" y="6" width="186" height="30" rx="8"/><text class="t-b" x="1097" y="26" text-anchor="middle">발표</text>
+          <line class="sep" x1="8" y1="146" x2="1190" y2="146"/>
+          <line class="sep" x1="8" y1="236" x2="1190" y2="236"/>
+          <line class="sep" x1="8" y1="336" x2="1190" y2="336"/>
+          <text class="t-md" x="12" y="96">참여자</text>
+          <text class="t-sm t-sub" x="12" y="116">스터디원</text>
+          <text class="t-md" x="12" y="197">단톡방</text>
+          <text class="t-md" x="12" y="292">작성자</text>
+          <text class="t-md" x="12" y="392">Claude</text>
+          <!-- 단톡방: 자료가 모이는 곳 -->
+          <rect class="n-box n-acc" x="112" y="164" width="1078" height="56" rx="12"/>
+          <text class="t-b" x="128" y="197">자료 보관함</text>
+          <text class="t-sm t-sub" x="435" y="197" text-anchor="middle">사진 · 녹취록 · 들은 시세 · 명함이 모임</text>
+          <text class="t-sm t-sub" x="700" y="197">대화 · 사진 꺼내기</text>
+          <text class="t-sm t-sub" x="1004" y="197">보고서 + 슬라이드</text>
+          <!-- 참여자 -->
+          <rect class="n-box" x="330" y="66" width="210" height="56" rx="10"/>
+          <text class="t-b" x="435" y="90" text-anchor="middle">② 사진 · 녹취록 올리기</text>
+          <text class="t-sm t-sub" x="435" y="111" text-anchor="middle">어디 사진인지 한 줄</text>
+          <line class="e" x1="435" y1="122" x2="435" y2="162" marker-end="url(#sr)"/>
+          <!-- 작성자 -->
+          <rect class="n-box" x="122" y="258" width="170" height="56" rx="10"/>
+          <text class="t-b" x="207" y="282" text-anchor="middle">① 물건추천 만들기</text>
+          <text class="t-sm t-sub" x="207" y="303" text-anchor="middle">옥션원 · 감정평가서</text>
+          <line class="e" x1="250" y1="258" x2="250" y2="222" marker-end="url(#sr)"/>
+          <text class="t-sm t-sub" x="256" y="246">공유</text>
+          <rect class="n-box" x="330" y="258" width="210" height="56" rx="10"/>
+          <text class="t-b" x="435" y="282" text-anchor="middle">② 사진 · 녹취록 올리기</text>
+          <text class="t-sm t-sub" x="435" y="303" text-anchor="middle">작성자도 같이</text>
+          <line class="e" x1="435" y1="258" x2="435" y2="222" marker-end="url(#sr)"/>
+          <line class="e" x1="688" y1="220" x2="688" y2="256" marker-end="url(#sr)"/>
+          <rect class="n-box" x="578" y="258" width="220" height="56" rx="10"/>
+          <text class="t-b" x="688" y="282" text-anchor="middle">③ 자료 꺼내서 Claude에</text>
+          <text class="t-sm t-sub" x="688" y="303" text-anchor="middle">+ 물건추천 HTML 같이 올리기</text>
+          <rect class="n-box" x="826" y="258" width="160" height="56" rx="10"/>
+          <text class="t-b" x="906" y="282" text-anchor="middle">⑤ 결론 · 수익률</text>
+          <text class="t-sm t-sub" x="906" y="303" text-anchor="middle">쓰고 저장</text>
+          <rect class="n-box" x="1014" y="258" width="166" height="56" rx="10"/>
+          <text class="t-b" x="1097" y="282" text-anchor="middle">⑦ 공유 · 발표</text>
+          <text class="t-sm t-sub" x="1097" y="303" text-anchor="middle">단톡방 · 스터디 모임</text>
+          <line class="e" x1="1097" y1="258" x2="1097" y2="222" marker-end="url(#sr)"/>
+          <!-- Claude -->
+          <rect class="n-box" x="122" y="362" width="96" height="44" rx="10"/>
+          <text class="t-sm" x="170" y="389" text-anchor="middle">보고서 빌드</text>
+          <line class="e" x1="170" y1="362" x2="170" y2="316" marker-end="url(#sr)"/>
+          <line class="e" x1="688" y1="314" x2="688" y2="358" marker-end="url(#sr)"/>
+          <rect class="n-box n-acc" x="578" y="360" width="220" height="60" rx="10"/>
+          <text class="t-b" x="688" y="384" text-anchor="middle">④ 임장 내용 반영</text>
+          <text class="t-sm t-sub" x="688" y="405" text-anchor="middle">분류 · 정리 · 애매한 것만 질문</text>
+          <line class="e" x1="798" y1="378" x2="842" y2="318" marker-end="url(#sr)"/>
+          <text class="t-sm t-sub" x="850" y="348">임장보고서.html</text>
+          <line class="e" x1="960" y1="314" x2="1036" y2="358" marker-end="url(#sr)"/>
+          <text class="t-sm t-sub" x="1004" y="332">완성 HTML</text>
+          <rect class="n-box" x="1014" y="360" width="166" height="60" rx="10"/>
+          <text class="t-b" x="1097" y="384" text-anchor="middle">⑥ 슬라이드 만들기</text>
+          <text class="t-sm t-sub" x="1097" y="405" text-anchor="middle">파워포인트(.pptx)</text>
+          <line class="e" x1="1097" y1="360" x2="1097" y2="316" marker-end="url(#sr)"/>
+        </svg>
+      </div>
+      <figcaption>청록 테두리 두 곳이 핵심이에요. 자료는 단톡방 한곳에 모이고, 보고서에 넣는 일은 Claude가 해요. 참여자는 보고서 파일을 열 필요가 없어요.</figcaption>
+    </figure>
+
+    <h3 style="margin:22px 0 10px">순서별로 자세히</h3>
+    <div class="tw"><table>
+      <thead><tr><th>순서</th><th>언제</th><th>누가</th><th>하는 일</th><th>결과 · 주의</th></tr></thead>
+      <tbody>
+        <tr><td class="no">①</td><td class="who">임장 전</td><td class="who">작성자 → Claude</td><td>옥션원(굿옥션) 정보와 감정평가서를 주고 물건추천 보고서를 만들어 단톡방에 공유해요. 필요하면 누가 어느 부동산을 갈지 나눠요.</td><td class="note">같은 부동산을 두 명이 가지 않게 나누면 정리가 깔끔해요.</td></tr>
+        <tr><td class="no">②</td><td class="who">임장 날 ~ 다음 날</td><td class="who">모두</td><td>단톡방에 올려요: 사진(어디서 찍었는지 한 줄), 녹취록(텍스트), 부동산에서 들은 시세, 명함 사진.</td><td class="note">녹음 파일만 있으면 클로바노트 같은 앱으로 텍스트로 바꿔서 올려요. Claude는 녹음을 직접 듣지 못해요.</td></tr>
+        <tr><td class="no">③</td><td class="who">자료 반영</td><td class="who">작성자</td><td>단톡방 대화 내용과 사진 · 파일을 꺼내서, 물건추천 HTML과 함께 Claude에 올리고 "임장 내용 추가해줘"라고 해요.</td><td class="note">PC 카톡에서 대화를 텍스트로 내보내고 사진을 한꺼번에 저장하는 방식이에요. 정확한 메뉴는 3단계에서 확인해 SKILL.md에 적어요.</td></tr>
+        <tr><td class="no">④</td><td class="who">자료 반영</td><td class="who">Claude</td><td>자료를 분류해 임장보고서로 바꿔요. 사진은 섹션별로 배치하고 설명을 붙이고, 녹취록은 부동산 조사 · 관리실 조사로, 들은 시세는 현장 사례로 정리해요. 애매한 것만 물어봐요.</td><td class="note">누가 말한 내용인지 이름을 남기고, 사진이 너무 많으면 골라서 넣어요.</td></tr>
+        <tr><td class="no">⑤</td><td class="who">마무리</td><td class="who">작성자</td><td>임장보고서를 열어 결론(장점 · 단점 · 리스크 · 결론, 손품 vs 현장)과 수익률 가정을 쓰고 저장해요.</td><td class="note">결론은 작성자가 써요. Claude는 스터디원 의견을 참고 메모로만 모아 둬요.</td></tr>
+        <tr><td class="no">⑥</td><td class="who">발표 준비</td><td class="who">작성자 → Claude</td><td>완성된 HTML을 주고 "슬라이드 만들어줘"라고 하면 파워포인트 파일을 만들어요.</td><td class="note">카드 지도와 지도는 보고서 화면을 그림으로 넣어요.</td></tr>
+        <tr><td class="no">⑦</td><td class="who">발표</td><td class="who">작성자</td><td>단톡방에 보고서와 슬라이드를 올리고 스터디 모임에서 발표해요.</td><td class="note">늦게 올라온 자료는 대화를 다시 꺼내 "추가 자료 반영해줘"라고 하면 새 항목만 더해요.</td></tr>
+      </tbody>
+    </table></div>
+
+    <div class="cols" style="margin-top:14px">
+      <div class="box">
+        <h3>단톡방에 올릴 때 약속</h3>
+        <ol class="plain">
+          <li>자료는 단톡방 한곳에 올려요. 개인 톡으로 보내지 않아요.</li>
+          <li>사진에는 어디서 찍었는지 한 줄을 같이 써요. 예: "OO부동산 명함", "1층 복도"</li>
+          <li>녹취록은 텍스트로 올리고, 어느 부동산 이야기인지 첫 줄에 적어요.</li>
+          <li>Claude에게 전달하는 것과 최종본 공유는 작성자만 해요.</li>
+        </ol>
+      </div>
+      <div class="box">
+        <h3>단톡방 자료가 보고서 어디로 가나</h3>
+        <ul class="plain">
+          <li><b>현장 사진</b> → 현장 사진 섹션 (외관 · 내부 · 주변으로 나눠 설명 붙임)</li>
+          <li><b>명함 사진</b> → 부동산 조사의 그 부동산 열</li>
+          <li><b>녹취록</b> → 부동산 조사 답변, 관리실 조사 (미납 관리비 · 공실 등)</li>
+          <li><b>들은 시세</b> → 현장 사례 (위치를 알면 지도 카드, 모르면 현장 조사 사례 표)</li>
+          <li><b>스터디원 의견</b> → 작성자가 결론 쓸 때 참고할 메모</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="steps-h">
+    <h2 id="steps-h">단계별 할 일</h2>
+    <div class="steps">
+      <article class="step" aria-labelledby="s1">
+        <div class="meta"><span class="no">1단계</span><h3 id="s1">지금까지 변경 커밋 · 리뷰 요청 갱신</h3><span class="tag ok">완료</span></div>
+        <div><dl>
+          <dt>왜 먼저</dt><dd>변경이 이 PC에만 있어서 잃어버릴 위험이 있고, 관리자가 볼 수 있어야 해요. 뒤 단계들이 보고서 틀을 계속 바꾸니 되돌아올 지점이 필요해요.</dd>
+          <dt>하는 일</dt><dd>파일 성격별로 커밋을 나눠 같은 브랜치에 올려요(리뷰 요청 #1에 자동으로 붙어요). 이 로드맵도 <code>docs/roadmap.html</code>로 같이 넣고, 요청 설명을 새로 써요.</dd>
+        </dl></div>
+      </article>
+      <article class="step" aria-labelledby="s2">
+        <div class="meta"><span class="no">2단계</span><h3 id="s2">[임장보고서로 바꾸기] 버튼</h3><span class="tag ok">완료</span></div>
+        <div><dl>
+          <dt>왜 필요</dt><dd>평소처럼 작성자 혼자 임장했을 때, Claude 없이 같은 파일에서 바로 현장 칸을 열어 쓰기 위해서예요.</dd>
+          <dt>하는 일</dt><dd>편집 모드에 버튼을 넣어요. 누르면 현장 사진 · 부동산 조사 · 관리실 조사 · "손품 vs 현장" 칸이 열려요. 되돌리기도 되고, 입력한 현장 내용은 지우지 않고 숨기기만 해요. 저장하면 파일 이름도 "임장보고서_…"로 바뀌어요.</dd>
+        </dl></div>
+      </article>
+      <article class="step" aria-labelledby="sv">
+        <div class="meta"><span class="no">3단계</span><h3 id="sv">빌라 보고서 유형</h3><span class="tag ok">완료</span></div>
+        <div><dl>
+          <dt>왜 먼저</dt><dd>지금 있는 실제 자료(화곡동 340-13 LA HOME 602호, 클로바노트 녹취)가 빌라라서, 4 · 5단계를 이 물건으로 끝까지 시험하려고 먼저 넣었어요.</dd>
+          <dt>한 일</dt><dd>스킬 지침에 빌라(연립 · 다세대 · 도시형생활주택) 조회 방법과 꼭 채울 것을 넣었어요. 건축물대장 · 전유부(전용률) · 연립다세대 실거래는 레벨업 MCP로 조회되고, 매물 호가와 공동주택 공시가격은 조회되지 않아요. 그래서 공시가격을 넣으면 보증보험 전세 상한(공시가 × 126%)이 자동 계산되는 칸을 만들었어요.</dd>
+        </dl></div>
+      </article>
+      <article class="step first" aria-labelledby="s3">
+        <div class="meta"><span class="no">4단계</span><h3 id="s3">카톡 자료로 임장 내용 채우기</h3><span class="tag ok">녹취 반영 완료</span><span class="tag acc">카톡 내보내기 자료 대기</span></div>
+        <div><dl>
+          <dt>하는 일</dt><dd><ol class="plain">
+            <li><b>카톡 대화 읽기</b> — 실제 내보내기 파일을 받으면 만들어요 (<code>scripts/kakao_import.py</code>): 내보낸 대화를 보낸 사람 · 시각 · 내용으로 나누고, 사진 파일은 올린 시각으로 대화와 짝지어 설명을 찾아요. 짝이 안 맞으면 Claude가 사진을 보고 분류해요.</li>
+            <li><b>SKILL.md 흐름</b>: "임장 내용 추가해줘" / "추가 자료 반영해줘" → 자료 분류 → 위 표대로 보고서에 반영 → 애매한 것만 질문 → 누가 말했는지 표시 → 다시 빌드.</li>
+            <li><b>카톡 자료 꺼내는 방법</b>을 실제로 해 보고 SKILL.md와 README에 적어요.</li>
+            <li><b>클로바노트 녹취</b> — <span class="okt">완료</span> (<code>scripts/split_transcript.py</code>): 부동산 이름 머리글로 나누고 발언마다 시각 · 금액 언급을 정리해요. 같은 녹취가 두 번 들어간 노트(뉴보람 · 코끼리)를 찾아내요. Claude는 중개사 답마다 녹취 시각을 붙이고, 받아쓰기가 불분명한 숫자는 "확인 필요"로 남겨요.</li>
+            <li><b>스캔본 감정평가서</b> — <span class="okt">완료</span>: 글자 없는 PDF도 쪽 그림에서 사진 · 지도 칸을 잘라 내요. 사진 설명 · 요항표는 Claude가 PDF를 보고 채워요.</li>
+            <li><b>확인</b> — <span class="okt">완료</span>: 화곡동 빌라 실제 자료(굿옥션 · 감정평가서 · 녹취 · 단톡방 사진)로 물건추천과 임장보고서를 만들어 점검했어요. 사진은 촬영 시각으로 임장일을 잡고, 현관 안내문(공실 · 단수)을 관리 조사에 옮겼어요. 단톡방 대화 내보내기(.txt)는 아직이에요.</li>
+          </ol></dd>
+        </dl></div>
+      </article>
+      <article class="step" aria-labelledby="s4">
+        <div class="meta"><span class="no">5단계</span><h3 id="s4">발표 슬라이드 만들기 (.pptx)</h3><span class="tag ok">완료</span></div>
+        <div><dl>
+          <dt>하는 일</dt><dd><ol class="plain">
+            <li><b>슬라이드 생성</b> — <span class="okt">완료</span> (<code>scripts/build_slides.py</code>): 완성된 보고서 HTML로 파워포인트를 만들어요. 화곡동 임장보고서는 34장 — 표지 · 목차 · 물건 설명(개요 · 입지 · 해당지역 · 현황 · 권리 · 감정평가서 · 현장 사진 · 점유 관리 · 월세 · 전세 · 매매 지도 · 시세 요약 · 인근 낙찰사례) · 부동산 조사(의견 종합 · 현장 사례 · 업소별) · 결론(수익률 · 물건 결론). 표는 파워포인트 표라 고칠 수 있고, 넘치면 다음 쪽으로 이어져요.</li>
+            <li><b>지도 그림</b> — <span class="okt">완료</span>: 카드 지도와 입지 지도는 보고서 화면을 캡처해 넣어요. 인터넷이 막힌 환경에서는 지도 자리에 사례 표가 들어가요.</li>
+            <li><b>양식</b> — 스터디원이 준 발표 자료의 양식(청록 · ONE INVEST)을 그대로 써서, 만든 슬라이드를 팀 발표 파일에 바로 이어 붙일 수 있어요. 6단계에서 보고서만 토스 파랑으로 바꿨고, 슬라이드는 팀 양식 그대로예요(슬라이드 색을 바꿀지는 아직 정하지 않았어요).</li>
+            <li><b>발표 자료에서 배운 것</b>: 방문 부동산 의견 종합 한 장, 인근 낙찰사례(HUG 자기낙찰 구분 · 기준점)를 보고서에도 넣었어요.</li>
+            <li><b>확인</b> — <span class="okt">완료</span>: 화곡동 임장보고서 · 물건추천, 삼산동 상가 예시로 만들어 파워포인트에서 열어 봤어요(구조 검사 통과). 구글 슬라이드에서는 아직 안 열어 봤어요.</li>
+          </ol></dd>
+        </dl></div>
+      </article>
+      <article class="step" aria-labelledby="s5">
+        <div class="meta"><span class="no">6단계</span><h3 id="s5">토스 스타일 · 파랑 정식 적용</h3><span class="tag ok">완료</span></div>
+        <div><dl>
+          <dt>하는 일</dt><dd><ol class="plain">
+            <li><b>기본 디자인으로</b> — <span class="okt">완료</span>: 샘플용 <code>theme-toss.css</code>를 보고서 틀(<code>assets/template.html</code>)의 기본 스타일로 합쳤어요. 옵션 없이 만들어도 토스 스타일 · 파랑으로 나와요(옛 명령의 <code>--theme toss</code>는 안내 한 줄만 내고 그대로 동작해요).</li>
+            <li><b>남은 곳 마저</b> — <span class="okt">완료</span>: 중개사 비교 표 · 관리사무소 표 · 입지 포인트 · 수익률 계산기 · 결론 상자 · 카드 지도 · 편집 칸 · 입력 현황 판까지 한 가지 모양으로 맞췄어요. 출처 색 · 지도 종류 색 · 작성자 입력 노랑처럼 뜻이 있는 색은 그대로 두고, 글자와 바탕의 대비는 4.5:1 이상으로 맞췄어요.</li>
+            <li><b>휴대폰 · 인쇄</b> — <span class="okt">완료</span>: 휴대폰에서 낱말 가운데에서 줄이 바뀌던 것을 없앴고, 인쇄는 촘촘하게 유지했어요(화곡동 임장보고서 22쪽 → 21쪽, 예시 5개는 같거나 줄었어요).</li>
+            <li><b>발표 슬라이드</b> — 그대로: 슬라이드에 들어가는 지도 그림은 팀 양식에 맞춘 예전 카드 모양(색 띠 머리)으로 찍어요.</li>
+            <li><b>확인</b> — <span class="okt">완료</span>: 예시 5개와 화곡동 물건추천 · 임장보고서로 PC · 휴대폰 · 인쇄 · 편집 모드 · 스크립트를 끈 정적 미리보기를 확인했어요.</li>
+          </ol></dd>
+        </dl></div>
+      </article>
+      <article class="step held" aria-labelledby="s6">
+        <div class="meta"><span class="no">7단계</span><h3 id="s6">실시간 공동 편집</h3><span class="tag hold">보류</span></div>
+        <div><dl>
+          <dt>상태</dt><dd>카톡 수집 방식으로 공동 임장을 해 보고, 그래도 부족하면 그때 다시 검토해요.</dd>
+        </dl></div>
+      </article>
+    </div>
+  </section>
+
+  <section aria-labelledby="side-h">
+    <h2 id="side-h">순서와 상관없이 같이 할 수 있는 일</h2>
+    <div class="cols">
+      <div class="box"><h3>claude.ai 실사용 테스트</h3><p style="margin:0">스킬 zip을 새로 올리고 실제 물건으로 한 번 만들어 봐요. MCP 도구 이름 수정, 아이폰 HEIC 사진, 굿옥션 붙여넣기는 여기서만 확인할 수 있어요.</p></div>
+      <div class="box"><h3>예시 보강</h3><p style="margin:0">감정평가서 · 카드 지도 · 빌라가 들어간 예시(호계동 상가, 화곡동 빌라)가 있으면 Claude가 더 정확하게 따라 만들어요. 내부용이라 실제 사건을 써도 되지만, 소유자 · 임차인 이름은 지금처럼 가려요.</p></div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>비교 물건 카드 지도</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
+<style>
+/* 레이아웃: 위는 만져 보는 목업, 아래는 PRD 문서. 색은 이 문서를 쓸 때의 보고서 청록 계열 (보고서 기본 디자인은 그 뒤 토스 스타일 · 파랑으로 바뀜) */
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --ink:#16202a; --ink2:#4a5866; --ink3:#7d8a96; --line:#dde3e8;
+  --teal:#13a8b4; --teal-d:#0b7f89; --teal-l:#e3f5f6;
+  --self:#c62828; --rent:#13a8b4; --sale:#7b4fd6;
+  --hl-y:#fff06a; --hl-g:#9df0a0; --hl-b:#9fe3ff;
+  --map-bg:#eef0ea; --map-block:#e2e5dc; --map-road:#ffffff; --map-road2:#f7e7b4; --map-txt:#8a9188;
+  --user:#d9a400; --user-l:#fff8db; --p0:#c24b2c; --p0-l:#fbece7; --p1:#b7791f; --p1-l:#fdf3e1;
+  --font:"Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11171c; --card:#1a2229; --ink:#e7edf1; --ink2:#b3c0ca; --ink3:#8595a2; --line:#2c3842;
+  --teal:#2cc3cf; --teal-d:#5fd6df; --teal-l:#173238; --user-l:#3a3214; --p0-l:#3d211a; --p1-l:#3a2d17; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11171c; --card:#1a2229; --ink:#e7edf1; --ink2:#b3c0ca; --ink3:#8595a2; --line:#2c3842;
+  --teal:#2cc3cf; --teal-d:#5fd6df; --teal-l:#173238; --user-l:#3a3214; --p0-l:#3d211a; --p1-l:#3a2d17; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:28px 80px}
+h1{font-size:26px;line-height:1.3;margin:6px 0 6px;font-weight:800;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px;font-weight:800;text-wrap:balance}
+h3{font-size:16px;margin:18px 0 8px;font-weight:700}
+.eyebrow{font-size:12.5px;font-weight:700;letter-spacing:.06em;color:var(--teal-d)}
+.lead{color:var(--ink2);max-width:68ch;margin:0}
+section.box{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:20px}
+p{margin:0 0 10px}
+code{font-size:13px;background:var(--teal-l);color:var(--teal-d);padding:1px 6px;border-radius:5px;word-break:break-all}
+/* 목업 툴바 */
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--card)}
+.seg button,.btn{border:0;background:transparent;color:var(--ink2);font:inherit;font-size:13.5px;font-weight:700;padding:7px 14px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--teal);color:#fff}
+.btn{border:1px solid var(--line);border-radius:8px;background:var(--card)}
+.btn.on{background:var(--user-l);border-color:var(--user);color:var(--ink)}
+button:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.hint{font-size:13px;color:var(--ink3)}
+/* 지도 */
+.mapframe{position:relative;width:100%;aspect-ratio:16/10.5;border-radius:10px;overflow:hidden;border:1px solid var(--line);container-type:inline-size;background:var(--map-bg);touch-action:none;user-select:none}
+.mapframe svg.base{position:absolute;inset:0;width:100%;height:100%}
+.mapframe svg.links{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.pin{position:absolute;width:2.1cqw;height:2.1cqw;min-width:12px;min-height:12px;border-radius:50%;background:var(--rent);border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.35);transform:translate(-50%,-50%);display:grid;place-items:center;color:#fff;font-size:max(9px,1.2cqw);font-weight:800}
+.pin.num{width:3cqw;height:3cqw;min-width:18px;min-height:18px}
+.self{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center}
+.self .tag{background:var(--self);color:#fff;font-weight:800;font-size:max(10px,1.3cqw);padding:.2em .7em;border-radius:6px;white-space:nowrap}
+.self .dot{width:2.6cqw;height:2.6cqw;min-width:14px;min-height:14px;border-radius:50%;background:var(--self);border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.4);margin-top:3px}
+.callout{position:absolute;width:23cqw;min-width:150px;background:#fff;color:#1d252c;border:1.5px solid #13a8b4;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.18);font-size:max(9.5px,1.2cqw);line-height:1.45}
+.callout header{background:#2bb3bd;color:#fff;font-weight:800;text-align:center;padding:.3em .5em;font-size:1.05em}
+.callout ul{margin:0;padding:.45em .7em .5em 1.4em}
+.callout li{margin:0}
+.callout li::marker{color:#13a8b4}
+[hidden]{display:none!important}
+.callout .sub{text-align:center;color:#c62828;font-style:italic;font-weight:700;padding:.25em .5em 0}
+.callout .key{padding:.4em .7em 0;font-weight:800;font-size:1.18em;color:#0b6f78}
+.callout .key+ul{padding-top:.2em}
+.callout.sale{border-color:#7b4fd6}.callout.sale header{background:#8a63dd}.callout.sale li::marker{color:#7b4fd6}.callout.sale .key{color:#5b35b0}
+.pin.sale{background:var(--sale)}
+.types{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.types button{border:1px solid var(--line);background:var(--card);color:var(--ink2);font:inherit;font-size:14px;font-weight:700;padding:7px 14px;border-radius:999px;cursor:pointer}
+.types button[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.type-note{margin:10px 0 0;font-size:13.5px;color:var(--ink2);background:var(--teal-l);border-radius:8px;padding:8px 12px}
+.callout .n{display:inline-grid;place-items:center;width:1.5em;height:1.5em;border-radius:50%;background:#fff;color:#0b7f89;font-size:.85em;margin-right:.35em;vertical-align:1px}
+.editing .callout{cursor:grab;outline:2px dashed var(--user);outline-offset:2px}
+.editing .callout.sel{outline:3px solid var(--user)}
+.callout.dragging{cursor:grabbing;box-shadow:0 8px 18px rgba(0,0,0,.28)}
+mark{padding:0 .15em;border-radius:2px;color:inherit}
+mark.y{background:var(--hl-y)} mark.g{background:var(--hl-g)} mark.b{background:var(--hl-b)}
+.summary{position:absolute;left:66%;top:36%;transform:translate(-50%,-50%);background:#fff;color:#1d252c;border:1.5px solid #222;padding:.35em .9em;font-weight:800;font-size:max(11px,1.75cqw);white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.memo{position:absolute;right:2%;top:3%;width:38cqw;background:rgba(255,255,255,.9);color:#1d252c;border-radius:6px;padding:.6em .9em;font-size:max(10px,1.45cqw);line-height:1.5;font-weight:600}
+.memo ul{margin:0;padding-left:1.1em}
+.mode-num .callout,.mode-num .summary,.mode-num .memo,.mode-num svg.links{display:none}
+.mode-card .pin.num{display:none}
+.mode-num .pin.dotonly{display:none}
+.narrow-note{display:none;margin:8px 0 0;font-size:13px;color:var(--ink2);background:var(--teal-l);padding:8px 12px;border-radius:8px}
+.is-narrow .narrow-note{display:block}
+/* 표 */
+.tbl{overflow-x:auto;margin-top:12px}
+table{border-collapse:collapse;width:100%;font-size:14px;min-width:560px}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--teal-l);color:var(--ink);font-weight:700;white-space:nowrap}
+td.c{text-align:center}
+.num-badge{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--rent);color:#fff;font-size:12px;font-weight:800}
+/* 편집 패널 */
+.editor{display:none;margin-top:12px;border:1px solid var(--user);background:var(--user-l);border-radius:10px;padding:14px}
+.editing-on .editor{display:block}
+.editor label{display:block;font-size:13px;font-weight:700;margin:8px 0 4px}
+.editor input,.editor textarea{width:100%;font:inherit;font-size:14px;border:1px solid var(--line);border-radius:6px;padding:7px 9px;background:var(--card);color:var(--ink)}
+.editor textarea{min-height:120px;resize:vertical}
+.editor .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+/* PRD */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid2>div{min-width:0}
+.pill{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:1px 9px;white-space:nowrap}
+.pill.p0{background:var(--p0-l);color:var(--p0)} .pill.p1{background:var(--p1-l);color:var(--p1)}
+ul.plain{margin:0;padding-left:1.2em} ul.plain li{margin:3px 0}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;counter-reset:f}
+.flow div{border:1px solid var(--line);border-radius:10px;padding:12px;font-size:14px;min-width:0}
+.flow b{display:block;color:var(--teal-d);margin-bottom:4px}
+pre{background:var(--teal-l);color:var(--ink);border-radius:8px;padding:12px 14px;font-size:13px;overflow-x:auto;line-height:1.55;margin:8px 0 0}
+.q{border-left:3px solid var(--user);padding:6px 12px;background:var(--user-l);border-radius:0 8px 8px 0;margin:8px 0}
+@media (prefers-reduced-motion: reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+  <div class="eyebrow">imjang-report · PRD 2026-11-13 · 구현 2026-11-15</div>
+  <h1>비교 물건 카드 지도</h1>
+  <p class="lead">임장보고서 "물건 비교 · 시세 분석"의 비교 물건 지도에서, 지금은 번호 핀과 아래 표로 나눠 보여주는 매물 정보를 지도 위 카드와 점선 화살표로 한 화면에 보여줍니다. 아래 목업은 직접 만져 볼 수 있어요.</p>
+  <section class="box" aria-labelledby="impl-h" style="border-color:var(--teal)">
+    <h2 id="impl-h">구현 결과 (assets/template.html)</h2>
+    <p>아래 PRD를 바탕으로 구현했고, 만들면서 바뀐 점은 이래요. 데이터 규격은 <code>references/schema.md</code>의 market 항목이 최신이에요.</p>
+    <ul class="plain">
+      <li><b>[임대 / 매매] 전환 버튼 대신 종류별 지도:</b> 월세(상가·지산은 임대) · 전세 · 매매 사례를 지도 한 장씩 따로 그려요. 지도마다 결론 박스(<code>headline</code> · <code>headlineJeonse</code> · <code>headlineSale</code>)가 따로 있어요.</li>
+      <li><b>확대 자동 맞춤:</b> 그 종류의 핀이 지도 밖으로 나가면 확대 단계를 낮춰요.</li>
+      <li><b>자동 배치:</b> 카드를 핀과 같은 높이에 두고, 카드가 핀을 덮으면 위 · 아래로 비켜요.</li>
+      <li><b>겹치는 표 숨김:</b> 카드와 같은 내용의 표는 <code>mapDup: true</code>로 표시해 카드 보기에서 숨겨요.</li>
+      <li><b>현장 사례 추가:</b> 편집 모드에서 지도를 클릭하면 그 지도의 종류로 사례가 추가되고 "현장" 표시가 붙어요. 위치를 모르는 사례는 "현장 조사 사례" 표(<code>market.field</code>)에 적어요.</li>
+      <li><b>위치 저장 키:</b> 카드 <code>cx/cy</code>, 결론 박스 <code>headPos{종류: {x, y}}</code>, 메모 <code>memoX/memoY</code>.</li>
+      <li><b>정해진 것:</b> 형광펜 3색, 카드 데이터가 있으면 카드 보기로 시작, 메모 박스 포함.</li>
+      <li><b>인쇄:</b> 화면에서 보던 모양 그대로 A4 폭에 맞게 줄여서 인쇄해요. 폭 700px 미만 화면과 휴대폰 미리보기는 번호 보기 + 표예요.</li>
+    </ul>
+  </section>
+
+  <section class="box" aria-labelledby="mock-h">
+    <h2 id="mock-h">목업</h2>
+    <p class="hint" style="margin:0">유형을 바꿔 보세요. 카드에 들어가는 항목과 큰 숫자가 유형마다 달라요. 실제 보고서에서는 구글 지도가 배경으로 깔려요.</p>
+    <div class="types" role="group" aria-label="물건 유형">
+      <button data-t="apt">아파트</button><button data-t="villa">빌라</button><button data-t="off">오피스텔</button><button data-t="house">근린주택</button><button data-t="store" aria-pressed="true">근린상가</button><button data-t="jisan">지식산업센터</button>
+    </div>
+    <p class="type-note" id="type-note"></p>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="보기 방식">
+        <button id="v-card" aria-pressed="true">카드 보기</button>
+        <button id="v-num" aria-pressed="false">번호 보기 (지금 방식)</button>
+      </div>
+      <div class="seg" id="kf-seg" role="group" aria-label="거래 종류" hidden>
+        <button id="k-rent" aria-pressed="true">전월세</button>
+        <button id="k-sale" aria-pressed="false">매매</button>
+      </div>
+      <button class="btn" id="edit-btn" aria-pressed="false">편집 모드</button>
+      <button class="btn" id="auto-btn" hidden>카드 자동 배치</button>
+      <span class="hint" id="mode-hint">카드 보기: 매물 정보가 지도 위에 바로 보여요</span>
+    </div>
+    <div id="stage" class="mode-card">
+      <div class="mapframe" id="map">
+        <svg class="base" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true">
+          <rect width="1000" height="600" fill="var(--map-bg)"/>
+          <g fill="var(--map-block)">
+            <rect x="40" y="40" width="250" height="150" rx="6"/><rect x="330" y="30" width="200" height="180" rx="6"/>
+            <rect x="570" y="40" width="160" height="120" rx="6"/><rect x="60" y="250" width="220" height="110" rx="6"/>
+            <rect x="590" y="420" width="250" height="150" rx="6"/><rect x="860" y="200" width="130" height="180" rx="6"/>
+            <rect x="80" y="430" width="200" height="140" rx="6"/><rect x="560" y="200" width="250" height="150" rx="6"/>
+          </g>
+          <g stroke="var(--map-road)" stroke-width="22" fill="none" stroke-linecap="round">
+            <path d="M0 225 L1000 205"/><path d="M310 0 L300 600"/><path d="M0 395 L1000 390"/><path d="M545 0 L560 600"/>
+          </g>
+          <path d="M300 395 Q420 470 560 395" stroke="var(--map-road2)" stroke-width="28" fill="none"/>
+          <g fill="var(--map-txt)" font-size="15" font-family="sans-serif">
+            <text x="120" y="120">교회</text><text x="390" y="120">어린이집</text><text x="600" y="100">카페</text>
+            <text x="620" y="280">상가</text><text x="890" y="300">놀이터</text><text x="660" y="500">아파트 단지</text>
+            <text x="120" y="320">학원</text><text x="400" y="455">상현역 방향 →</text>
+          </g>
+        </svg>
+        <svg class="links" id="links" aria-hidden="true">
+          <defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#13a8b4"/></marker><marker id="arr2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10z" fill="#7b4fd6"/></marker></defs>
+        </svg>
+        <div id="layer"></div>
+      </div>
+      <p class="narrow-note">화면이 좁아서 번호 보기로 바꿔 보여드리고 있어요. 휴대폰·인쇄·미리보기에서도 이렇게 나와요.</p>
+      <div class="editor" id="editor">
+        <div class="row"><b id="ed-title">카드를 누르면 여기서 고칠 수 있어요</b><span class="hint">카드는 끌어서 옮길 수 있어요</span></div>
+        <div id="ed-fields" hidden>
+          <label for="ed-label">위치 (카드 머리글)</label>
+          <input id="ed-label">
+          <label for="ed-key">큰 숫자 (핵심 가격)</label>
+          <input id="ed-key">
+          <label for="ed-lines">내용 — 한 줄에 하나. <code>==노랑==</code> <code>++초록++</code> <code>^^하늘^^</code>로 감싸면 형광펜</label>
+          <textarea id="ed-lines"></textarea>
+        </div>
+      </div>
+      <div class="tbl" id="pin-table"></div>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="why-h">
+    <h2 id="why-h">1. 왜 만드나</h2>
+    <div class="grid2">
+      <div><h3>지금</h3><ul class="plain">
+        <li>지도에는 번호 핀만 있고, 금액·업종·위치 평가는 지도 아래 표에 따로 있어요.</li>
+        <li>읽는 사람이 번호를 보고 표로 내려갔다가 다시 지도로 올라와야 해요.</li>
+        <li>그래서 스터디원들은 보고서를 PPT로 옮겨 그림처럼 카드를 다시 그려요.</li>
+      </ul></div>
+      <div><h3>바뀐 뒤</h3><ul class="plain">
+        <li>매물 정보가 지도 위 카드로 바로 보이고, 점선 화살표가 위치를 가리켜요.</li>
+        <li>"임차 중인 시세 1층 @16~23" 같은 한 줄 결론과 메모도 지도 위에 띄워요.</li>
+        <li>PPT로 다시 그리지 않고 보고서 화면을 그대로 캡처해 발표에 쓸 수 있어요.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="scope-h">
+    <h2 id="scope-h">2. 범위</h2>
+    <div class="grid2">
+      <div><h3>하는 것</h3><ul class="plain">
+        <li>비교 물건 지도(<code>market.map</code>)에 [카드 보기 / 번호 보기] 전환</li>
+        <li>카드: 머리글(위치) + 여러 줄 내용 + 형광펜 3색</li>
+        <li>카드에서 핀까지 점선 화살표</li>
+        <li>편집 모드에서 카드 끌어 옮기기, 내용 고치기, 자동 배치</li>
+        <li>지도 위 한 줄 결론 박스, 메모 박스</li>
+      </ul></div>
+      <div><h3>하지 않는 것</h3><ul class="plain">
+        <li>입지 지도·해당지역 지도에는 넣지 않아요 (거리 선이 이미 있어요).</li>
+        <li>구글 지도를 끌어서 움직이는 기능 (지금도 고정이에요)</li>
+        <li>카드 색·글꼴을 사람마다 바꾸는 기능</li>
+        <li>번호 보기와 아래 표는 없애지 않아요.</li>
+      </ul></div>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="flow-h">
+    <h2 id="flow-h">3. 사용 흐름</h2>
+    <div class="flow">
+      <div><b>① Claude가 만든다</b>매물·실거래를 지번별 카드로 묶고 줄을 나눠 넣어요. 카드 위치는 자동 배치예요.</div>
+      <div><b>② 스터디원이 다듬는다</b>편집 모드에서 카드를 끌어 놓고, 업종·평가를 고치고 형광펜을 칠해요.</div>
+      <div><b>③ 저장한다</b>[저장]하면 카드 위치·내용이 HTML에 같이 저장돼요.</div>
+      <div><b>④ 공유·발표한다</b>PC에서는 카드 지도, 휴대폰·인쇄에서는 번호 + 표로 보여요.</div>
+    </div>
+  </section>
+
+  <section class="box" aria-labelledby="req-h">
+    <h2 id="req-h">4. 요구사항</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>우선</th><th>항목</th><th>내용</th></tr></thead>
+      <tbody>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>보기 전환</td><td>지도 위 [카드 보기 / 번호 보기] 버튼. 기본값은 <code>market.map.view</code> ("card" 또는 생략=번호)</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>카드</td><td>머리글 = 핀 <code>label</code>, 큰 숫자 = <code>key</code>, 내용 = <code>lines[]</code> 한 줄씩. <code>lines</code>가 없으면 기존 <code>note</code>를 " · " 기준으로 나눠 보여줘요 (예전 보고서도 그대로 동작)</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>전월세 / 매매 전환</td><td>임대와 매매 카드가 둘 다 있으면 지도 위에 [전월세 / 매매] 버튼이 생기고, 한 번에 한 종류만 보여줘요 (카드가 많아 겹치지 않게). 결론 박스도 종류별로 따로 (<code>headline</code>, <code>headlineSale</code>)</td></tr>
+        <tr><td class="c"><span class="pill p1">P1</span></td><td>갭 자동 계산</td><td>매매 카드에 기보증금이 있으면 "갭 = 매매가 − 기보증금"을 자동으로 계산해 노란 형광펜으로 보여줘요. 값이 이상하면(예: "2억7,00") 계산하지 않고 "확인 필요"로 둬요</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>점선 화살표</td><td>카드 가장자리에서 핀까지. 카드를 옮기면 따라와요</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>자동 배치</td><td>핀이 본건 왼쪽이면 지도 왼쪽 가장자리, 오른쪽이면 오른쪽 가장자리에 위에서부터 쌓아요. 넘치면 아래쪽 가장자리로</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>카드 옮기기</td><td>편집 모드에서 끌기. 위치는 지도 크기 대비 비율(<code>cx</code>, <code>cy</code>, 0~100)로 저장해 화면 크기가 바뀌어도 같은 자리에 있어요</td></tr>
+        <tr><td class="c"><span class="pill p0">P0</span></td><td>좁은 화면 대체</td><td>지도 폭이 640px보다 좁거나, 인쇄·휴대폰 미리보기(정적 화면)에서는 번호 보기 + 표로 자동 전환</td></tr>
+        <tr><td class="c"><span class="pill p1">P1</span></td><td>형광펜</td><td><code>==노랑==</code> <code>++초록++</code> <code>^^하늘^^</code>. 편집 칸에 그대로 써요</td></tr>
+        <tr><td class="c"><span class="pill p1">P1</span></td><td>한 줄 결론 박스</td><td><code>market.map.headline</code>. 지도 위에 띄우고 끌어서 옮길 수 있어요</td></tr>
+        <tr><td class="c"><span class="pill p1">P1</span></td><td>메모 박스</td><td><code>market.map.memo[]</code>. 지도 오른쪽 위 반투명 박스. 결론 문장은 작성자가 써요 (Claude가 대신 쓰지 않아요)</td></tr>
+        <tr><td class="c"><span class="pill p1">P1</span></td><td>지도 높이</td><td>카드 보기에서는 지도를 더 크게 (16:10.5 비율)</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="box" aria-labelledby="type-h">
+    <h2 id="type-h">5. 유형별 카드 구성</h2>
+    <p>카드 모양(머리글 · 큰 숫자 · 줄)은 같고, 무엇을 머리글과 큰 숫자로 쓰는지가 유형마다 달라요. 임대 사례는 청록, 매매·실거래는 보라 카드예요.</p>
+    <div class="tbl"><table>
+      <thead><tr><th>유형</th><th>머리글</th><th>큰 숫자</th><th>줄 (위에서부터)</th><th>형광펜</th><th>지도 위 결론 박스 예</th></tr></thead>
+      <tbody>
+        <tr><td><b>아파트</b></td><td>단지명</td><td>같은 평형 매매 실거래 + 계약월</td><td>연식 · 세대수 / 전세가 · 전세가율 / 단지 특징</td><td>초품아·역세권(하늘), 거래 없음(노랑)</td><td>84㎡ 매매 5.9~6.6억 · 전세가율 62~68%</td></tr>
+        <tr><td><b>빌라 전월세</b></td><td>지번</td><td>전세가 (여러 호실이면 범위)</td><td>전용평 · 방/화장실 · 연식 / 호실별 층 · 향 · 전세가</td><td>방/화장실 구성(초록)</td><td>주변 빌라 전세 전용 7~9평 2.2~3.2억</td></tr>
+        <tr><td><b>빌라 매매</b></td><td>지번 + 건물명(빨간 글씨)</td><td>매매가 (여러 호실이면 범위)</td><td>전용평 · 방/화장실 · 연식 / 호실별 층 · 향 · 매매가 / 기보증금 → 갭(자동 계산)</td><td>갭(노랑), 동의서·재개발 진행(하늘)</td><td>주변 빌라 매매 전용 9~12평 3~3.6억</td></tr>
+        <tr><td><b>오피스텔</b></td><td>건물명</td><td>보증금/월세 (매매 사례면 매매가)</td><td>구조 · 전용㎡ / 다른 호가 / 실거래</td><td>구조(초록), 실거래(노랑)</td><td>본건 같은 건물 투룸 월세 호가</td></tr>
+        <tr><td><b>근린주택</b></td><td>지번 + 건물 유형</td><td>매매가 (호가·실거래 구분)</td><td>대지 · 연면적 / 토지 평당가 / 층수 · 가구수 · 준공</td><td>건물 유형(초록), 토지 평당가(노랑)</td><td>주변 통건물 매매 7.5억~20억</td></tr>
+        <tr><td><b>근린상가</b></td><td>지번 (건물명)</td><td>보증금/월세 @평당 월세</td><td>전용평 · 업종 / 층 · 위치 · 임차 상태 / 본건 대비 평가 / 중개사 말</td><td>업종(초록), 임차·공실(노랑), 평가(하늘)</td><td>임차 중인 시세 1층 @16~23</td></tr>
+        <tr><td><b>지식산업센터</b></td><td>단지명 · 준공 연도</td><td>매매 평당가 (전용)</td><td>공급평당 · 전용률 / 임대 평당가 / 드라이브인 등 설비</td><td>설비(초록), 확인 필요(노랑)</td><td>본건 @464만(전용) · @289만(공급)</td></tr>
+      </tbody>
+    </table></div>
+    <h3>유형마다 다르게 처리할 점</h3>
+    <ul class="plain">
+      <li><b>근린상가</b>는 같은 건물의 여러 점포가 한 지번에 몰려요. 핀은 점포마다 따로 찍고 카드도 점포마다 하나씩 둬요.</li>
+      <li><b>빌라</b>는 한 건물에 매물이 여러 개인 경우가 많아요. 카드는 건물(지번)마다 하나로 묶고, 호실마다 "층 · 향 · 전세가"를 한 줄씩 써요. 빌라는 지금 스킬이 지원하는 보고서 유형이 아니어서, 카드와 별도로 보고서 유형 추가(SKILL·schema, 연립다세대 실거래 조회, 취득세율)도 함께 해야 해요.</li>
+      <li><b>근린주택</b>은 매물마다 대지·연면적이 다 있지는 않아요. 없는 칸은 줄을 빼고, 토지 평당가는 대지 면적이 있을 때만 계산해요.</li>
+      <li><b>지식산업센터</b>는 비교 단지가 몇 km씩 떨어져 있어요. 지도를 넓게 잡고(확대 13~14), 카드는 3~4장으로 적게 둬요.</li>
+      <li><b>아파트</b>는 한 단지에 거래가 여러 건이라, 카드에는 최근 거래 1건이나 범위만 쓰고 자세한 건 아래 실거래 표로 보내요.</li>
+    </ul>
+  </section>
+
+  <section class="box" aria-labelledby="data-h">
+    <h2 id="data-h">6. 데이터 규격 (schema.md에 추가)</h2>
+    <p>기존 키는 그대로 두고 아래만 더해요. 새 키가 없는 예전 보고서는 지금과 똑같이 보여요.</p>
+<pre>"market": { "map": {
+  "view": "card",                       // 생략하면 번호 보기
+  "headline": "물건지 현재 ++임차 중++인 시세 : ==1층== @16~23",
+  "memo": ["물건지 현재 임차 중인 시세가 @16~23만원 …"],
+  "markers": [{
+    "lat": 37.3001, "lng": 127.0712, "kind": "rent",
+    "label": "상현동 66-2번지",
+    "key": "3,000/250 @19.2",           // 큰 숫자 — 유형별로 5번 표 참고
+    "lines": ["전용 13평 ++칼라파꼬치++", "1층 전면",
+              "==임차중== 3,000/250 @19.2", "물건지 상가와 ^^비슷한위치^^"],
+    "note": "1층 3,000/250 @19.2",      // 번호 보기 표에 쓰는 한 줄 요약 (기존 그대로)
+    "cx": 3, "cy": 28                    // 카드 위치(%) — 스터디원이 옮기면 저장. 없으면 자동 배치
+  }]
+}}</pre>
+    <h3>Claude 작성 규칙 (SKILL.md에 추가)</h3>
+    <ul class="plain">
+      <li><code>key</code>와 <code>lines</code>는 5번 표의 유형별 순서를 따라요.</li>
+      <li>평가("좋은위치", "비슷한위치")는 작성자나 중개사가 말한 것만 넣어요. Claude가 판단해 넣지 않아요.</li>
+      <li>형광펜은 업종(초록), 임차 상태(노랑), 본건 대비 평가(하늘)에만 써요.</li>
+      <li><code>cx</code>, <code>cy</code>는 쓰지 않아요. 자동 배치에 맡기고 스터디원이 옮겨요.</li>
+    </ul>
+  </section>
+
+  <section class="box" aria-labelledby="done-h">
+    <h2 id="done-h">7. 완료 기준</h2>
+    <ul class="plain">
+      <li>예시 보고서(삼산동 상가)를 카드 보기로 빌드하면 카드 9장이 겹치지 않고 지도 가장자리에 놓여요.</li>
+      <li>카드를 옮기고 [저장] → 새 파일을 열면 같은 자리에 있어요.</li>
+      <li>휴대폰 폭(400px)과 인쇄 미리보기에서는 번호 + 표로 보여요.</li>
+      <li><code>view</code>가 없는 예전 보고서 5개가 지금과 똑같이 보여요.</li>
+    </ul>
+  </section>
+
+  <section class="box" aria-labelledby="q-h">
+    <h2 id="q-h">8. 정해 주실 것</h2>
+    <div class="q"><b>형광펜 색:</b> 그림처럼 노랑·초록·하늘 3색으로 할까요, 노랑 하나로 단순하게 할까요? (목업은 3색)</div>
+    <div class="q"><b>기본 보기:</b> 새로 만드는 보고서는 카드 보기를 기본으로 할까요?</div>
+    <div class="q"><b>메모 박스:</b> 지도 위 메모 박스(오른쪽 위 문장)가 필요할까요, 한 줄 결론 박스만으로 충분할까요?</div>
+  </section>
+</div>
+
+<script>
+(function(){
+  const SLOTS = [
+    {px: 38.5, py: 57, cx: 2, cy: 22}, {px: 41, py: 61, cx: 2, cy: 46}, {px: 44, py: 64, cx: 2, cy: 71},
+    {px: 47, py: 64, cx: 27, cy: 71}, {px: 50.5, py: 66, cx: 52, cy: 74}, {px: 54, py: 58, cx: 75, cy: 50}
+  ];
+  const TYPES = {
+    store: {self: '물건지', headline: '물건지 현재 ++임차 중++인 시세 : ==1층== @16~23',
+      note: '근린상가: 머리글은 지번, 큰 숫자는 보증금/월세와 평당 월세(@). 업종·임차 상태·본건 대비 위치 평가를 형광펜으로 구분해요. (보내주신 상현동 캡처)',
+      memo: ['물건지 현재 임차 중인 시세가 <mark class="y">@16~23만원</mark>으로, 대개 물건지 상가보다 가시성이나 위치가 더 좋아 보였음', '<b style="color:#c62828">결론</b>: 물건지 상가 2개는 보수적으로 <mark class="y">@15.5만원대</mark>로 잡아 보았음'],
+      cards: [
+        {kind: 'rent', label: '상현동 66-2번지', key: '3,000/250 @19.2', lines: ['전용 13평 ++칼라파꼬치++', '1층 전면 · ==임차중==', '물건지 상가와 ^^비슷한위치^^']},
+        {kind: 'rent', label: '상현동 66-2번지', key: '3천~5천/300 @23', lines: ['전용 13평 ++옷가게(FFEE)++', '1층 전면 · ==임차중==', '물건지 상가보다 ^^좋은위치^^']},
+        {kind: 'rent', label: '상현동 66-2번지', key: '3,000/280 @21.5', lines: ['전용 13평 ++홍두깨 칼국수++', '1층 입구 바로 옆 · ==임차중==', '물건지 상가보다 ^^좋은위치^^']},
+        {kind: 'rent', label: '상현동 66-2번지', key: '2,500/318 @17.6', lines: ['전용 18평 ++과일가게++', '1층 입구 바로 옆 · ==공실==', '물건지 상가보다 ^^좋은위치^^', '1층 임대료가 비싸서 나감']},
+        {kind: 'rent', label: '상현동 66-2번지', key: '3,000/220 @22', lines: ['전용 10평 ++정육점++', '1층 전면 · ==임차중==', '물건지 상가보다 ^^좋은위치^^']},
+        {kind: 'rent', label: '상현동 66-2번지', key: '5,000/273 @16', lines: ['전용 18평 ++회사고 싶은날(횟집)++', '1층 전면 · ==임차중==', '물건지 상가보다 ^^좋은위치^^', '장사한 지 10년 되셨다고 함']}
+      ]},
+    off: {self: '라센트로 602호', headline: '본건 같은 건물 ==투룸== 월세 호가 : 1,000/130 · 2,000/120 · 5,000/110',
+      note: '오피스텔: 머리글은 건물명, 큰 숫자는 보증금/월세(또는 매매가). 구조(원룸·투룸)와 전용면적을 먼저 보여줘서 본건과 같은 구조인지 바로 비교해요. (예시: 방화동 라센트로 보고서 데이터)',
+      cards: [
+        {kind: 'rent', label: '공항타워팰리스3', key: '월 1,000/80~90', lines: ['++원룸++ 전용 24~28㎡', '5,000/50 매물도 있음']},
+        {kind: 'rent', label: '공항타워팰리스2', key: '월 1,000/70', lines: ['++원룸++ 전용 26㎡']},
+        {kind: 'rent', label: '경동화인시티', key: '월 1,000/45~50', lines: ['전용 19㎡', '==전세 실거래== 8,000']},
+        {kind: 'rent', label: '더스카이2', key: '월 1억/19', lines: ['전용 27㎡', '1.19억/13 매물도 있음']},
+        {kind: 'sale', label: '신마곡벽산블루밍 (2020년)', key: '매매 3.4~3.62억', lines: ['전용 46㎡', '전세 3.25~3.4억', '월 5,000/130~140']},
+        {kind: 'rent', label: '라테라스', key: '월 2,000/115~120', lines: ['전용 33~38㎡', '==실거래== 2,000/110']}
+      ]},
+    house: {self: '면목동 1-20', headline: '주변 통건물 매매 호가 : ==7.5억 ~ 20억==',
+      note: '근린주택: 머리글은 지번과 건물 유형(상가주택·다가구·단독), 큰 숫자는 매매가. 대지·연면적과 토지 평당가(@)가 핵심 비교값이에요. (예시: 면목동 보고서 데이터, 대지·연면적은 표에 있는 1곳만 채움)',
+      cards: [
+        {kind: 'sale', label: '14-58 ++상가주택++', key: '매매 호가 20억', lines: ['대지 57.93평 · 연 127.49평', '토지 ==@3,452만==', '3층/B1 · 1998년']},
+        {kind: 'sale', label: '30-54 ++다가구++', key: '매매 호가 8.4억', lines: ['5가구']},
+        {kind: 'sale', label: '42-17 ++상가주택++', key: '매매 호가 13억', lines: ['4층/B1']},
+        {kind: 'sale', label: '72-33 ++단독++', key: '매매 호가 7.5억', lines: ['3층/B1']},
+        {kind: 'sale', label: '105-38 ++다가구++', key: '매매 호가 15억', lines: ['5층']},
+        {kind: 'sale', label: '101-41 ++상가주택++', key: '매매 호가 14억', lines: ['3층/B1']}
+      ]},
+    apt: {self: '본건 단지', headline: '84㎡ 매매 실거래 ==5.9억 ~ 6.6억== · 전세가율 62~68%',
+      note: '아파트: 머리글은 단지명, 큰 숫자는 같은 평형 매매 실거래(계약월 포함). 연식·세대수, 전세가와 전세가율, 초품아·역세권 같은 단지 특징을 붙여요. (아파트 예시 보고서가 없어 숫자는 가짜 예시예요)',
+      cards: [
+        {kind: 'sale', label: '예시마을 3단지', key: '84㎡ 6.2억 (26.10)', lines: ['2004년 · 1,240세대', '전세 4.1억 · 전세가율 66%', '^^초품아^^']},
+        {kind: 'sale', label: '예시마을 5단지', key: '84㎡ 5.9억 (26.09)', lines: ['2003년 · 860세대', '전세 4.0억 · 전세가율 68%']},
+        {kind: 'sale', label: '예시파크', key: '84㎡ 6.6억 (26.10)', lines: ['2011년 · 520세대', '전세 4.1억 · 전세가율 62%', '^^역 도보 5분^^']},
+        {kind: 'sale', label: '예시자이', key: '59㎡ 4.8억 (26.08)', lines: ['2015년 · 410세대', '==84㎡ 거래 없음==']}
+      ]},
+    jisan: {self: '이젠 메카존', headline: '본건 매매 @464만 (전용) · @289만 (공급) · 전용률 ==62.2%==',
+      note: '지식산업센터: 머리글은 단지명과 준공 연도, 큰 숫자는 매매 평당가(전용). 공급평당은 전용률로 함께 보여주고, 드라이브인 같은 설비를 붙여요. 비교 단지가 멀리 있어 실제 지도는 더 넓게 보여요. (예시: 김포 지산 보고서 데이터)',
+      cards: [
+        {kind: 'sale', label: '블루텍 지산 · 2016년', key: '매매 @685만 (전용)', lines: ['공급 @380만 · 전용률 55.5%', '임대 @3.2만 (전용)', '++드라이브인++']},
+        {kind: 'sale', label: '김포한강듀클래스 · 2022년', key: '매매 @926만 (전용)', lines: ['공급 @475만 · 전용률 51.3%', '임대 @3.3만 (전용)', '++드라이브인++']},
+        {kind: 'sale', label: '한강비즈나인 · 2023년', key: '매매 @896만 (전용)', lines: ['전용률 ==확인 필요==', '임대 @3.3만 (전용)', '++드라이브인++']}
+      ]},
+    villa: {self: '본건', headline: '주변 빌라 전세 : 전용 7~9평 ==2.2억 ~ 3.2억==', headlineSale: '주변 빌라 매매 : 전용 9~12평 ==3억 ~ 3.6억== · 17평 연립 6.5억', sumPos: {x: 50, y: 92},
+      note: '빌라(연립·다세대): 전월세와 매매를 [전월세 / 매매] 버튼으로 나눠 봐요. 머리글은 지번(건물명이 있으면 아래 빨간 글씨), 큰 숫자는 전세가 또는 매매가(여러 호실이면 범위). 한 건물에 매물이 여럿이면 호실마다 한 줄로 쓰고, 매매에 기보증금이 있으면 갭(매매가 − 기보증금)을 자동 계산해요. (보내주신 신정동 캡처 2장)',
+      cards: [
+        {kind: 'rent', label: '신정동 926-3', key: '전세 2.5~2.7억', lines: ['전용 8평 · ++방2 화1++ · 2021년식', '5/6층 남동향 · 전세 2.5억', '4/6층 남동향 · 전세 2.7억'], px: 27, py: 42, cx: 2, cy: 12},
+        {kind: 'rent', label: '신정동 924-3', key: '전세 3.2억', lines: ['전용 8평 · ++방2 화2++ · 2009년식', '5/5층 남동향'], px: 34, py: 45, cx: 2, cy: 43},
+        {kind: 'rent', label: '신정동 922-4', key: '전세 2.2억', lines: ['전용 8.7평 · ++방2 화1++ · 2017년식', '3/6층 북서향'], px: 28, py: 64, cx: 2, cy: 68},
+        {kind: 'rent', label: '신정동 894-9', key: '전세 2.6~2.76억', lines: ['전용 9평 · ++방2 화1++ · 2023년식', '2/6층 서향 · 전세 2.6억', '4/6층 남향 · 전세 2.76억'], px: 52, py: 32, cx: 75, cy: 3},
+        {kind: 'rent', label: '신정동 894-28', key: '전세 2.5억', lines: ['전용 7평 · ++방2 화1++ · 2019년식', '3/6층 서향'], px: 50, py: 39, cx: 75, cy: 33},
+        {kind: 'rent', label: '신정동 895-19', key: '전세 2.4억', lines: ['전용 9평 · ++방2 화1++ · 2021년식', '6/6층 남향'], px: 44, py: 40, cx: 75, cy: 54},
+        {kind: 'rent', label: '신정동 879-4', key: '전세 2.7억', lines: ['전용 9평 · ++방3 화2++ · 1993년식', '3/4층 동향'], px: 60, py: 62, cx: 75, cy: 75},
+        {kind: 'sale', label: '신정동 919-3', sub: '신영하우스', key: '매매 3.55~3.6억', lines: ['전용 9평 · ++방2 화1++ · 2020년식', '3/5층 남동향 · 매매 3.55억', '└ 기보증금 2억5,800 → 갭 ==9,700만==', '4/5층 남서향 · 매매 3.6억'], px: 37, py: 34, cx: 2, cy: 6},
+        {kind: 'sale', label: '신정동 914-3', key: '매매 3.3~3.4억', lines: ['전용 9.29평 · ++방2 화1++ · 2017년식', '4/6층 남서향 · 매매 3.4억', '4/6층 북서향 · 매매 3.3억'], px: 30, py: 50, cx: 2, cy: 44},
+        {kind: 'sale', label: '신정동 924-14', key: '매매 3.5억', lines: ['전용 12평 · ++방2 화1++ · 2010년식', '5/5층 동향', '기보증금 1억7,000 → 갭 ==1억8,000=='], px: 33, py: 58, cx: 2, cy: 74},
+        {kind: 'sale', label: '신정동 880-1', key: '매매 6.5억', lines: ['전용 17평 · ++방2 화1++ · 1981년식', '2/3층 남향', '^^동의서 징구 중^^'], px: 48, py: 34, cx: 75, cy: 2},
+        {kind: 'sale', label: '신정동 889-8', key: '매매 3.3억', lines: ['전용 10평 · ++방2 화1++ · 2018년식', '2/6층 동향'], px: 51, py: 42, cx: 75, cy: 26},
+        {kind: 'sale', label: '신정동 894-9', key: '매매 3.6억', lines: ['전용 9평 · ++방2 화1++ · 2023년식', '5/6층 남동향', '기보증금 2억7,600 → 갭 ==8,400만=='], px: 57, py: 50, cx: 75, cy: 46},
+        {kind: 'sale', label: '신정동 889-16', key: '매매 3억', lines: ['전용 9평 · ++방2 화1++ · 2016년식', '3/6층 동향', '기보증금 "2억7,00" ==확인 필요=='], px: 54, py: 57, cx: 75, cy: 70}
+      ]}
+  };
+  let type = 'store', SELF, DATA, AUTO, HEADLINE, MEMO, kf = 'all';
+  function loadType(t){
+    type = t; const T = TYPES[t];
+    SELF = {x: 41, y: 47, label: T.self}; HEADLINE = T.headline; MEMO = T.memo || [];
+    const both = T.cards.some(c => c.kind === 'rent') && T.cards.some(c => c.kind === 'sale') && T.headlineSale;
+    kf = both ? 'rent' : 'all';
+    document.getElementById('kf-seg').hidden = !both;
+    document.getElementById('k-rent').setAttribute('aria-pressed', 'true'); document.getElementById('k-sale').setAttribute('aria-pressed', 'false');
+    const slots = T.cards.length <= 3 ? [SLOTS[0], SLOTS[2], SLOTS[5]] : T.cards.length === 4 ? [SLOTS[0], SLOTS[2], SLOTS[4], SLOTS[5]] : SLOTS;
+    DATA = T.cards.map((c, i) => ({...slots[i], ...c, lines: [...c.lines], note: (c.key + ' · ' + c.lines.join(' · ')).replace(/==|\+\+|\^\^/g, '')}));
+    AUTO = DATA.map(d => ({cx: d.cx, cy: d.cy}));
+    document.getElementById('type-note').textContent = T.note;
+    document.querySelectorAll('.types button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t));
+  }
+
+  let mode = 'card', editing = false, sel = -1, narrow = false;
+  const $ = id => document.getElementById(id);
+  const map = $('map'), layer = $('layer'), links = $('links'), stage = $('stage');
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const hl = s => esc(s).replace(/==(.+?)==/g, '<mark class="y">$1</mark>').replace(/\+\+(.+?)\+\+/g, '<mark class="g">$1</mark>').replace(/\^\^(.+?)\^\^/g, '<mark class="b">$1</mark>');
+
+  function render(){
+    const eff = narrow ? 'num' : mode;
+    stage.className = 'mode-' + eff + (editing && eff === 'card' ? ' editing editing-on' : '') + (narrow ? ' is-narrow' : '');
+    let h = `<div class="self" style="left:${SELF.x}%;top:${SELF.y}%"><span class="tag">${SELF.label}</span><span class="dot"></span></div>`;
+    const T = TYPES[type], vis = DATA.map((d, i) => [d, i]).filter(([d]) => kf === 'all' || d.kind === kf);
+    const head = kf === 'sale' && T.headlineSale ? T.headlineSale : HEADLINE, sp = T.sumPos;
+    vis.forEach(([d, i], j) => {
+      h += `<div class="pin dotonly ${d.kind}" style="left:${d.px}%;top:${d.py}%"></div><div class="pin num ${d.kind}" style="left:${d.px}%;top:${d.py}%">${j + 1}</div>`;
+      h += `<div class="callout ${d.kind} ${sel === i ? 'sel' : ''}" data-i="${i}" style="left:${d.cx}%;top:${d.cy}%"><header>${hl(d.label)}</header>${d.sub ? `<div class="sub">(${esc(d.sub)})</div>` : ''}${d.key ? `<div class="key">${hl(d.key)}</div>` : ''}<ul>${d.lines.map(l => `<li>${hl(l)}</li>`).join('')}</ul></div>`;
+    });
+    h += `<div class="summary" ${sp ? `style="left:${sp.x}%;top:${sp.y}%"` : ''}>${hl(head)}</div>${MEMO.length ? `<div class="memo"><ul>${MEMO.map(m => `<li>${m}</li>`).join('')}</ul></div>` : ''}`;
+    layer.innerHTML = h;
+    $('pin-table').innerHTML = eff === 'num' ? `<table><thead><tr><th>번호</th><th>구분</th><th>위치</th><th>내용</th></tr></thead><tbody>${vis.map(([d], i) => `<tr><td class="c"><span class="num-badge" style="background:var(--${d.kind})">${i + 1}</span></td><td>${d.kind === 'sale' ? '매매' : '임대'}</td><td><b>${esc(d.label.replace(/==|\+\+|\^\^/g, ''))}</b></td><td>${esc(d.note)}</td></tr>`).join('')}</tbody></table>` : '';
+    $('mode-hint').textContent = eff === 'card' ? (editing ? '편집 모드: 카드를 끌어 옮기고, 누르면 아래에서 내용을 고쳐요' : '카드 보기: 매물 정보가 지도 위에 바로 보여요') : '번호 보기: 지금 보고서처럼 핀 번호와 아래 표로 보여요';
+    $('auto-btn').hidden = !(editing && eff === 'card');
+    drawLinks();
+  }
+  function drawLinks(){
+    [...links.querySelectorAll('line')].forEach(l => l.remove());
+    if ((narrow ? 'num' : mode) !== 'card') return;
+    const r = map.getBoundingClientRect();
+    layer.querySelectorAll('.callout').forEach(c => {
+      const d = DATA[+c.dataset.i], cr = c.getBoundingClientRect();
+      const px = d.px / 100 * r.width, py = d.py / 100 * r.height;
+      const L = cr.left - r.left, T = cr.top - r.top, R = L + cr.width, B = T + cr.height;
+      const ax = Math.min(Math.max(px, L), R), ay = Math.min(Math.max(py, T), B);
+      const dx = px - ax, dy = py - ay, len = Math.hypot(dx, dy) || 1, k = Math.max(0, len - 12) / len;
+      const ln = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      Object.entries({x1: ax, y1: ay, x2: ax + dx * k, y2: ay + dy * k, stroke: d.kind === 'sale' ? '#7b4fd6' : '#13a8b4', 'stroke-width': 2.6, 'stroke-dasharray': '2 5', 'stroke-linecap': 'round', 'marker-end': d.kind === 'sale' ? 'url(#arr2)' : 'url(#arr)'}).forEach(([a, v]) => ln.setAttribute(a, v));
+      links.appendChild(ln);
+    });
+  }
+  function pick(i){
+    sel = i; render();
+    $('ed-fields').hidden = i < 0;
+    $('ed-title').textContent = i < 0 ? '카드를 누르면 여기서 고칠 수 있어요' : `${i + 1}번 카드 고치기`;
+    if (i >= 0) { $('ed-label').value = DATA[i].label; $('ed-key').value = DATA[i].key || ''; $('ed-lines').value = DATA[i].lines.join('\n'); }
+  }
+  $('ed-label').addEventListener('input', e => { if (sel < 0) return; DATA[sel].label = e.target.value; render(); });
+  $('ed-key').addEventListener('input', e => { if (sel < 0) return; DATA[sel].key = e.target.value; render(); });
+  document.querySelectorAll('.types button').forEach(b => b.onclick = () => { loadType(b.dataset.t); pick(-1); });
+  $('ed-lines').addEventListener('input', e => { if (sel < 0) return; DATA[sel].lines = e.target.value.split('\n').filter(s => s.trim()); render(); });
+
+  let drag = null;
+  layer.addEventListener('pointerdown', e => {
+    const c = e.target.closest('.callout'); if (!c || !editing || narrow || mode !== 'card') return;
+    const i = +c.dataset.i, r = map.getBoundingClientRect();
+    drag = {i, el: c, sx: e.clientX, sy: e.clientY, ox: DATA[i].cx, oy: DATA[i].cy, w: r.width, h: r.height, moved: false};
+    c.setPointerCapture(e.pointerId); c.classList.add('dragging'); e.preventDefault();
+  });
+  layer.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = (e.clientX - drag.sx) / drag.w * 100, dy = (e.clientY - drag.sy) / drag.h * 100;
+    if (Math.abs(dx) + Math.abs(dy) > .4) drag.moved = true;
+    const cw = drag.el.offsetWidth / drag.w * 100, ch = drag.el.offsetHeight / drag.h * 100;
+    DATA[drag.i].cx = Math.min(Math.max(0, drag.ox + dx), 100 - cw);
+    DATA[drag.i].cy = Math.min(Math.max(0, drag.oy + dy), 100 - ch);
+    drag.el.style.left = DATA[drag.i].cx + '%'; drag.el.style.top = DATA[drag.i].cy + '%';
+    drawLinks();
+  });
+  const end = () => { if (!drag) return; const {i, moved} = drag; drag.el.classList.remove('dragging'); drag = null; if (!moved) pick(i); else render(); };
+  layer.addEventListener('pointerup', end); layer.addEventListener('pointercancel', end);
+
+  $('v-card').onclick = () => { mode = 'card'; $('v-card').setAttribute('aria-pressed', 'true'); $('v-num').setAttribute('aria-pressed', 'false'); render(); };
+  $('v-num').onclick = () => { mode = 'num'; $('v-num').setAttribute('aria-pressed', 'true'); $('v-card').setAttribute('aria-pressed', 'false'); render(); };
+  $('edit-btn').onclick = () => { editing = !editing; $('edit-btn').classList.toggle('on', editing); $('edit-btn').setAttribute('aria-pressed', editing); $('edit-btn').textContent = editing ? '편집 끝내기' : '편집 모드'; if (!editing) pick(-1); else render(); };
+  [['k-rent', 'rent'], ['k-sale', 'sale']].forEach(([id, k]) => $(id).onclick = () => { kf = k; $('k-rent').setAttribute('aria-pressed', k === 'rent'); $('k-sale').setAttribute('aria-pressed', k === 'sale'); pick(-1); });
+  $('auto-btn').onclick =() => { DATA.forEach((d, i) => { d.cx = AUTO[i].cx; d.cy = AUTO[i].cy; }); render(); };
+
+  new ResizeObserver(() => { const n = map.clientWidth < 640; if (n !== narrow) { narrow = n; render(); } else drawLinks(); }).observe(map);
+  narrow = map.clientWidth < 640;
+  loadType('store');
+  render();
+})();
+</script>

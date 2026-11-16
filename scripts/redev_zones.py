@@ -246,4 +246,4 @@ def fill(data, prov, today=None):
         return f'정비구역: 브이월드 자료에서 반경 {km} 안 구역을 찾지 못함 (없다는 뜻은 아님 — 토지이용계획으로 확인)', []
     if act[0]['dist'] <= 0:
         return f'정비구역: 본건 위치가 {act[0]["name"]} 안 · 반경 {km} {total}곳 (토지이용계획으로 확인 필요)', []
-    return f'정비구역: 반경 {km} {total}곳 · 가장 가까운 {act[0]["name"]} {dist_txt(act[0]["dist"])}', []
+    return f'정비구역: 반경 {km} {total}곳 · 가장 가까운 {act[0]["name"]} {dist_txt(round(act[0]["dist"]))}', []     # 보고서에 넣은 값(정수 m)으로 — 화면과 같은 숫자

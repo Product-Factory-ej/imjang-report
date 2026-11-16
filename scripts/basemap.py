@@ -104,7 +104,7 @@ def mime_of(b):
     return 'image/png' if b[:4] == b'\x89PNG' else ('image/jpeg' if b[:2] == b'\xff\xd8' else 'image/gif')
 
 
-def get(url, headers, prov):
+def get(url, headers, prov, image=True):
     """(바이트)를 돌려준다. 실패하면 MapFail — detail에는 키가 가려진 짧은 이유만."""
     req = urllib.request.Request(url, headers=dict(headers, **{'User-Agent': 'imjang-report'}))
     try:
@@ -133,7 +133,7 @@ def get(url, headers, prov):
         if 'timed out' in str(e):
             raise MapFail('timeout') from None
         raise MapFail('net', prov.mask(e)[:120]) from None
-    if not is_image(body):
+    if image and not is_image(body):
         txt = prov.mask(body[:200].decode('utf-8', 'replace')).replace('\n', ' ').strip()[:120]
         # 브이월드는 키 오류를 200 + XML/JSON 본문으로 줄 수 있다 → 키 문제로 본다
         raise MapFail('key' if prov.name == 'vworld' else 'bad', f'{code} · 그림이 아님', txt)
@@ -170,17 +170,23 @@ def vworld_tile_url(key, z, x, y, kind, base=None):
     return f'{(base or os.environ.get("VWORLD_BASE") or VWORLD_BASE).rstrip("/")}/{key}/{layer}/{z}/{y}/{x}.{ext}'
 
 
-def get_retry(url, headers, prov, tries=3):
+def get_retry(url, headers, prov, tries=3, image=True):
     """타일 하나는 가끔 늦거나 끊긴다 — 시간 초과 · 접속 오류 · 429/5xx는 두 번 더 시도한다(키 거절은 바로 실패)."""
     for i in range(tries):
         try:
-            return get(url, headers, prov)
+            return get(url, headers, prov, image)
         except MapFail as e:
             if e.kind not in ('timeout', 'net', 'busy') or i == tries - 1:
                 raise
 
 
 def fetch_vworld(p, prov):
+    canvas, w, h, scale = vworld_canvas(p, prov)
+    return encode(canvas, p['type']), w, h, scale
+
+
+def vworld_canvas(p, prov):
+    """계획 p를 덮는 브이월드 타일을 이어 붙인 Pillow 그림 (canvas, css w, css h, scale). 건물 노후도 지도도 이걸 바탕으로 쓴다."""
     try:
         from PIL import Image
     except ImportError:
@@ -207,7 +213,7 @@ def fetch_vworld(p, prov):
             for f in futs:
                 f.cancel()
             raise
-    return encode(canvas, p['type']), w, h, scale
+    return canvas, w, h, scale
 
 
 def encode(im, kind):

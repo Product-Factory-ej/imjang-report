@@ -205,7 +205,7 @@ def main():
                 out, w = run('보고서 만들기(build_report)', 'build_report.py', [data_file, report_html] + opts)
                 warns += w
                 for line in out.splitlines():
-                    if line.startswith('지도 그림:'):
+                    if line.startswith(('지도 그림:', '건물 노후도:')):
                         print(line)
                 if a.out:
                     print(f'보고서: {a.out} ({kb(a.out)})')

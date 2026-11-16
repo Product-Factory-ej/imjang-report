@@ -200,6 +200,10 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:now
 tr.hl td{background:#fffbe6} tr.hl-red td{background:#fdecec} tr.hl-gray td{background:#eef1f4;color:#4b5563}
 /* points */
 .points{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;list-style:none;margin:0 0 14px;padding:0}
+.age-map img{display:block;width:100%;height:auto;border-radius:12px;background:var(--soft)}
+.age-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
+.age-chip i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.age-basis{font-size:12.5px;margin:8px 0 0}
 .points li{background:var(--soft);border-radius:12px;padding:12px 14px 12px 36px;font-size:14.5px;position:relative}
 .points li:before{content:"✓";position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:var(--brand-d);color:#fff;font-size:11px;text-align:center;line-height:18px;font-weight:800}
 ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
@@ -1067,7 +1071,19 @@ function sRegion(){
     <div class="edit-only"><label class="ed-label">개발 호재 · 이슈</label><div class="issues-ed">${R.issues.map((i, n) => `<div class="row"><input class="ed" data-path="region.issues.${n}.title" value="${esc(i.title || '')}" placeholder="제목 (예: 면목선 경전철)"><textarea class="ed" data-path="region.issues.${n}.desc" rows="2" placeholder="내용 · 일정 · 출처">${esc(i.desc || '')}</textarea><button class="xbtn" data-act="del-issue" data-i="${n}">×</button></div>`).join('')}</div>
     <button class="addbtn" data-act="add-issue" style="margin-top:8px">+ 호재 추가</button></div>`;
   h += bullets(R.notes) + gallery(R.images);
-  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>`);
+  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>` + ageCard(R.age));
+}
+/* 건물 노후도 지도 (빌라 · 근린주택, 빌드 때 building_age.py가 그린 그림) */
+function ageCard(G){
+  if (!G || !G.src || !has(G.bands)) return '';
+  const tot = G.total || G.bands.reduce((s, b) => s + (b.n || 0), 0); if (!tot) return '';
+  const old = (G.bands.find(b => /^30년/.test(b.name)) || {}).n || 0, mid = (G.bands.find(b => /^20~30/.test(b.name)) || {}).n || 0;
+  const lg = G.bands.map(b => `<span class="age-chip"><i style="background:${esc(b.color)}"></i>${esc(b.name)} <b>${pct(b.n / tot, 0)}</b> <span class="muted">${b.n}동</span></span>`).join('');
+  return `<div class="card"><h3>건물 노후도 <span class="src mcp">브이월드</span></h3>
+    <p class="lead">반경 약 500m 건물 ${tot.toLocaleString()}동 중 30년 이상 ${pct(old / tot, 0)} · 20년 이상 ${pct((old + mid) / tot, 0)}${has(G.self) ? ` · 본건 ${esc(G.self)}` : ''}</p>
+    <div class="age-map"><img src="${G.src}" alt="본건 주변 건물을 사용승인 연수별 색으로 칠한 지도" loading="lazy"></div>
+    <div class="age-legend">${lg}</div>
+    <p class="muted age-basis">${esc(G.basis || '')} 굵은 테두리가 본건 건물이에요. 지도 © 국토교통부 브이월드</p></div>`;
 }
 function sStatus(){
   const B = S.building;

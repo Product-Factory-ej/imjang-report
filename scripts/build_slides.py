@@ -637,6 +637,27 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
             add_pic(s, img_bytes(doc['src'], base_dir), X0 + tw + 0.25, Y0, W - tw - 0.25, avail - 0.35)
             add_text(s, X0 + tw + 0.25, Y1 - 0.32, W - tw - 0.25, 0.3, [f'감정평가서 {doc.get("caption", "")}'], pt=10, color=MUTED, margin=0.02, align=PP_ALIGN.CENTER)
 
+    # ── 건물 노후도 (빌라 · 근린주택 — building_age.py가 그린 그림) ──
+    AG = RG.get('age') if isinstance(RG.get('age'), dict) else None
+    if AG and AG.get('src') and has(AG.get('bands')):
+        tot = AG.get('total') or sum(b.get('n', 0) for b in AG['bands']) or 1
+        n_of = lambda pre: sum(b.get('n', 0) for b in AG['bands'] if str(b.get('name', '')).startswith(pre))
+        head = f"반경 약 500m 건물 {tot:,}동 중 30년 이상 {n_of('30년') / tot * 100:.0f}% · 20년 이상 {(n_of('30년') + n_of('20~30')) / tot * 100:.0f}%"
+        if AG.get('self'):
+            head += f" · 본건 {AG['self']}"
+        s = D.body('해당지역 – 건물 노후도', notes=(AG.get('basis') or '') + ' 굵은 테두리 · 검은 고리가 본건. 지도 © 국토교통부 브이월드')
+        add_text(s, X0, Y0, W, 0.42, [head], pt=13, color=DARK, bold=True, fill=LIGHT, shape=MSO_SHAPE.ROUNDED_RECTANGLE, margin=0.1, anchor=MSO_ANCHOR.MIDDLE)
+        add_pic(s, img_bytes(AG['src'], base_dir), X0, Y0 + 0.55, W, Y1 - Y0 - 1.05)
+        x = X0
+        for b in AG['bands']:
+            c = str(b.get('color', '#999999')).lstrip('#')
+            sq = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, I(x), I(Y1 - 0.33), I(0.16), I(0.16))
+            sq.fill.solid(); sq.fill.fore_color.rgb = RGBColor.from_string(c.upper()); sq.line.fill.background()
+            label = f"{b.get('name', '')} {b.get('n', 0) / tot * 100:.0f}%"
+            lw = min(3.6, 0.15 + em_width(label) * 10.5 / 72)
+            add_text(s, x + 0.2, Y1 - 0.42, lw, 0.32, [label], pt=10.5, color=INK, margin=0.02)
+            x += 0.2 + lw + 0.1
+
     # ── 물건 현황 (건축물대장 + 매각물건현황) ──
     bk = [('건물명', B.get('name')), ('용도', ' · '.join(x for x in [B.get('mainUse'), B.get('etcUse')] if x)), ('용도지역', B.get('zoning')), ('사용승인', B.get('useAprDay')),
           ('층수 · 구조', ' · '.join(x for x in [B.get('floorsText'), B.get('structure')] if x)), ('세대', B.get('units')), ('주차', B.get('parking')), ('승강기', B.get('elevator')),

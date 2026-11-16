@@ -111,10 +111,13 @@ def main():
     with open(out_path, 'w', encoding='utf-8') as f:
         f.write(html_of(data))
     map_line = fill_maps(out_path, data, html_of, force)
+    age_line = fill_age(out_path, data, html_of, force)
     if '--no-snapshot' not in args:
         prerender(out_path)
     if map_line:
         print(map_line)
+    if age_line:
+        print(age_line)
     print(f'완료: {out_path} ({os.path.getsize(out_path)/1024:.0f} KB)')
 
 
@@ -201,6 +204,7 @@ def fill_maps(path, data, html_of, force):
     if not plan:
         return None
     got, kept, failed, warns = basemap.fill(data, plan, prov)
+    MAP_FAILED[0] = bool(failed)
     for w in warns:
         print(w, file=sys.stderr)
     if got or failed or len(plan) != kept:
@@ -208,6 +212,26 @@ def fill_maps(path, data, html_of, force):
             f.write(html_of(data))
     n = basemap.NAME[prov.name]
     return f'지도 그림: {n} {got}장 받음' + (f' · {kept}장 그대로' if kept else '') + (f' · {failed}장은 구글 지도' if failed else '')
+
+
+MAP_FAILED = [False]     # 바탕 지도를 못 받았으면(접속 · 키 문제) 노후도 지도는 같은 경고를 또 내지 않고 건너뛴다
+
+
+def fill_age(path, data, html_of, force):
+    """빌라 · 근린주택: 건물 노후도 지도(building_age.py)를 넣고 보고서를 다시 쓴다. 출력할 한 줄(없으면 None). 예외를 내지 않는다."""
+    import basemap, building_age
+    if force == 'google' or MAP_FAILED[0] or not building_age.wanted(data) or not has_lat(data):
+        return None
+    prov = basemap.pick('vworld' if force in (None, 'vworld') else force)
+    if prov is None or prov.name != 'vworld':
+        return None
+    line, warns = building_age.fill(data, prov)
+    for w in warns:
+        print(w, file=sys.stderr)
+    if line:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(html_of(data))
+    return line
 
 
 def prerender(path):

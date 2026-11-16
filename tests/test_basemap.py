@@ -26,7 +26,7 @@ FAKE = {
     'meta': {'kind': '물건추천', 'type': '빌라', 'title': '가짜동 가짜빌라 101호', 'author': '테스트', 'generatedAt': '2000-01-01 00:00'},
     'auction': {'caseNo': '2099타경1', 'appraisal': 100000000, 'minPrice': 70000000, 'address': '서울 가짜구 가짜동 1-1', 'lat': LAT, 'lng': LNG},
     'location': {'map': {'markers': [{'lat': 37.5531, 'lng': 126.9741, 'label': '가짜역', 'kind': 'station'}]}},
-    'region': {'ageMap': False,       # 건물 노후도 지도는 tests/test_building_age.py에서 (가짜 지도 서버에는 2D 데이터 API가 없다)
+    'region': {'ageMap': False, 'zoneMap': False,   # 노후도 · 정비구역은 각자 테스트에서 (가짜 지도 서버에는 2D 데이터 API가 없다)
                'map': {'markers': [{'lat': 37.5601, 'lng': 126.9801, 'label': '가짜개발', 'kind': 'issue'}]}},
     'market': {'map': {'markers': [{'lat': 37.5521, 'lng': 126.9701, 'label': '가짜 1층', 'kind': 'rent', 'note': '1,000/50'},
                                    {'lat': 37.5501, 'lng': 126.9731, 'label': '가짜 2층', 'kind': 'sale', 'note': '2억'}]}},

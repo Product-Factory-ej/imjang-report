@@ -658,6 +658,28 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
             add_text(s, x + 0.2, Y1 - 0.42, lw, 0.32, [label], pt=10.5, color=INK, margin=0.02)
             x += 0.2 + lw + 0.1
 
+    # ── 주변 정비구역 (모든 유형 — redev_zones.py가 브이월드 지구단위계획에서 찾아 그린 그림) ──
+    ZN = RG.get('zones') if isinstance(RG.get('zones'), dict) else None
+    if ZN and RG.get('zoneMap') is not False and ZN.get('src') and has(ZN.get('list')):
+        km = f"{(ZN.get('radius') or 2000) / 1000:g}km"
+        keep = lambda z: str(z.get('kind', '')).startswith('존치')
+        dist = lambda d: '구역 안' if d <= 0 else (f'{int(round(d / 10.0)) * 10}m' if d < 1000 else f'{d / 1000:.1f}km')
+        act = [z for z in ZN['list'] if not keep(z)]
+        head = (f"반경 {km} 안 정비 관련 구역 {len(act)}곳 · 가장 가까운 곳 {act[0].get('name', '')} {dist(act[0].get('dist', 0))}"
+                if act else f'반경 {km} 안 정비 관련 구역 없음')
+        s = D.body('해당지역 – 정비구역', notes=(ZN.get('basis') or '') + ' 빨간 점이 본건, 회색은 존치관리구역. 지도 © 국토교통부 브이월드')
+        add_text(s, X0, Y0, W, 0.42, [head], pt=13, color=DARK, bold=True, fill=LIGHT, shape=MSO_SHAPE.ROUNDED_RECTANGLE, margin=0.1, anchor=MSO_ANCHOR.MIDDLE)
+        tw = 3.45
+        pw = W - tw - 0.2
+        ph = min(Y1 - Y0 - 1.0, pw * (ZN.get('h') or 640) / (ZN.get('w') or 988))
+        add_pic(s, img_bytes(ZN['src'], base_dir), X0, Y0 + 0.55, pw, ph)
+        add_text(s, X0, Y0 + 0.62 + ph, pw, 0.4, ['빨간 점 = 본건 · 보라 = 정비 관련 구역 · 회색 = 존치관리구역(정비 제외). '
+                                              '모아타운 · 신속통합기획 후보지는 빠질 수 있어요 — 진행 단계는 구청에서 확인'], pt=10, color=MUTED, margin=0.02)
+        rows = [[str(z.get('no', '')), z.get('name', ''), dist(z.get('dist', 0))] for z in ZN['list'][:12]]
+        add_table(s, X0 + pw + 0.2, Y0 + 0.55, [0.42, tw - 1.2, 0.78], ['번호', '구역', '본건에서'], rows, pt=9.5, num=(2,), center=(0,))
+        if len(ZN['list']) > 12:
+            add_text(s, X0 + pw + 0.2, Y1 - 0.32, tw, 0.3, [f"외 {len(ZN['list']) - 12}곳은 보고서 참고"], pt=9.5, color=MUTED, margin=0.02)
+
     # ── 물건 현황 (건축물대장 + 매각물건현황) ──
     bk = [('건물명', B.get('name')), ('용도', ' · '.join(x for x in [B.get('mainUse'), B.get('etcUse')] if x)), ('용도지역', B.get('zoning')), ('사용승인', B.get('useAprDay')),
           ('층수 · 구조', ' · '.join(x for x in [B.get('floorsText'), B.get('structure')] if x)), ('세대', B.get('units')), ('주차', B.get('parking')), ('승강기', B.get('elevator')),

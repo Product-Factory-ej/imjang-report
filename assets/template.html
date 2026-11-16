@@ -204,6 +204,9 @@ tr.hl td{background:#fffbe6} tr.hl-red td{background:#fdecec} tr.hl-gray td{back
 .age-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px}
 .age-chip i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .age-basis{font-size:12.5px;margin:8px 0 0}
+.zone-no{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#7048e8;color:#fff;font-size:12px;font-weight:700}
+.zone-no.keep{background:#868e96}
+.zone-tbl td:first-child{width:28px;text-align:center}
 .points li{background:var(--soft);border-radius:12px;padding:12px 14px 12px 36px;font-size:14.5px;position:relative}
 .points li:before{content:"✓";position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:var(--brand-d);color:#fff;font-size:11px;text-align:center;line-height:18px;font-weight:800}
 ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
@@ -1071,7 +1074,7 @@ function sRegion(){
     <div class="edit-only"><label class="ed-label">개발 호재 · 이슈</label><div class="issues-ed">${R.issues.map((i, n) => `<div class="row"><input class="ed" data-path="region.issues.${n}.title" value="${esc(i.title || '')}" placeholder="제목 (예: 면목선 경전철)"><textarea class="ed" data-path="region.issues.${n}.desc" rows="2" placeholder="내용 · 일정 · 출처">${esc(i.desc || '')}</textarea><button class="xbtn" data-act="del-issue" data-i="${n}">×</button></div>`).join('')}</div>
     <button class="addbtn" data-act="add-issue" style="margin-top:8px">+ 호재 추가</button></div>`;
   h += bullets(R.notes) + gallery(R.images);
-  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>` + ageCard(R.age));
+  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>` + ageCard(R.age) + zoneCard(R));
 }
 /* 건물 노후도 지도 (빌라 · 근린주택, 빌드 때 building_age.py가 그린 그림) */
 function ageCard(G){
@@ -1084,6 +1087,22 @@ function ageCard(G){
     <div class="age-map"><img src="${G.src}" alt="본건 주변 건물을 사용승인 연수별 색으로 칠한 지도" loading="lazy"></div>
     <div class="age-legend">${lg}</div>
     <p class="muted age-basis">${esc(G.basis || '')} 굵은 테두리가 본건 건물이에요. 지도 © 국토교통부 브이월드</p></div>`;
+}
+/* 주변 정비구역 (모든 유형, 빌드 때 redev_zones.py가 브이월드 지구단위계획에서 찾아 그린 그림) */
+function zoneCard(R){
+  const G = R.zones;
+  if (R.zoneMap === false || !G || !Array.isArray(G.list)) return '';
+  const km = ((G.radius || 2000) / 1000) + 'km';
+  const keep = z => /^존치/.test(z.kind || '');
+  const dist = d => d <= 0 ? '구역 안' : (d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km');
+  const act = G.list.filter(z => !keep(z));
+  const lead = act.length ? `반경 ${km} 안 정비 관련 구역 ${act.length}곳 · 가장 가까운 곳 ${esc(act[0].name)} ${dist(act[0].dist)}` : `반경 ${km} 안 정비 관련 구역 없음`;
+  const rows = G.list.map(z => `<tr><td><span class="zone-no${keep(z) ? ' keep' : ''}">${z.no}</span></td><td>${esc(z.name)}<div class="muted" style="font-size:12.5px">${esc(z.kind || '')}</div></td><td class="num" style="white-space:nowrap">${dist(z.dist)}</td></tr>`).join('');
+  return `<div class="card"><h3>주변 정비구역 <span class="src mcp">브이월드</span></h3>
+    <p class="lead">${lead}</p>
+    ${G.src ? `<div class="age-map"><img src="${G.src}" alt="본건 주변 정비구역 경계와 번호를 그린 지도" loading="lazy"></div>` : ''}
+    ${rows ? `<div class="tbl-wrap" style="margin-top:10px"><table class="zone-tbl"><thead><tr><th>번호</th><th>구역 · 종류</th><th class="num">본건에서</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    <p class="muted age-basis">${esc(G.basis || '')}${G.src ? ' 빨간 점이 본건, 회색은 정비하지 않고 남겨 두는 존치관리구역이에요. 지도 © 국토교통부 브이월드' : ''}</p></div>`;
 }
 function sStatus(){
   const B = S.building;

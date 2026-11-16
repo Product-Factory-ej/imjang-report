@@ -112,12 +112,15 @@ def main():
         f.write(html_of(data))
     map_line = fill_maps(out_path, data, html_of, force)
     age_line = fill_age(out_path, data, html_of, force)
+    zone_line = fill_zones(out_path, data, html_of, force)
     if '--no-snapshot' not in args:
         prerender(out_path)
     if map_line:
         print(map_line)
     if age_line:
         print(age_line)
+    if zone_line:
+        print(zone_line)
     print(f'완료: {out_path} ({os.path.getsize(out_path)/1024:.0f} KB)')
 
 
@@ -226,6 +229,23 @@ def fill_age(path, data, html_of, force):
     if prov is None or prov.name != 'vworld':
         return None
     line, warns = building_age.fill(data, prov)
+    for w in warns:
+        print(w, file=sys.stderr)
+    if line:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(html_of(data))
+    return line
+
+
+def fill_zones(path, data, html_of, force):
+    """모든 유형: 주변 정비구역 지도(redev_zones.py)를 넣고 보고서를 다시 쓴다. 출력할 한 줄(없으면 None). 예외를 내지 않는다."""
+    import basemap, redev_zones
+    if force == 'google' or MAP_FAILED[0] or not redev_zones.wanted(data) or not has_lat(data):
+        return None
+    prov = basemap.pick('vworld' if force in (None, 'vworld') else force)
+    if prov is None or prov.name != 'vworld':
+        return None
+    line, warns = redev_zones.fill(data, prov)
     for w in warns:
         print(w, file=sys.stderr)
     if line:

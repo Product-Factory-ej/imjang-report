@@ -58,6 +58,7 @@
 ## region — 해당지역 조사
 `reason`(투자 선정 이유 한 줄), `issues[] {title, desc}`(호재·이슈), `notes[]`, `images[]`, `map`(location.map과 같은 구조 — 호재 위치는 kind `issue`, 기본 radius 1000)
 - `age` 건물 노후도 지도 — **빌드 스크립트가 채운다(Claude가 쓰지 않는다)**. 빌라 · 근린주택이면 브이월드로 본건 반경 약 500m 건물을 사용승인 연수별 색(30년 이상 빨강 · 20~30년 주황 · 10~20년 초록 · 10년 미만/2017년 이후 신축 추정 파랑)으로 칠한 그림 `{src, center, zoom, w, h, at, for, total, bands[{name, color, n}], self, basis}`. 다른 유형도 넣으려면 `ageMap: true`, 빼려면 `ageMap: false`.
+- `zones` 주변 정비구역 — **빌드 스크립트가 채운다(Claude가 쓰지 않는다)**. 모든 유형에서 브이월드 지구단위계획 중 이름에 재개발 · 재건축 · 정비 · 촉진 · 모아 등이 들어간 구역을 본건 반경 2km에서 찾아 경계 · 번호 지도로 그린 것 `{src, center, zoom, w, h, at, for, radius, list[{no, name, kind, dist(m, 경계까지)}], basis}`. 없으면 src 없이 `list: []`. 빼려면 `zoneMap: false`.
 
 ## building — 건축물대장·토지이용 (출처: 레벨업 MCP)
 `name, mainUse, etcUse, zoning, landArea, totalArea, bcRat, vlRat, floorsText, structure, useAprDay, units, parking, elevator, violation(true/false/생략), violationNote, images[]`

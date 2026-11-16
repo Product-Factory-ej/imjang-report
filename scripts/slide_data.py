@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""발표 슬라이드가 같이 쓰는 자료 읽기 · 계산 · 지도 캡처.
+
+build_slides.py(.pptx)와 build_deck.py(Claude 슬라이드 아티팩트)가 이 파일을 같이 쓴다 — 같은 보고서에서 같은 숫자 · 같은 지도 그림이 나오게.
+python-pptx가 없어도 불러올 수 있다 (필요: pillow, 지도 캡처는 playwright).
+"""
+import base64, io, json, math, os, re, sys
+
+from PIL import Image
+
+
+def has(v):
+    if v is None:
+        return False
+    if isinstance(v, str):
+        return v.strip() != ''
+    if isinstance(v, (list, dict)):
+        return len(v) > 0
+    return True
+
+
+def lines(v):
+    if isinstance(v, list):
+        return [str(x) for x in v if has(x)]
+    return [x for x in str(v or '').split('\n') if x.strip()]
+
+
+def won(n):
+    try:
+        return f'{int(round(float(n))):,}'
+    except (TypeError, ValueError):
+        return '-'
+
+
+def eok(n):
+    try:
+        n = int(round(float(n)))
+    except (TypeError, ValueError):
+        return '-'
+    e, r = divmod(abs(n) // 10000, 10000)
+    s = (f'{e}억' if e else '') + (f' {r:,}만' if r else '')
+    return ('-' if n < 0 else '') + (s.strip() or '0')
+
+
+def pct(v, d=1):
+    return '-' if v is None or not math.isfinite(v) else f'{v * 100:.{d}f}%'
+
+
+# ── 글자 폭 어림 (줄바꿈 · 표 높이 계산용) ──
+def em_width(s):
+    w = 0.0
+    for ch in s:
+        o = ord(ch)
+        if ch == ' ':
+            w += 0.3
+        elif o < 0x80:
+            w += 0.62 if ch.isupper() else 0.55
+        elif 0x2000 <= o <= 0x206F or ch in '·…→←↑↓':
+            w += 0.6
+        else:
+            w += 1.0
+    return w
+
+
+def img_bytes(src, base_dir):
+    if not src:
+        return None
+    if src.startswith('data:image/'):
+        return base64.b64decode(src.split(',', 1)[1])
+    p = src if os.path.isabs(src) else os.path.join(base_dir, src)
+    return open(p, 'rb').read() if os.path.exists(p) else None
+
+
+# ── 지도 캡처 ──
+CREDITS = {}    # 지도 캡처마다 배경 그림 출처 (예: '지도 © 국토교통부 브이월드') — 발표자 노트에 적는다
+
+
+def capture_maps(html_path, out_dir):
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print('[안내] playwright가 없어 지도를 캡처하지 못했어요 — pip install playwright && python3 -m playwright install chromium', file=sys.stderr)
+        return {}
+    import pathlib
+    shots, blank = {}, []
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        pg = b.new_page(viewport={'width': 1180, 'height': 900}, device_scale_factor=1.6)
+        # 보고서 화면은 토스 스타일이지만 슬라이드 지도는 승인된 예전 카드 모양으로 찍는다 (template.html의 html.deck-capture 규칙).
+        # 카드 자리는 처음 그릴 때 정해지므로 <html>이 생기자마자(보고서 스크립트보다 먼저) 붙인다.
+        pg.add_init_script("new MutationObserver((m, o) => { const h = document.documentElement; if (h) { h.classList.add('deck-capture'); o.disconnect(); } }).observe(document, {childList: true});")
+        if os.environ.get('MAP_OFFLINE'):        # 시험용: 인터넷이 막힌 실행 환경 흉내 (지도 타일 · 구글을 받지 못한다)
+            pg.route('**/*', lambda r: r.abort() if r.request.url.startswith('http') else r.continue_())
+        pg.goto(pathlib.Path(html_path).resolve().as_uri())
+        pg.wait_for_timeout(1500)
+        pg.add_style_tag(content='.map-warn{display:none!important}')   # 보고서용 안내 띠(근사 좌표 등)는 발표 캡처에서 뺀다 — 발표자 노트에 적음
+        targets = [('location', '#s-location .stack'), ('rent', '#stack-market-rent'), ('jeonse', '#stack-market-jeonse'),
+                   ('sale', '#stack-market-sale'), ('auction', '#stack-market-auction'), ('comp', '#stack-market-comp')]
+        for key, sel in targets:
+            el = pg.query_selector(sel)
+            if not el:
+                continue
+            el.scroll_into_view_if_needed()
+            pg.wait_for_timeout(2600)            # 지도 타일이 다 올라올 때까지
+            if not el.evaluate("e => !!e.querySelector('.bgimg') || e.querySelectorAll('.vtile img.leaflet-tile-loaded').length > 2"):
+                blank.append(key)                # 파일에 지도 그림이 없고, 이 실행 환경에서는 브이월드 타일도 못 받았다
+            png = el.screenshot()
+            CREDITS[key] = el.evaluate("e => ((e.closest('.mapbox') || e).querySelector('.map-copy') || {}).textContent || ''")
+            im = Image.open(io.BytesIO(png)).convert('RGB')
+            buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86)
+            shots[key] = buf.getvalue()
+        b.close()
+    if blank:
+        print(f'[안내] 슬라이드 지도 {len(blank)}장은 지도 배경 없이 들어갔어요 — 보고서를 브라우저로 열어 [저장]을 누른 파일(지도 그림이 파일에 들어가요)로 '
+              f'다시 만들면 지도가 나와요', file=sys.stderr)
+    return shots
+
+
+# ── 수익률 (보고서 계산식과 같음) ──
+def calc_cases(S):
+    T = S['meta'].get('type', '')
+    commercial = T in ('근린상가', '지식산업센터')
+    DEF = dict(ltv=0.8, rate=0.05, acqRate=0.04 if (commercial or T in ('오피스텔', '근린주택')) else 0.01, eduRatio=0.1, ruralRate=0.002,
+               bond=1000000, legal=1000000, demolition=0, etcCost=0, deposit=0, rent=0, sale=0, taxRate=0.09)
+    DEF.update((S.get('calc') or {}).get('defaults') or {})
+    units = S.get('units') or []
+    appr = sum(u.get('auction', {}).get('appraisal') or 0 for u in units) if units else (S.get('auction') or {}).get('appraisal') or 0
+    out = []
+    for c0 in (S.get('calc') or {}).get('cases') or []:
+        c = dict(DEF); c.update(c0)
+        n = lambda k: float(c.get(k) or 0)
+        r = {}
+        r['loan'] = n('bid') * n('ltv'); r['invest'] = n('bid') - r['loan']; r['bidRate'] = n('bid') / appr if appr else float('nan')
+        r['acqTax'] = n('bid') * n('acqRate'); r['eduTax'] = r['acqTax'] * n('eduRatio'); r['ruralTax'] = n('bid') * n('ruralRate')
+        r['acqTotal'] = r['acqTax'] + r['eduTax'] + r['ruralTax'] + n('bond') + n('legal'); r['etcTotal'] = n('demolition') + n('etcCost')
+        r['monthInt'] = r['loan'] * n('rate') / 12; r['balance'] = r['invest'] + r['acqTotal'] + r['etcTotal']
+        r['totalBuy'] = n('bid') + r['acqTotal'] + r['etcTotal']; r['realInvest'] = r['totalBuy'] - r['loan'] - n('deposit')
+        r['grossYield'] = n('rent') * 12 / (n('bid') - n('deposit')) if n('bid') - n('deposit') > 0 else float('nan')
+        r['netYield'] = (n('rent') - r['monthInt']) * 12 / r['realInvest'] if r['realInvest'] > 0 else float('nan')
+        r['gain'] = n('sale') - r['totalBuy'] if n('sale') else float('nan')
+        r['gainRate'] = r['gain'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['gain']) else float('nan')
+        r['after'] = (r['gain'] * (1 - n('taxRate')) if r['gain'] > 0 else r['gain']) if math.isfinite(r['gain']) else float('nan')
+        r['afterRate'] = r['after'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['after']) else float('nan')
+        out.append((c, r))
+    return out
+
+
+# ── 데이터 읽기 ──
+def load(path):
+    if path.lower().endswith('.json'):
+        return json.load(open(path, encoding='utf-8')), os.path.dirname(os.path.abspath(path)), None
+    html = open(path, encoding='utf-8').read()
+    m = re.search(r'<script id="report-data" type="application/json">(.*?)</script>', html, re.S)
+    if not m:
+        sys.exit('report-data 블록을 찾지 못했어요. 이 스킬로 만든 보고서 HTML인지 확인하세요.')
+    return json.loads(m.group(1).replace('<\\/', '</')), os.path.dirname(os.path.abspath(path)), path
+
+
+BROKER_Q = {
+    '주거': [('expectSale', '예상 매매가'), ('expectRent', '예상 전세 · 월세'), ('investorYield', '투자자들이 찾는 수익률'), ('ownerFloor', '실거주자 매매가 마지노선'),
+             ('investorFloor', '투자자 기준 마지노선'), ('pros', '건물의 장점'), ('cons', '건물의 단점'), ('bestLine', '가장 좋은 라인'), ('rank', '주변 비교 · 선호도'),
+             ('rankWhy', '선호도 이유'), ('buyerDemand', '매수 수요'), ('tenantDemand', '임차 수요'), ('rentTrend', '임대료 추세'), ('opinion', '투자 의견'), ('etc', '기타')],
+    '상업': [('expectDeposit', '예상 보증금'), ('expectRent', '예상 임대료'), ('expectSale', '예상 매매가'), ('mgmtFee', '평당 관리비'), ('tradeYield', '거래 수익률'),
+             ('pros', '건물의 장점'), ('cons', '건물의 단점'), ('floorBiz', '층별 입주 업종'), ('bestLine', '가장 좋은 라인'), ('rank', '선호도 순위'), ('rankWhy', '선호도 이유'),
+             ('opinion', '투자 의견'), ('priceBasis', '가격과 근거'), ('etc', '기타')],
+}
+
+
+def unmark(s):
+    """카드 형광펜 표시(==노랑== ++초록++ ^^하늘^^ !!주황!!)를 뺀 글자 — !!는 짝이 맞을 때만 (보고서 template.html의 plain과 같다)"""
+    return re.sub(r'==|\+\+|\^\^', '', re.sub(r'!!(?=\S)(.+?)(?<=\S)!!', r'\1', str(s or '')))
+
+
+def first_clause(s):
+    s = str(s or '').strip()
+    return s.split(' · ')[0] if s else ''

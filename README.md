@@ -41,13 +41,15 @@
 | `references/schema-field.md` | data.json 규격 — 임장보고서 전용 항목(현장 사진 · 부동산 조사 · 관리실 조사 · 현장 사례 · 인근 낙찰사례) |
 | `assets/template.html` | 보고서 화면 — 토스 스타일 · 파랑 디자인(기본), 렌더링, 편집·저장, 지도, 수익률 계산기 |
 | `assets/leaflet.*` | 지도 라이브러리 (BSD-2) |
-| `scripts/build_all.py` | 자료(data.json 또는 이전 보고서 HTML) [+ patch] → 보고서 HTML [+ 발표 슬라이드]를 명령 하나로 (build_report · build_slides를 부름) |
+| `scripts/build_all.py` | 자료(data.json 또는 이전 보고서 HTML) [+ patch] → 보고서 HTML [+ 발표 슬라이드]를 명령 하나로 (build_report · build_slides · build_deck을 부름) |
 | `scripts/merge_data.py` | data.json에 바뀐 항목만 적은 patch 합치기 (`--diff`로 두 자료의 차이를 patch로) |
 | `scripts/build_report.py` | `data.json` → HTML (이미지 내장, 휴대폰용 정적 미리보기 생성) |
 | `scripts/extract_data.py` | 기존 보고서 HTML → `data.json` |
 | `scripts/extract_appraisal.py` | 감정평가서 PDF → 사진 · 위치도 · 내부구조도 · 요항표 (PyMuPDF · numpy 필요). 글자 없는 스캔본은 쪽 그림에서 사진 칸을 잘라 냄 |
 | `scripts/split_transcript.py` | 클로바노트 녹취 텍스트 → 부동산별 발언(시각) · 금액 언급 정리, 중복 노트 표시 (화면엔 요약, 전문은 `--md` 정리본) |
 | `scripts/build_slides.py` | 보고서 HTML → 스터디 발표 슬라이드(.pptx) — 지도 캡처, 편집 가능한 표 (python-pptx · playwright 필요) |
+| `scripts/build_deck.py` | 보고서 HTML → Claude 슬라이드 아티팩트 파일(deck.json · deck.css · 장 HTML) — 화면에서 바로 고치는 발표 자료. 글 · 표는 글자, 지도 · 사진은 올릴 그림 (pillow · playwright 필요) |
+| `scripts/slide_data.py` | 두 슬라이드 스크립트가 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 |
 | `assets/slides_template.pptx` | 레벨업 스터디 발표 양식 (표지 · 목차 · 섹션 · 본문 · 결론 레이아웃) |
 | `examples/` | 유형별 예시 data.json |
 | `tests/` | 스크립트 테스트 (`python3 -m unittest discover -s tests`) |
@@ -66,6 +68,7 @@ python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json ap
 python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json --photo 18-21 --doc 15-17   # 스캔본: 쪽 번호 직접 지정
 python3 scripts/split_transcript.py 녹취.txt --json transcript.json --md transcript.md   # 클로바노트 녹취를 부동산별로 정리 (화면엔 요약, 전문은 transcript.md)
 python3 scripts/build_slides.py 임장보고서.html 발표.pptx            # 발표 슬라이드만 따로 (지도 캡처는 인터넷 필요, 없으면 --no-maps)
+python3 scripts/build_deck.py 임장보고서.html --out deck/            # Claude 슬라이드 아티팩트 파일 (올리는 순서는 references/slides.md)
 python3 scripts/check_map_key.py                                       # 지도 키 점검 (브이월드 타일 1장 · 네이버 그림 2장)
 python3 -m unittest discover -s tests                                  # 테스트
 ```

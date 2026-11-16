@@ -3,7 +3,7 @@
 실행: python -m unittest discover -s tests -p "test_basemap.py" -v
 playwright · Pillow가 없으면 브라우저가 필요한 시험은 건너뛴다.
 """
-import base64, json, os, re, shutil, subprocess, sys, tempfile, unittest
+import base64, json, os, re, shutil, subprocess, sys, tempfile, time, unittest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'scripts')
@@ -268,6 +268,56 @@ class TestBuild(unittest.TestCase):
         self.srv.mode, self.srv.slow = 'slow', 2.5
         self.fail_case(self.env(NAVER_MAP_CLIENT_ID=NID, NAVER_MAP_CLIENT_SECRET=NSEC, MAP_TIMEOUT='1'), '[경고] 네이버 지도 서버가 1초 안에 답하지 않았어요')
 
+    def all_on(self):
+        """노후도 · 정비구역도 켠 자료 파일"""
+        data = json.loads(json.dumps(FAKE))
+        del data['region']['ageMap'], data['region']['zoneMap']
+        p = os.path.join(self.d, 'all.json')
+        with open(p, 'w', encoding='utf-8') as f:
+            json.dump(data, f, ensure_ascii=False)
+        return p
+
+    def test_timeout_stops_early(self):
+        # 서버가 답하지 않으면 첫 지도에서 그만둔다 — 지도마다 · 노후도 · 정비구역마다 기다려 빌드가 몇 분씩 멈추지 않게
+        self.srv.mode, self.srv.slow = 'slow', 2.5
+        t = time.time()
+        code, o, e, out = self.report(env=self.env(VWORLD_KEY=VW, MAP_TIMEOUT='1'), data=self.all_on())
+        took = time.time() - t
+        self.assertEqual(code, 0, e)
+        self.assertEqual(len([l for l in e.splitlines() if l.startswith('[경고]')]), 1, e)     # 경고는 한 줄 (노후도 · 정비구역이 또 내지 않는다)
+        self.assertIn('답하지 않았어요', e)
+        tiles = [r for r in self.srv.requests if r[0].startswith('/req/wmts/')]
+        self.assertLessEqual(len(tiles), 2 * basemap.WORKERS, len(tiles))                      # 일꾼마다 많아야 2번 (한 번 다시 시도)
+        self.assertEqual([r for r in self.srv.requests if r[0] == '/req/data'], [])             # 노후도 · 정비구역은 요청조차 하지 않는다
+        self.assertLess(took, 25, took)
+
+    # 정비구역 · 노후도: 데이터 API까지 가짜 서버로 끝에서 끝까지
+    def test_zones_and_age(self):
+        def sq(east, north, size=100):      # 본건에서 동쪽 east m · 북쪽 north m에 왼쪽 아래 꼭짓점이 있는 네모
+            x0, y0, x1, y1 = LNG + east * 1.13e-5, LAT + north * 9.05e-6, LNG + (east + size) * 1.13e-5, LAT + (north + size) * 9.05e-6
+            return {'type': 'Polygon', 'coordinates': [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]]}
+        keep = dict(self.srv.data)
+        self.srv.data = {'LT_C_UPISUQ161': [{'geometry': sq(300, 0), 'properties': {'dgm_nm': '가짜9구역'}},
+                                            {'geometry': sq(-50, -50), 'properties': {'dgm_nm': '가짜 생활권중심 지구단위계획구역'}},
+                                            {'geometry': sq(900, 0), 'properties': {'dgm_nm': '가짜1 재정비촉진구역 지구단위계획구역'}}],
+                         'LT_C_SPBD': [{'geometry': sq(-5, -5, 10), 'properties': {'gro_flo_co': '4', 'rd_nm': '가짜로', 'buld_no': '1'}},
+                                       {'geometry': sq(30, 0, 10), 'properties': {'gro_flo_co': '3', 'rd_nm': '가짜로', 'buld_no': '3'}}],
+                         'LT_C_BLDGINFO': [{'geometry': sq(30, 0, 10), 'properties': {'grnd_flr': '3', 'useapr_day': '19600101'}}]}      # 가짜 자료의 기준 연도는 2000년 → 40년
+        try:
+            code, o, e, out = self.report(env=self.env(VWORLD_KEY=VW), data=self.all_on())
+        finally:
+            self.srv.data = keep
+        self.assertEqual(code, 0, e)
+        self.assertNotIn('[경고]', e)
+        self.assertIn('정비구역: 반경 2km 2곳 · 가장 가까운 가짜9구역 300m', o)
+        self.assertIn('건물 노후도: 2동 · 30년 이상 50%', o)
+        R = report_data(out)['region']
+        self.assertEqual([(z['no'], z['name'], z['kind']) for z in R['zones']['list']],
+                         [(1, '가짜9구역', '정비구역'), (2, '가짜1 재정비촉진구역 지구단위계획구역', '재정비촉진')])
+        self.assertEqual(R['zones']['total'], 2)
+        self.assertTrue(R['zones']['src'].startswith('data:image/'))
+        self.assertTrue(R['age']['src'].startswith('data:image/'))
+
     # ⑤ 저장본으로 다시 만들 때: 조건이 같으면 요청 0번, 확대를 바꾸면 그 지도만
     def test_rebuild(self):
         code, o, e, out = self.report(env=self.env(VWORLD_KEY=VW))
@@ -340,6 +390,7 @@ class TestBuild(unittest.TestCase):
         code, o = self.check('vworld', env=self.env(VWORLD_KEY=VW))
         self.assertEqual(code, 0, o)
         self.assertIn('성공: 200 · image/png · 256x256', o)
+        self.assertIn('성공: 건물 2동 받음', o)                       # 노후도 · 정비구역이 쓰는 데이터 API도 점검한다
         code, o = self.check('vworld', env=self.env(VWORLD_KEY='VW-SECRET-WRONG-2'))
         self.assertEqual(code, 1)
         self.assertNotIn('VW-SECRET-WRONG-2', o)

@@ -231,7 +231,8 @@ def main():
         if tmp:
             shutil.rmtree(tmp, ignore_errors=True)
 
-    seen = list(dict.fromkeys(warns))
+    rank = lambda l: 0 if '[경고]' in l and ('지도' in l or '브이월드' in l) else (1 if '[경고]' in l else 2)
+    seen = sorted(dict.fromkeys(warns), key=rank)       # 같은 등급 안에서는 나온 순서 그대로
     if seen:
         print(f'경고 {len(seen)}줄:')
         for line in clip(seen, WARN_LINES):

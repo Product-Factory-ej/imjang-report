@@ -20,8 +20,9 @@ description: "레벨업 경매 스터디의 물건추천·개인 임장보고서
 | 발표 슬라이드만 · 회의 뒤 수정 | `references/slides.md` |
 
 파일 구성:
-- `scripts/` (`<skill>/scripts/`): `build_all.py` 자료 [+ patch] → 보고서 HTML [+ 슬라이드] 한 번에 · `merge_data.py` patch 합치기 · `build_report.py` · `build_slides.py`(build_all이 부른다) · `extract_data.py` 보고서 HTML → data.json · `extract_appraisal.py` 감정평가서 PDF (plan.md 2-2) · `split_transcript.py` 클로바노트 녹취 정리 (field.md 2) · `basemap.py` 지도 배경 그림(build_report가 부른다) · `check_map_key.py` 지도 키 점검. 정확한 옵션은 각 스크립트 맨 위 설명.
+- `scripts/` (`<skill>/scripts/`): `build_all.py` 자료 [+ patch] → 보고서 HTML [+ 슬라이드] 한 번에 · `merge_data.py` patch 합치기 · `build_report.py` · `build_slides.py`(build_all이 부른다) · `extract_data.py` 보고서 HTML → data.json · `extract_appraisal.py` 감정평가서 PDF (plan.md 2-2) · `split_transcript.py` 클로바노트 녹취 정리 (field.md 2) · `basemap.py` 지도 배경 그림 · `building_age.py` 건물 노후도 지도 · `redev_zones.py` 주변 정비구역 지도(셋 다 build_report가 부른다 — 직접 부르지 않는다) · `check_map_key.py` 지도 키 · 접속 점검. 정확한 옵션은 각 스크립트 맨 위 설명.
 - `assets/template.html` — 보고서 화면 (JSON → 렌더링, 편집·저장, 지도, 수익률 계산기) · `assets/leaflet.js`, `assets/leaflet.css` — 지도 라이브러리 (빌드 때 HTML에 내장, BSD-2 라이선스) · `assets/slides_template.pptx` — 레벨업 스터디 발표 양식(표지 · 목차 · 섹션 · 본문 · 결론 레이아웃, 슬라이드 없음 — slides.md)
+- `docs/map-key.md` — 지도 접속 허용 · 키 안내(스터디원용). 스킬 버전: **2026.11.16** (사용자가 버전을 물으면 이 값을 답한다)
 - `examples/` — 유형별 완성 예시 data.json (officetel_banghwa_815 오피스텔 임장보고서, store_samsan_661 근린상가 임장보고서, store_seocho_102185 근린상가 초안, house_myeonmok_5995 근린주택 물건추천, jisan_gimpo_yangchon 지산 2개 호실 임장보고서).
 
 ## 0. 원칙
@@ -53,7 +54,7 @@ description: "레벨업 경매 스터디의 물건추천·개인 임장보고서
 1. 작업 폴더에 `data.json`(임장 후에는 `patch.json`)과 `img/`(첨부 이미지 사본)를 만든다. 이미지 파일명은 내용이 드러나게(`site_01.jpg`, `card_씨티부동산.jpg`). 아이폰 사진(HEIC)은 빌드 때 JPEG로 바뀐다 — `pillow-heif`가 필요하니 없으면 `pip install pillow-heif --break-system-packages`로 먼저 설치한다. 설치가 안 되면 빌드가 그 사진을 빼고 경고를 내므로, 사용자에게 JPG로 다시 올려달라고 한다.
 2. `python3 <skill>/scripts/build_all.py data.json --out "<구분>_<사건번호>_<건물명 또는 동>.html"` (임장 후 · 슬라이드 명령은 field.md 4 · slides.md)
    빌드 스크립트는 헤드리스 브라우저(playwright + Chrome/Chromium)로 보고서 화면을 한 번 그려 HTML 안에 **정적 미리보기**로 넣는다. 스크립트를 실행하지 않는 뷰어(아이폰 '파일' 앱, 카카오톡·메일 미리보기, 안드로이드 HTML 뷰어)에서도 내용이 보이게 하기 위해서다. playwright가 없으면 이 단계만 건너뛰고 안내가 출력된다 — 그때는 `pip install playwright --break-system-packages && python3 -m playwright install chromium` 후 다시 빌드한다.
-   지도 배경은 **브이월드 지도 그림이 기본**이다(빌드할 때 받아 HTML에 넣는다 — 인터넷 없이도 보인다). 받지 못하면 그 지도는 구글 지도로 자동으로 만들어지고 빌드는 멈추지 않는다. 출력에 지도 `[경고]`(키 거절 · 접속 불가 등)가 있으면 그 한 줄을 사용자에게 그대로 전한다. 사용자가 자기 키를 쓰려 하면 `docs/map-key.md`를 안내하고(네이버 지도를 원하면 `--map-provider naver`), 키 값은 답 · 파일 · 명령 출력에 쓰지 않는다(환경변수로만 넘긴다).
+   지도 배경은 **브이월드 지도 그림이 기본**이다(빌드할 때 받아 HTML에 넣는다 — 인터넷 없이도 보인다). 받지 못하면 그 지도는 구글 지도로 자동으로 만들어지고 빌드는 멈추지 않는다. 빌라 · 근린주택의 **건물 노후도 지도**와 모든 유형의 **주변 정비구역 카드**도 같은 브이월드 접속으로 빌드가 자동으로 넣는다(출력 `건물 노후도:` · `정비구역:` 줄 — plan.md 3). 출력에 지도 `[경고]`(키 거절 · 접속 불가 등)가 있으면 그 한 줄을 사용자에게 그대로 전한다. 접속 불가 경고가 나오거나 사용자가 "지도 키 점검" · "브이월드 접속 확인"을 요청하면 `python3 <skill>/scripts/check_map_key.py vworld`를 돌려 결과를 전하고, 실패면 **설정 → 기능(Capabilities) → 도메인 허용 목록**에서 '패키지 관리자만'은 그대로 두고 **추가 허용 도메인**에 `api.vworld.kr`을 넣은 뒤 **새 대화**에서 다시 하라고 안내한다('모든 도메인'은 권하지 않는다). 사용자가 자기 키를 쓰려 하면 `docs/map-key.md`를 안내하고(네이버 지도를 원하면 `--map-provider naver`), 키 값은 답 · 파일 · 명령 출력에 쓰지 않는다(환경변수로만 넘긴다).
 3. 출력의 `경고` 줄 · 실패 줄을 확인한다. 브라우저로 열어 콘솔 오류와 빈 섹션을 보는 확인은 사용자가 요청하거나 경고가 있을 때만 한다.
 4. HTML을 사용자에게 보낸다(SendUserFile). 함께 알려줄 것:
    - 비어 있는 섹션과 그 이유 (예: "최근 6개월 매매 실거래 없음")

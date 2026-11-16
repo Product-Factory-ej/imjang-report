@@ -9,8 +9,9 @@
   srv.mode = 'ok' | '401' | '429' | '500' | 'slow' | 'notimage'   (모든 요청에 적용)
   srv.level_offset = 0  (네이버: 그림을 level − offset 확대 단계로 그린다 — 오프셋 점검 시험용)
   srv.requests → [(path, query dict, headers dict), …]
+  srv.data = {'LT_C_SPBD': [GeoJSON feature, …], …}  (브이월드 2D 데이터 API /req/data — 레이어에 자료가 없으면 NOT_FOUND)
 """
-import io, math, threading, time, urllib.parse
+import io, json, math, threading, time, urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from PIL import Image, ImageDraw
@@ -79,6 +80,9 @@ class FakeMapServer:
         self.slow = 3.0
         self.requests = []
         self.lock = threading.Lock()
+        sq = lambda x, y, d=0.0002: {'type': 'Polygon', 'coordinates': [[[x, y], [x + d, y], [x + d, y + d], [x, y + d], [x, y]]]}
+        self.data = {'LT_C_SPBD': [{'geometry': sq(126.9779, 37.5663), 'properties': {'gro_flo_co': '3', 'rd_nm': '가짜로', 'buld_no': '1'}},
+                                   {'geometry': sq(126.9783, 37.5663), 'properties': {'gro_flo_co': '5', 'rd_nm': '가짜로', 'buld_no': '3'}}]}
         srv = self
 
         class H(BaseHTTPRequestHandler):
@@ -114,6 +118,8 @@ class FakeMapServer:
                     return self.send(int(m), echo.encode(), 'application/json')
                 if u.path.startswith('/req/wmts/1.0.0/'):
                     return self.vworld(u.path)
+                if u.path == '/req/data':
+                    return self.vdata(q)
                 if u.path.startswith('/map-static/v2/raster'):
                     return self.naver(q)
                 self.send(404, b'not found', 'text/plain')
@@ -130,6 +136,16 @@ class FakeMapServer:
                 if layer == 'Satellite':
                     return self.send(200, jpg(im), 'image/jpeg')
                 return self.send(200, png(im), 'image/png')
+
+            def vdata(self, q):
+                js = lambda o: self.send(200, json.dumps({'response': o}, ensure_ascii=False).encode('utf-8'), 'application/json')
+                if q.get('key') != srv.vworld_key:
+                    return js({'status': 'ERROR', 'error': {'level': 2, 'code': 'INVALID_KEY', 'text': '등록되지 않은 인증키입니다.'}})
+                fs = srv.data.get(q.get('data')) or []
+                if not fs:
+                    return js({'status': 'NOT_FOUND'})
+                js({'status': 'OK', 'record': {'total': str(len(fs)), 'current': str(len(fs))}, 'page': {'total': '1', 'current': '1', 'size': '1000'},
+                    'result': {'featureCollection': {'type': 'FeatureCollection', 'features': fs}}})
 
             def naver(self, q):
                 h = {k.lower(): v for k, v in self.headers.items()}

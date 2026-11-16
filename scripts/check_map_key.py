@@ -3,7 +3,7 @@
 
 사용법:
   python3 check_map_key.py            # 보고서 빌드와 같은 규칙으로 고른 제공자
-  python3 check_map_key.py vworld     # 브이월드: 타일 1장 (Referer 없이)
+  python3 check_map_key.py vworld     # 브이월드: 타일 1장 (Referer 없이) + 건물 자료 1건 (노후도 · 정비구역이 쓰는 데이터 API)
   python3 check_map_key.py naver      # 네이버: 그림 1장 + 표시 찍은 그림 1장으로 level · zoom 일치 확인
 
 키는 환경변수(VWORLD_KEY · NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET) 또는 map_config.py에서만 읽고 출력하지 않는다.
@@ -46,6 +46,17 @@ def check_vworld(prov):
     except basemap.MapFail as e:
         return fail(prov, e)
     print(f'성공: 200 · {basemap.mime_of(b)} · {img_size(b)} · {kb(b)} — 표준 XYZ 타일이라 확대 단계는 Leaflet과 같아요')
+    # 건물 노후도 · 정비구역은 타일이 아니라 데이터 API를 쓴다 — 키에 그 API가 빠져 있으면 지도만 되고 두 카드는 안 나온다
+    print('브이월드 데이터 API 1건 (건물 노후도 · 정비구역용)')
+    try:
+        import building_age
+        lat, lng = CITY_HALL
+        n = len(building_age.features('LT_C_SPBD', (lng - 0.0005, lat - 0.0005, lng + 0.0005, lat + 0.0005), prov))
+    except basemap.MapFail as e:
+        fail(prov, e)
+        print('→ 지도 배경은 되지만 건물 노후도 · 정비구역 카드는 빠져요 (자기 키라면 인증키의 활용 API에 2D 데이터 API가 있는지 확인)')
+        return 1
+    print(f'성공: 건물 {n}동 받음 — 건물 노후도 · 정비구역 카드도 만들 수 있어요')
     return 0
 
 

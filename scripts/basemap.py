@@ -10,9 +10,11 @@ S[key].map.bg[id] = {src, by, center, zoom, type, w, h, scale, at} 로 넣는다
   --map-provider vworld|naver|google로 강제할 수 있다 (google이면 그림을 받지 않는다).
 - 키는 환경변수 · map_config에서만 읽는다. 출력 · 오류 · 자료 어디에도 키를 쓰지 않는다(mask로 가린다).
 - 어떤 실패도 예외로 빌드를 멈추지 않는다 — 그 지도만 구글로 남고 경고 한 줄.
+- 접속 불가 · 시간 초과 · 키 거절처럼 서비스 전체가 안 되는 문제가 나면(STATE['down']) 남은 요청은 하지 않는다 —
+  서버가 답하지 않을 때 지도마다 기다려 빌드가 몇 분씩 멈추지 않게. 건물 노후도 · 정비구역도 이 상태를 본다.
 - 시험용: VWORLD_BASE · NAVER_MAP_BASE(가짜 서버 주소), MAP_TIMEOUT(초).
 """
-import base64, concurrent.futures, datetime, io, math, os, socket, urllib.error, urllib.parse, urllib.request
+import base64, concurrent.futures, datetime, http.client, io, math, os, socket, urllib.error, urllib.parse, urllib.request
 
 VWORLD_BASE = 'https://api.vworld.kr/req/wmts/1.0.0'
 NAVER_BASE = 'https://maps.apigw.ntruss.com/map-static/v2/raster'
@@ -37,6 +39,32 @@ class MapFail(Exception):
     def __init__(self, kind, detail='', body=''):
         super().__init__(kind)
         self.kind, self.detail, self.body = kind, detail, body      # body: 응답 본문 앞부분(키는 가림) — 점검 스크립트만 출력
+
+
+# 이번 빌드에서 본 서비스 상태 — down: 남은 요청을 그만둘 이유(kind) · ok: 성공한 요청 수 · slow: 끝내 시간 초과한 요청 수
+STATE = {'down': None, 'detail': '', 'ok': 0, 'slow': 0}
+
+
+def is_down():
+    return STATE['down']
+
+
+def reset_state():
+    STATE.update(down=None, detail='', ok=0, slow=0)
+
+
+def trip(e):
+    """끝내 실패한 요청 e가 서비스 전체 문제면 남은 요청을 그만두게 한다.
+    성공한 요청이 이미 있으면 한두 번의 시간 초과 · 그림 아님은 그 지도만의 문제로 본다."""
+    if STATE['down'] or e.kind not in ('net', 'timeout', 'key', 'nopil'):
+        return
+    if e.kind == 'timeout':
+        STATE['slow'] += 1
+        if STATE['ok'] and STATE['slow'] < 3:
+            return
+    if e.kind == 'key' and STATE['ok']:
+        return
+    STATE.update(down=e.kind, detail=e.detail)
 
 
 class Provider:
@@ -129,10 +157,10 @@ def get(url, headers, prov, image=True):
         if isinstance(r, (socket.timeout, TimeoutError)) or 'timed out' in str(r):
             raise MapFail('timeout') from None
         raise MapFail('net', prov.mask(r)[:120]) from None
-    except (ConnectionError, OSError) as e:
+    except (ConnectionError, OSError, http.client.HTTPException) as e:      # 끊김 · 받다 만 응답도 접속 문제로
         if 'timed out' in str(e):
             raise MapFail('timeout') from None
-        raise MapFail('net', prov.mask(e)[:120]) from None
+        raise MapFail('net', prov.mask(type(e).__name__ + ': ' + str(e))[:120]) from None
     if image and not is_image(body):
         txt = prov.mask(body[:200].decode('utf-8', 'replace')).replace('\n', ' ').strip()[:120]
         # 브이월드는 키 오류를 200 + XML/JSON 본문으로 줄 수 있다 → 키 문제로 본다
@@ -171,12 +199,19 @@ def vworld_tile_url(key, z, x, y, kind, base=None):
 
 
 def get_retry(url, headers, prov, tries=3, image=True):
-    """타일 하나는 가끔 늦거나 끊긴다 — 시간 초과 · 접속 오류 · 429/5xx는 두 번 더 시도한다(키 거절은 바로 실패)."""
+    """타일 하나는 가끔 늦거나 끊긴다 — 접속 오류 · 429/5xx는 두 번, 시간 초과는 한 번 더 시도한다(키 거절은 바로 실패).
+    서비스 전체 문제가 이미 났으면(STATE['down']) 요청하지 않고 바로 실패한다."""
     for i in range(tries):
+        if STATE['down']:
+            raise MapFail(STATE['down'], STATE['detail'])
         try:
-            return get(url, headers, prov, image)
+            body = get(url, headers, prov, image)
+            STATE['ok'] += 1
+            return body
         except MapFail as e:
-            if e.kind not in ('timeout', 'net', 'busy') or i == tries - 1:
+            if e.kind not in ('timeout', 'net', 'busy') or i == tries - 1 or (e.kind == 'timeout' and i >= 1):
+                trip(e)
+                e.tripped = True
                 raise
 
 
@@ -242,15 +277,16 @@ def same(g, p):
 
 def warn_line(prov, kind, detail):
     n, host = NAME[prov.name], HOST[prov.name]
+    allow = f"설정 → 기능(Capabilities) → 도메인 허용 목록의 '추가 허용 도메인'에 {host}"
     if kind == 'key':
         tip = ('키 유효기간(개발키는 만료일이 있어요) · 인증키의 서비스 URL · 활용 API 설정을 확인하세요' if prov.name == 'vworld'
                else '지침의 키 · 콘솔의 Static Map 사용 설정 · 키 유효기간을 확인하세요')
-        return f'[경고] {n} 지도 키가 거절됐어요({detail}) — {tip}'
+        return f'[경고] {n} 지도 키가 거절됐어요({detail}) — {tip}. 키가 맞다면 {allow}이 들어 있는지도 확인하세요'
     if kind == 'net':
-        return (f'[경고] {n} 지도 서버에 접속하지 못했어요 — Claude Desktop 설정 → Capabilities에서 network egress를 켜고 '
-                f'허용 도메인에 {host}을 넣은 뒤 새 대화에서 다시')
+        return f"[경고] {n} 지도 서버에 접속하지 못했어요 — {allow}을 넣은 뒤 새 대화에서 다시 ('모든 도메인'은 권하지 않아요)"
     if kind == 'timeout':
-        return f'[경고] {n} 지도 서버가 {timeout():.0f}초 안에 답하지 않았어요 — 그 지도는 구글 지도로 만들었어요'
+        return (f'[경고] {n} 지도 서버가 {timeout():.0f}초 안에 답하지 않았어요 — 그 지도는 구글 지도로 만들었어요 '
+                f'(잠시 뒤 다시 빌드해 보고, 계속되면 {allow}이 들어 있는지 확인)')
     if kind == 'busy':
         return f'[경고] {n} 지도 서버가 바쁘거나 사용량을 넘었어요({detail}) — 그 지도는 구글 지도로 만들었어요'
     if kind == 'nopil':
@@ -267,14 +303,24 @@ def fill(data, plan, prov, today=None):
     for p in plan:
         ids.setdefault(p['key'], set()).add(p['id'])
     for p in plan:
-        M = data.setdefault(p['key'], {}).setdefault('map', {})
+        D = data.get(p['key'])
+        if not isinstance(D, dict):                     # "location": null 같은 자료도 견딘다
+            D = data[p['key']] = {}
+        M = D.get('map')
+        if not isinstance(M, dict):
+            M = D['map'] = {}
         bg = M.get('bg') if isinstance(M.get('bg'), dict) else {}
         if same(bg.get(p['id']), p):
             kept += 1
             continue
+        if STATE['down']:                               # 서비스 전체 문제 — 남은 지도는 요청하지 않는다 (경고는 이미 한 줄)
+            failed += 1
+            continue
         try:
             body, w, h, scale = (fetch_vworld if prov.name == 'vworld' else fetch_naver)(p, prov)
         except MapFail as e:
+            if not getattr(e, 'tripped', False):        # get_retry를 거치지 않은 실패(네이버 · Pillow 없음)
+                trip(e)
             failed += 1
             line = warn_line(prov, e.kind, e.detail)
             if line not in warns:

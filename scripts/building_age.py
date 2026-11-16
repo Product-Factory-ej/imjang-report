@@ -49,7 +49,7 @@ def features(layer, box, prov):
         try:
             r = json.loads(body.decode('utf-8'))['response']
         except Exception:
-            raise basemap.MapFail('bad', '자료 형식', prov.mask(body[:120].decode('utf-8', 'replace')))
+            raise basemap.MapFail('bad', '자료 형식', prov.mask(body[:300].decode('utf-8', 'replace'))[:120])
         if r.get('status') == 'NOT_FOUND':
             break
         if r.get('status') != 'OK':
@@ -57,8 +57,8 @@ def features(layer, box, prov):
             raise basemap.MapFail('key' if 'KEY' in str(err.get('code', '')).upper() else 'bad', prov.mask(err.get('code', r.get('status')))[:60])
         fs = (((r.get('result') or {}).get('featureCollection') or {}).get('features')) or []
         out += fs
-        total = int((r.get('record') or {}).get('total') or 0)
-        if not fs or len(out) >= total:
+        total = to_int((r.get('record') or {}).get('total'))
+        if not fs or (total and len(out) >= total) or (not total and len(fs) < 1000):     # 전체 수를 안 주면 꽉 찬 쪽이 아닐 때까지
             break
         page += 1
     return out
@@ -68,11 +68,8 @@ def features(layer, box, prov):
 def rings(g):
     c = (g or {}).get('coordinates') or []
     t = (g or {}).get('type')
-    if t == 'Polygon':
-        return [c[0]] if c else []
-    if t == 'MultiPolygon':
-        return [p[0] for p in c if p]
-    return []
+    out = [c[0]] if t == 'Polygon' and c else ([p[0] for p in c if p] if t == 'MultiPolygon' else [])
+    return [r for r in out if isinstance(r, list) and len(r) >= 3]        # 점이 모자란 고리는 버린다 (빈 고리 한 개가 지도 전체를 막지 않게)
 
 
 def centroid(r):
@@ -164,6 +161,14 @@ def classify(spbd, info, year):
     return out
 
 
+def same_spot(spot, lat, lng):
+    """저장된 [위도, 경도]가 지금 본건 위치와 같은가 (값이 이상하면 다르다고 본다)."""
+    try:
+        return abs(float(spot[0]) - lat) < 1e-7 and abs(float(spot[1]) - lng) < 1e-7
+    except (TypeError, ValueError, IndexError, KeyError):
+        return False
+
+
 def find_self(items, data):
     """본건 건물: 도로명주소(○○로 n-m)로 찾고, 없으면 본건 좌표에서 가장 가까운 건물(60m 안)."""
     A = data.get('auction') or {}
@@ -227,12 +232,14 @@ def fill(data, prov, today=None):
         lat, lng = float(A['lat']), float(A['lng'])
     except (KeyError, TypeError, ValueError):
         return None, []
-    R = data.setdefault('region', {})
+    R = data.get('region')
+    if not isinstance(R, dict):                           # "region": null 같은 자료도 견딘다
+        R = data['region'] = {}
     old = R.get('age')
-    if isinstance(old, dict) and old.get('src') and old.get('for') and abs(old['for'][0] - lat) < 1e-7 and abs(old['for'][1] - lng) < 1e-7:
+    if isinstance(old, dict) and old.get('src') and same_spot(old.get('for'), lat, lng):
         return None, []
     today = today or datetime.date.today().isoformat()
-    year = int(str((data.get('meta') or {}).get('generatedAt') or today)[:4])
+    year = year_of((data.get('meta') or {}).get('generatedAt')) or int(today[:4])
     dlng = DLAT / math.cos(math.radians(lat))
     box = (lng - dlng, lat - DLAT, lng + dlng, lat + DLAT)
     try:
@@ -240,7 +247,11 @@ def fill(data, prov, today=None):
         info = features('LT_C_BLDGINFO', box, prov)
         if not spbd:
             return None, ['[안내] 브이월드에 본건 주변 건물 자료가 없어 건물 노후도 지도를 넣지 않았어요']
+        if not info:                                      # 사용승인일 자료가 통째로 없으면 모두 "신축"으로 칠해진다 → 넣지 않는다
+            return None, ['[안내] 브이월드에 본건 주변 사용승인일 자료가 없어 건물 노후도 지도를 넣지 않았어요']
         items = classify(spbd, info, year)
+        if not items:
+            return None, ['[안내] 브이월드 건물 자료에 쓸 수 있는 건물 모양이 없어 건물 노후도 지도를 넣지 않았어요']
         me = find_self(items, data)
         mine = year_of((data.get('building') or {}).get('useAprDay'))
         if me and mine:                                   # 본건은 보고서의 건축물대장 사용승인일로

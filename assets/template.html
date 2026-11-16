@@ -207,6 +207,7 @@ tr.hl td{background:#fffbe6} tr.hl-red td{background:#fdecec} tr.hl-gray td{back
 .zone-no{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#7048e8;color:#fff;font-size:12px;font-weight:700}
 .zone-no.keep{background:#868e96}
 .zone-tbl td:first-child{width:28px;text-align:center}
+@media print{.age-map{break-inside:avoid;break-before:avoid;text-align:center}.age-map img{display:inline-block;width:auto;max-width:100%;max-height:95mm}.mtabs{display:none!important}}  /* 지도 단추 줄은 인쇄하지 않는다 (위쪽 규칙이 뒤의 .mtabs{display:flex}에 덮이던 문제) */
 .points li{background:var(--soft);border-radius:12px;padding:12px 14px 12px 36px;font-size:14.5px;position:relative}
 .points li:before{content:"✓";position:absolute;left:12px;top:12px;width:18px;height:18px;border-radius:50%;background:var(--brand-d);color:#fff;font-size:11px;text-align:center;line-height:18px;font-weight:800}
 ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
@@ -1074,7 +1075,7 @@ function sRegion(){
     <div class="edit-only"><label class="ed-label">개발 호재 · 이슈</label><div class="issues-ed">${R.issues.map((i, n) => `<div class="row"><input class="ed" data-path="region.issues.${n}.title" value="${esc(i.title || '')}" placeholder="제목 (예: 면목선 경전철)"><textarea class="ed" data-path="region.issues.${n}.desc" rows="2" placeholder="내용 · 일정 · 출처">${esc(i.desc || '')}</textarea><button class="xbtn" data-act="del-issue" data-i="${n}">×</button></div>`).join('')}</div>
     <button class="addbtn" data-act="add-issue" style="margin-top:8px">+ 호재 추가</button></div>`;
   h += bullets(R.notes) + gallery(R.images);
-  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>` + ageCard(R.age) + zoneCard(R));
+  part('s-region', '1-3', '해당지역 조사', `<div class="card"><h3>개발 호재와 투자 선정 이유 ${src('user')}</h3>${h}</div>` + (R.ageMap === false ? '' : ageCard(R.age)) + zoneCard(R));
 }
 /* 건물 노후도 지도 (빌라 · 근린주택, 빌드 때 building_age.py가 그린 그림) */
 function ageCard(G){
@@ -1094,9 +1095,13 @@ function zoneCard(R){
   if (R.zoneMap === false || !G || !Array.isArray(G.list)) return '';
   const km = ((G.radius || 2000) / 1000) + 'km';
   const keep = z => /^존치/.test(z.kind || '');
-  const dist = d => d <= 0 ? '구역 안' : (d < 1000 ? Math.round(d / 10) * 10 + 'm' : (d / 1000).toFixed(1) + 'km');
+  const dist = d => d <= 0 ? '구역 안' : (Math.round(d / 10) < 100 ? Math.max(10, Math.round(d / 10) * 10) + 'm' : (d / 1000).toFixed(1) + 'km');
   const act = G.list.filter(z => !keep(z));
-  const lead = act.length ? `반경 ${km} 안 정비 관련 구역 ${act.length}곳 · 가장 가까운 곳 ${esc(act[0].name)} ${dist(act[0].dist)}` : `반경 ${km} 안 정비 관련 구역 없음`;
+  const n = Math.max(G.total || 0, act.length);
+  let lead = !act.length ? `브이월드 자료에서는 반경 ${km} 안 정비 관련 구역을 찾지 못했어요 (없다는 뜻은 아니에요)`
+    : act[0].dist <= 0 ? `본건 위치가 ${esc(act[0].name)} 안이에요 · 반경 ${km} 안 정비 관련 구역 ${n}곳`
+    : `반경 ${km} 안 정비 관련 구역 ${n}곳 · 가장 가까운 곳 ${esc(act[0].name)} ${dist(act[0].dist)}`;
+  if (n > act.length) lead += ` (가까운 ${act.length}곳만 표시)`;
   const rows = G.list.map(z => `<tr><td><span class="zone-no${keep(z) ? ' keep' : ''}">${z.no}</span></td><td>${esc(z.name)}<div class="muted" style="font-size:12.5px">${esc(z.kind || '')}</div></td><td class="num" style="white-space:nowrap">${dist(z.dist)}</td></tr>`).join('');
   return `<div class="card"><h3>주변 정비구역 <span class="src mcp">브이월드</span></h3>
     <p class="lead">${lead}</p>

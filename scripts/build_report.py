@@ -75,8 +75,9 @@ def raw_uri(path, base_dir):
 
 def embed_images(node, base_dir):
     if isinstance(node, dict):
-        if 'zoom' in node and 'center' in node and isinstance(node.get('src'), str) and not node['src'].startswith('data:'):
-            node['src'] = raw_uri(node['src'], base_dir)       # 지도 배경 그림 (map.bg)
+        if ('zoom' in node and 'center' in node and 'w' in node and 'h' in node
+                and isinstance(node.get('src'), str) and not node['src'].startswith('data:')):
+            node['src'] = raw_uri(node['src'], base_dir)       # 지도 배경 그림 (map.bg · region.age · region.zones) — 지도 객체(map)는 w · h가 없다
             return
         for k, v in list(node.items()):
             if k in ('src', 'card') and isinstance(v, str) and not v.startswith('data:') and v.lower().endswith(IMG_EXT):
@@ -206,8 +207,11 @@ def fill_maps(path, data, html_of, force):
         return None
     if not plan:
         return None
-    got, kept, failed, warns = basemap.fill(data, plan, prov)
-    MAP_FAILED[0] = bool(failed)
+    try:
+        got, kept, failed, warns = basemap.fill(data, plan, prov)
+    except Exception as e:      # 어떤 경우에도 지도 때문에 빌드를 멈추지 않는다 (키는 가린다)
+        print(f'[경고] 지도 그림을 넣지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — 구글 지도로 만들었어요', file=sys.stderr)
+        return None
     for w in warns:
         print(w, file=sys.stderr)
     if got or failed or len(plan) != kept:
@@ -217,41 +221,37 @@ def fill_maps(path, data, html_of, force):
     return f'지도 그림: {n} {got}장 받음' + (f' · {kept}장 그대로' if kept else '') + (f' · {failed}장은 구글 지도' if failed else '')
 
 
-MAP_FAILED = [False]     # 바탕 지도를 못 받았으면(접속 · 키 문제) 노후도 지도는 같은 경고를 또 내지 않고 건너뛴다
+def fill_extra(mod, label, path, data, html_of, force):
+    """브이월드 자료로 그리는 카드(건물 노후도 · 정비구역)를 넣고 보고서를 다시 쓴다. 출력할 한 줄(없으면 None). 예외를 내지 않는다.
+    접속 불가 · 시간 초과 · 키 거절이 이미 났으면(basemap.is_down) 같은 경고를 또 내지 않고 건너뛴다."""
+    import basemap
+    if force == 'google' or basemap.is_down() or not mod.wanted(data) or not has_lat(data):
+        return None
+    prov = basemap.pick('vworld' if force in (None, 'vworld') else force)
+    if prov is None or prov.name != 'vworld':
+        return None
+    try:
+        line, warns = mod.fill(data, prov)
+    except Exception as e:      # 어떤 경우에도 빌드를 멈추지 않는다 (키는 가린다)
+        line, warns = None, [f'[경고] {label}를 만들지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — 빼고 만들었어요']
+    for w in warns:
+        print(w, file=sys.stderr)
+    if line:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(html_of(data))
+    return line
 
 
 def fill_age(path, data, html_of, force):
-    """빌라 · 근린주택: 건물 노후도 지도(building_age.py)를 넣고 보고서를 다시 쓴다. 출력할 한 줄(없으면 None). 예외를 내지 않는다."""
-    import basemap, building_age
-    if force == 'google' or MAP_FAILED[0] or not building_age.wanted(data) or not has_lat(data):
-        return None
-    prov = basemap.pick('vworld' if force in (None, 'vworld') else force)
-    if prov is None or prov.name != 'vworld':
-        return None
-    line, warns = building_age.fill(data, prov)
-    for w in warns:
-        print(w, file=sys.stderr)
-    if line:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(html_of(data))
-    return line
+    """빌라 · 근린주택: 건물 노후도 지도(building_age.py)."""
+    import building_age
+    return fill_extra(building_age, '건물 노후도 지도', path, data, html_of, force)
 
 
 def fill_zones(path, data, html_of, force):
-    """모든 유형: 주변 정비구역 지도(redev_zones.py)를 넣고 보고서를 다시 쓴다. 출력할 한 줄(없으면 None). 예외를 내지 않는다."""
-    import basemap, redev_zones
-    if force == 'google' or MAP_FAILED[0] or not redev_zones.wanted(data) or not has_lat(data):
-        return None
-    prov = basemap.pick('vworld' if force in (None, 'vworld') else force)
-    if prov is None or prov.name != 'vworld':
-        return None
-    line, warns = redev_zones.fill(data, prov)
-    for w in warns:
-        print(w, file=sys.stderr)
-    if line:
-        with open(path, 'w', encoding='utf-8') as f:
-            f.write(html_of(data))
-    return line
+    """모든 유형: 주변 정비구역 지도(redev_zones.py)."""
+    import redev_zones
+    return fill_extra(redev_zones, '정비구역 지도', path, data, html_of, force)
 
 
 def prerender(path):

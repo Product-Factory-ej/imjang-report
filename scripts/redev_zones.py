@@ -2,31 +2,35 @@
 """주변 정비구역 지도 — 본건 반경 2km 안의 재개발 · 재건축 · 재정비촉진 등 구역을 경계 · 번호로 그린 그림 (모든 유형).
 
 build_report.py가 부른다(브이월드 키가 있을 때만). 결과는 S.region.zones:
-  {src, center:[위도, 경도], zoom, w, h, at, for:[본건 위도, 경도], radius, list:[{no, name, kind, dist}], basis}
-  주변에 구역이 없으면 src 없이 list: [] (보고서에는 "없음" 한 줄).
+  {v, src, center:[위도, 경도], zoom, w, h, at, for:[본건 위도, 경도], radius, total, list:[{no, name, kind, dist}], basis}
+  찾지 못하면 src 없이 list: [] (보고서에는 "브이월드 자료에서 찾지 못했어요" 한 줄 — 없다는 뜻이 아니다).
 
 - 자료: 브이월드 2D 데이터 API의 지구단위계획(LT_C_UPISUQ161) 중 이름(dgm_nm)에 재개발 · 재건축 · 정비 · 촉진 · 모아 등이
-  들어간 구역. 정비구역만 모은 레이어가 없어서다 — 모아타운 · 신속통합기획 후보지처럼 아직 고시되지 않은 곳은 빠질 수 있다.
+  들어가거나 "장위9구역" · "마포로4구역 제1지구"처럼 번호 붙은 구역 이름인 곳. 정비구역만 모은 레이어가 없어서다 —
+  지정된 구역도 이 자료에 없는 곳이 있고(예: 한남3구역), 모아타운 · 신속통합기획 후보지는 대부분 없다.
 - 거리는 본건에서 구역 경계까지 직선거리(구역 안이면 0).
-- 같은 본건 위치로 이미 만든 결과가 있으면 다시 받지 않는다. 실패해도 예외를 내지 않는다 — 경고 한 줄, 카드 없음.
+- 같은 본건 위치 · 같은 판(VER)으로 이미 만든 결과가 있으면 다시 받지 않는다. 실패해도 예외를 내지 않는다 — 경고 한 줄, 카드 없음.
 - 키는 basemap.Provider로만 다루고 출력 · 자료에 쓰지 않는다. region.zoneMap: false면 넣지 않는다.
 """
 import base64, datetime, math, re
 
 import basemap
-from building_age import centroid, features, inside, probes, rings
+from building_age import centroid, features, inside, probes, same_spot
 
 LAYER = 'LT_C_UPISUQ161'
 RADIUS = 2000                                   # m
 W, H = 988, 640
 ZMIN, ZMAX = 13, 16
 MAX_NO = 15                                     # 번호를 붙여 보여 줄 구역 수
-KEYS = re.compile(r'재개발|재건축|정비|촉진|모아|주거환경|가로주택|소규모주택|도시환경')
-SKIP = re.compile(r'공원')                      # 예: 용산공원정비구역 — 주택 정비가 아님
+VER = 2                                         # 고르는 규칙이 바뀌면 올린다 — 옛 결과(region.zones.v)는 다시 받는다
+# 이름에 정비 관련 말이 있거나, "장위9구역" · "마포로4구역 제1지구" · "서소문구역 제11,12지구"처럼 번호 붙은 구역 이름
+KEYS = re.compile(r'재개발|재건축|재정비|정비구역|정비사업|정비형|모아타운|모아주택|주거환경|가로주택|소규모주택|도시환경'
+                  r'|\d\s?구역|구역\s*제\s*\d')
+SKIP = re.compile(r'공원정비|공원조성|택지|특별계획')   # 예: 용산공원정비구역 · 택지개발지구 — 주택 정비가 아님
 PURPLE, GRAY = (112, 72, 232), (134, 142, 150)
-BASIS = ('브이월드 지구단위계획(도시계획) 구역 중 이름에 재개발 · 재건축 · 정비 · 촉진 · 모아 등이 들어간 곳이에요. '
-         '모아타운 · 신속통합기획 후보지처럼 아직 고시되지 않은 곳은 빠질 수 있고, 진행 단계는 구청 · 정비사업 정보몽땅에서 확인해야 해요. '
-         '거리는 본건에서 구역 경계까지 직선거리예요.')
+BASIS = ('브이월드 지구단위계획(도시계획) 자료에서 이름으로 고른 정비 관련 구역이에요. 지정된 구역도 이 자료에 없는 곳이 있고, '
+         '모아타운 · 신속통합기획 후보지는 대부분 빠져 있어요 — 본건이 구역 안인지는 토지이용계획(토지이음)에서, '
+         '진행 단계는 구청 · 정비사업 정보몽땅에서 꼭 확인하세요. 거리는 본건 위치에서 구역 경계까지 직선거리예요.')
 
 
 def wanted(data):
@@ -54,9 +58,8 @@ def kind_of(name):
 def dist_txt(d):
     if d <= 0:
         return '구역 안'
-    if d < 1000:
-        return f'{int(round(d / 10.0)) * 10}m'
-    return f'{d / 1000:.1f}km'
+    m = max(10, int(d / 10 + 0.5) * 10)           # 보고서 화면(JS Math.round)과 같은 반올림
+    return f'{m}m' if m < 1000 else f'{d / 1000:.1f}km'
 
 
 def meters(lat0):
@@ -65,33 +68,43 @@ def meters(lat0):
     return lambda lng0: (lambda p: ((p[0] - lng0) * kx, (p[1] - lat0) * 110540))
 
 
-def dist_to(rs, lat, lng):
-    """본건에서 구역(여러 고리)까지 가장 짧은 거리(m). 안이면 0."""
-    if any(inside((lng, lat), r) for r in rs):
+def polys_of(g):
+    """GeoJSON Polygon · MultiPolygon → [(바깥 고리, [구멍 고리들])]. 점이 모자란 고리는 버린다."""
+    c = (g or {}).get('coordinates') or []
+    t = (g or {}).get('type')
+    ok = lambda r: isinstance(r, list) and len(r) >= 3
+    return [(p[0], [h for h in p[1:] if ok(h)]) for p in ([c] if t == 'Polygon' else (c if t == 'MultiPolygon' else [])) if p and ok(p[0])]
+
+
+def dist_to(polys, lat, lng):
+    """본건에서 구역(여러 도형)까지 가장 짧은 거리(m). 구역 안이면 0 — 구역에서 빠진 구멍 안은 구역 밖이다."""
+    pt = (lng, lat)
+    if any(inside(pt, outer) and not any(inside(pt, h) for h in holes) for outer, holes in polys):
         return 0.0
     m = meters(lat)(lng)
     best = float('inf')
-    for r in rs:
-        pts = [m(p) for p in r]
-        for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
-            dx, dy = x2 - x1, y2 - y1
-            L = dx * dx + dy * dy
-            t = 0.0 if L == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / L))
-            best = min(best, math.hypot(x1 + t * dx, y1 + t * dy))
+    for outer, holes in polys:
+        for r in [outer] + holes:
+            pts = [m(p) for p in r]
+            for (x1, y1), (x2, y2) in zip(pts, pts[1:] + pts[:1]):
+                dx, dy = x2 - x1, y2 - y1
+                L = dx * dx + dy * dy
+                t = 0.0 if L == 0 else max(0.0, min(1.0, -(x1 * dx + y1 * dy) / L))
+                best = min(best, math.hypot(x1 + t * dx, y1 + t * dy))
     return best
 
 
 def zones_of(feats, lat, lng):
-    """지구단위계획 구역들 → 정비 관련만 이름으로 묶어 가까운 순 [{name, kind, dist, rings}]"""
+    """지구단위계획 구역들 → 정비 관련만 이름으로 묶어 가까운 순 [{name, kind, dist, polys, rings(바깥 고리들)}]"""
     by = {}
     for f in feats:
         name = re.sub(r'\s+', ' ', str((f.get('properties') or {}).get('dgm_nm') or '')).strip()
         if not name or not KEYS.search(name) or SKIP.search(name):
             continue
-        rs = [r for r in rings(f.get('geometry')) if len(r) > 2]
-        if rs:
-            by.setdefault(name, []).extend(rs)
-    out = [{'name': n, 'kind': kind_of(n), 'dist': dist_to(rs, lat, lng), 'rings': rs} for n, rs in by.items()]
+        ps = polys_of(f.get('geometry'))
+        if ps:
+            by.setdefault(name, []).extend(ps)
+    out = [{'name': n, 'kind': kind_of(n), 'dist': dist_to(ps, lat, lng), 'polys': ps, 'rings': [o for o, _ in ps]} for n, ps in by.items()]
     out = [z for z in out if z['dist'] <= RADIUS]
     out.sort(key=lambda z: (is_keep(z), z['dist'], z['name']))      # 존치관리(정비하지 않는 곳)는 뒤로
     return out
@@ -131,10 +144,22 @@ def view_of(lat, lng, zs):
 
 def font(px):
     from PIL import ImageFont
+    for make in (lambda: ImageFont.load_default(size=px),                  # Pillow 10.1부터
+                 lambda: ImageFont.truetype('DejaVuSans-Bold.ttf', px)):   # 그 전 Pillow — 리눅스에 흔한 글꼴
+        try:
+            return make()
+        except Exception:
+            pass
+    return ImageFont.load_default()              # FreeType 없음 → 작은 기본 글꼴
+
+
+def text_center(d, xy, text, font_):
+    """글자를 xy 가운데에 쓴다 (비트맵 기본 글꼴은 anchor를 못 쓰므로 크기를 재서 맞춘다)."""
     try:
-        return ImageFont.load_default(size=px)
-    except TypeError:                            # Pillow 10.1 전
-        return ImageFont.load_default()
+        l, t, r, b = d.textbbox((0, 0), text, font=font_)
+    except Exception:
+        l, t, r, b = 0, 0, 6 * len(text), 11
+    d.text((xy[0] - (l + r) / 2, xy[1] - (t + b) / 2), text, fill=(255, 255, 255, 255), font=font_)
 
 
 def draw(prov, center, zoom, lat, lng, zs):
@@ -146,18 +171,22 @@ def draw(prov, center, zoom, lat, lng, zs):
     cx, cy = basemap.world_px(center[0], center[1], z)
     left, top = round(cx - canvas.size[0] / 2), round(cy - canvas.size[1] / 2)
     xy = lambda p: (basemap.world_px(p[1], p[0], z)[0] - left, basemap.world_px(p[1], p[0], z)[1] - top)
-    ov = Image.new('RGBA', canvas.size, (0, 0, 0, 0))
-    d = ImageDraw.Draw(ov)
-    for zn in reversed(zs):                       # 가까운 구역이 위에 오게
+    img = canvas.convert('RGBA')
+    for zn in reversed(zs):                       # 가까운 구역이 위에 오게. 구역마다 따로 칠해 겹친다 (구멍을 뚫어도 다른 구역은 지워지지 않게)
         col = GRAY if is_keep(zn) else PURPLE
-        for r in zn['rings']:
-            d.polygon([xy(p) for p in r], fill=col + (70,))
-    img = Image.alpha_composite(canvas.convert('RGBA'), ov)
+        ov = Image.new('RGBA', img.size, (0, 0, 0, 0))
+        d = ImageDraw.Draw(ov)
+        for outer, holes in zn['polys']:
+            d.polygon([xy(p) for p in outer], fill=col + (70,))
+            for hole in holes:
+                d.polygon([xy(p) for p in hole], fill=(0, 0, 0, 0))
+        img = Image.alpha_composite(img, ov)
     d = ImageDraw.Draw(img)
     for zn in zs:
         col = GRAY if is_keep(zn) else PURPLE
-        for r in zn['rings']:
-            d.line([xy(p) for p in r] + [xy(r[0])], fill=col + (255,), width=2 * scale)
+        for outer, holes in zn['polys']:
+            for r in [outer] + holes:
+                d.line([xy(p) for p in r] + [xy(r[0])], fill=col + (255,), width=2 * scale)
     F, R = font(15 * scale), 12 * scale
     for zn in zs:
         if not zn.get('no'):
@@ -166,7 +195,7 @@ def draw(prov, center, zoom, lat, lng, zs):
         X, Y = min(max(X, R + 2), img.size[0] - R - 2), min(max(Y, R + 2), img.size[1] - R - 2)
         col = GRAY if is_keep(zn) else PURPLE
         d.ellipse((X - R, Y - R, X + R, Y + R), fill=col + (255,), outline=(255, 255, 255, 255), width=2 * scale)
-        d.text((X, Y), str(zn['no']), fill=(255, 255, 255, 255), font=F, anchor='mm')
+        text_center(d, (X, Y), str(zn['no']), F)
     X, Y = xy((lng, lat))                         # 본건: 흰 테두리 빨간 점
     R1 = 9 * scale
     d.ellipse((X - R1, Y - R1, X + R1, Y + R1), fill=(224, 49, 49, 255), outline=(255, 255, 255, 255), width=3 * scale)
@@ -182,19 +211,23 @@ def fill(data, prov, today=None):
         lat, lng = float(A['lat']), float(A['lng'])
     except (KeyError, TypeError, ValueError):
         return None, []
-    R = data.setdefault('region', {})
+    R = data.get('region')
+    if not isinstance(R, dict):                           # "region": null 같은 자료도 견딘다
+        R = data['region'] = {}
     old = R.get('zones')
-    if isinstance(old, dict) and old.get('for') and abs(old['for'][0] - lat) < 1e-7 and abs(old['for'][1] - lng) < 1e-7:
+    if (isinstance(old, dict) and old.get('v') == VER and old.get('radius') == RADIUS and same_spot(old.get('for'), lat, lng)
+            and (old.get('src') or not old.get('list'))):       # 같은 위치 · 같은 규칙 · 그림도 그대로 있을 때만 다시 받지 않는다
         return None, []
     today = today or datetime.date.today().isoformat()
     dlat = RADIUS / 110540
     dlng = RADIUS / (111320 * math.cos(math.radians(lat)))
     try:
         zs = zones_of(features(LAYER, (lng - dlng, lat - dlat, lng + dlng, lat + dlat), prov), lat, lng)
-        for i, zn in enumerate(zs[:MAX_NO]):
-            zn['no'] = i + 1
+        total = sum(1 for z in zs if not is_keep(z))          # 반경 안 정비 관련 구역 수 (존치관리 빼고, 줄이기 전)
         zs = zs[:MAX_NO]
-        G = {'at': today, 'for': [lat, lng], 'radius': RADIUS, 'basis': BASIS,
+        for i, zn in enumerate(zs):
+            zn['no'] = i + 1
+        G = {'v': VER, 'at': today, 'for': [lat, lng], 'radius': RADIUS, 'total': total, 'basis': BASIS,
              'list': [{'no': z['no'], 'name': z['name'], 'kind': z['kind'], 'dist': round(z['dist'])} for z in zs]}
         if zs:
             center, zoom = view_of(lat, lng, zs)
@@ -208,9 +241,9 @@ def fill(data, prov, today=None):
         return None, [f'[경고] 정비구역 지도를 만들지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]})']
     R['zones'] = G
     km = f'{RADIUS / 1000:g}km'
-    if not zs:
-        return f'정비구역: 반경 {km} 안 없음', []
     act = [z for z in zs if not is_keep(z)]
     if not act:
-        return f'정비구역: 반경 {km} 안 없음 (존치관리구역 {len(zs)}곳만)', []
-    return f'정비구역: 반경 {km} {len(act)}곳 · 가장 가까운 {act[0]["name"]} {dist_txt(act[0]["dist"])}', []
+        return f'정비구역: 브이월드 자료에서 반경 {km} 안 구역을 찾지 못함 (없다는 뜻은 아님 — 토지이용계획으로 확인)', []
+    if act[0]['dist'] <= 0:
+        return f'정비구역: 본건 위치가 {act[0]["name"]} 안 · 반경 {km} {total}곳 (토지이용계획으로 확인 필요)', []
+    return f'정비구역: 반경 {km} {total}곳 · 가장 가까운 {act[0]["name"]} {dist_txt(act[0]["dist"])}', []

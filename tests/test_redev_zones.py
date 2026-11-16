@@ -39,6 +39,22 @@ class TestRedevZones(unittest.TestCase):
         self.assertAlmostEqual(zs[1]['dist'], 300, delta=3)
         self.assertAlmostEqual(zs[2]['dist'], 1000, delta=5)
 
+    def test_numbered_zone_names(self):
+        # 이름에 재개발 · 정비 같은 말이 없어도 번호 붙은 구역 이름은 고른다 (장위9구역 · 마포로4구역 제1지구 …)
+        pick = lambda n: bool(Z.KEYS.search(n)) and not Z.SKIP.search(n)
+        for n in ('장위9구역', '마포로4구역 제1지구', '공덕8구역 지구단위계획구역', '서소문구역 제11,12지구', '서울역-서대문1·2구역 제1지구'):
+            self.assertTrue(pick(n), n)
+        for n in ('지구단위계획구역', '성수동KT부지 제1종지구단위계획구역', '월계2 택지개발지구 지구단위계획구역', '화양1지구 지구단위계획구역',
+                  '신길음1 지구단위계획구역', '한남 지구단위계획구역', '용산공원정비구역 복합시설조성지구', '중화존치관리구역 지구단위계획구역'):
+            self.assertFalse(pick(n), n)
+
+    def test_hole_is_outside(self):
+        # 구역에서 빠진 땅(구멍) 안의 본건은 "구역 안"이 아니다 — 구멍 경계까지의 거리
+        g = square(-500, -500, 1000)
+        g['coordinates'].append(square(-100, -100, 200)['coordinates'][0])
+        zs = Z.zones_of([feat('가나 재개발구역', g)], LAT, LNG)
+        self.assertAlmostEqual(zs[0]['dist'], 100, delta=3)
+
     def test_same_name_merged(self):
         zs = Z.zones_of([feat('가나 재개발구역', square(500, 0)), feat('가나 재개발구역', square(200, 0))], LAT, LNG)
         self.assertEqual(len(zs), 1)
@@ -46,7 +62,7 @@ class TestRedevZones(unittest.TestCase):
         self.assertAlmostEqual(zs[0]['dist'], 200, delta=3)
 
     def test_dist_txt(self):
-        self.assertEqual([Z.dist_txt(d) for d in (0, 347, 999, 1296)], ['구역 안', '350m', '1000m', '1.3km'])
+        self.assertEqual([Z.dist_txt(d) for d in (0, 3, 347, 999, 1296)], ['구역 안', '10m', '350m', '1.0km', '1.3km'])
 
     def test_wanted_and_no_key(self):
         self.assertTrue(Z.wanted({'meta': {'type': '아파트'}}))

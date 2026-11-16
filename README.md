@@ -39,9 +39,8 @@
 | `references/slides.md` | 발표 슬라이드 만들기 · 회의 뒤 다시 만들기 |
 | `references/schema.md` | 보고서 데이터(data.json) 규격 — 공통 · 임장 전 항목 |
 | `references/schema-field.md` | data.json 규격 — 임장보고서 전용 항목(현장 사진 · 부동산 조사 · 관리실 조사 · 현장 사례 · 인근 낙찰사례) |
-| `assets/template.html` | 보고서 화면 — 렌더링, 편집·저장, 지도, 수익률 계산기 |
+| `assets/template.html` | 보고서 화면 — 토스 스타일 · 파랑 디자인(기본), 렌더링, 편집·저장, 지도, 수익률 계산기 |
 | `assets/leaflet.*` | 지도 라이브러리 (BSD-2) |
-| `assets/theme-toss.css` | 토스 스타일 · 파랑 디자인 (시험 중, `--theme toss`로 덧입힘) |
 | `scripts/build_all.py` | 자료(data.json 또는 이전 보고서 HTML) [+ patch] → 보고서 HTML [+ 발표 슬라이드]를 명령 하나로 (build_report · build_slides를 부름) |
 | `scripts/merge_data.py` | data.json에 바뀐 항목만 적은 patch 합치기 (`--diff`로 두 자료의 차이를 patch로) |
 | `scripts/build_report.py` | `data.json` → HTML (이미지 내장, 휴대폰용 정적 미리보기 생성) |
@@ -59,7 +58,6 @@
 pip install pillow pillow-heif pymupdf numpy python-pptx playwright --break-system-packages
 python3 -m playwright install chromium
 python3 scripts/build_all.py data.json --out 물건추천.html                      # 보고서 (build_report.py data.json 물건추천.html 과 같음)
-python3 scripts/build_all.py data.json --out 임장보고서_토스스타일.html --theme toss   # 토스 스타일 · 파랑 (시험 중)
 python3 scripts/build_all.py 물건추천.html --patch patch.json --out 임장보고서.html --slides 발표.pptx   # 임장 후: 바뀐 것만 patch로 → 보고서 + 슬라이드
 python3 scripts/build_all.py 임장보고서.html --slides 발표.pptx                # 편집 모드 저장본 → 슬라이드만
 python3 scripts/merge_data.py data.json patch.json -o merged.json        # patch 합치기만 (-o 없으면 바뀐 곳만 보여 줌)

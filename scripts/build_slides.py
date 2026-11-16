@@ -456,6 +456,9 @@ def capture_maps(html_path, out_dir):
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={'width': 1180, 'height': 900}, device_scale_factor=1.6)
+        # 보고서 화면은 토스 스타일이지만 슬라이드 지도는 승인된 예전 카드 모양으로 찍는다 (template.html의 html.deck-capture 규칙).
+        # 카드 자리는 처음 그릴 때 정해지므로 <html>이 생기자마자(보고서 스크립트보다 먼저) 붙인다.
+        pg.add_init_script("new MutationObserver((m, o) => { const h = document.documentElement; if (h) { h.classList.add('deck-capture'); o.disconnect(); } }).observe(document, {childList: true});")
         pg.goto(pathlib.Path(html_path).resolve().as_uri())
         pg.wait_for_timeout(1500)
         pg.add_style_tag(content='.map-warn{display:none!important}')   # 보고서용 안내 띠(근사 좌표 등)는 발표 캡처에서 뺀다 — 발표자 노트에 적음

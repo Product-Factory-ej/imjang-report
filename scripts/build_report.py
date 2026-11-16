@@ -2,9 +2,10 @@
 """임장보고서 HTML 빌드.
 
 사용법:
-  python3 build_report.py data.json output.html [--template path/to/template.html] [--theme toss] [--no-snapshot]
+  python3 build_report.py data.json output.html [--template path/to/template.html] [--theme 이름] [--no-snapshot]
 
-- --theme toss: assets/theme-toss.css(토스 스타일 · 파랑, 시험 중)를 덧입힌다.
+- 기본 디자인은 토스 스타일 · 파랑이다 (assets/template.html). --theme toss는 옛 명령이 깨지지 않게 받아 두고 안내 한 줄만 낸다.
+- --theme 이름: assets/theme-<이름>.css가 있으면 기본 디자인 위에 덧입힌다 (새 디자인을 시험할 때).
 - --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용).
 
 - data.json 안의 "src" / "card" 값이 로컬 이미지 경로이면 리사이즈(긴 변 1400px) 후 JPEG data URI로 넣는다.
@@ -99,11 +100,13 @@ def main():
                     if os.path.exists(ip):
                         txt = txt.replace(f'images/{img}', 'data:image/png;base64,' + base64.b64encode(open(ip, 'rb').read()).decode())
             html = html.replace(ph, txt)
-    if '--theme' in args:  # 예: --theme toss → assets/theme-toss.css를 덧입힌다
+    if '--theme' in args:  # 예: --theme 이름 → assets/theme-<이름>.css를 덧입힌다
         name = args[args.index('--theme') + 1]
         tp = os.path.join(adir, f'theme-{name}.css')
         if os.path.exists(tp):
             html = html.replace('</head>', f'<style id="theme-{name}">' + open(tp, encoding='utf-8').read() + '</style>\n</head>', 1)
+        elif name == 'toss':  # 토스 스타일은 이제 기본 디자인 — 옛 명령도 그대로 돌게
+            print('토스 스타일이 기본이 됐어요 — 옵션 없이도 같아요')
         else:
             print(f'[경고] 테마 파일 없음: {tp} — 기본 디자인으로 만들어요', file=sys.stderr)
     html = html.replace('/*__DATA__*/', payload)

@@ -10,7 +10,8 @@
 옵션:
   --patch patch.json      바뀐 항목만 적은 patch (규칙은 merge_data.py 맨 위 설명)
   --save-data merged.json 합친 자료를 파일로도 남긴다 (HTML에서 꺼낸 사진은 merged_img/ 폴더에 풀린다)
-  --theme toss · --template t.html · --no-snapshot   → build_report.py로 넘긴다
+  --template t.html · --no-snapshot · --theme 이름  → build_report.py로 넘긴다
+                                                     (디자인은 토스 스타일이 기본 — --theme은 assets/theme-<이름>.css를 시험할 때만)
   --slides-template s.pptx · --no-maps               → build_slides.py로 넘긴다
 
 - 입력이 HTML이면 안의 자료를 꺼내고 사진은 임시 폴더에 풀었다가 다시 넣는다 (용량이 두 번 커지지 않게).
@@ -108,7 +109,7 @@ def main():
     ap.add_argument('--out', help='만들 보고서 HTML')
     ap.add_argument('--slides', help='만들 발표 슬라이드 .pptx')
     ap.add_argument('--save-data', help='합친 자료를 남길 .json')
-    ap.add_argument('--theme')
+    ap.add_argument('--theme', help='assets/theme-<이름>.css를 덧입혀 시험 (토스 스타일은 이미 기본 — --theme toss는 안내만)')
     ap.add_argument('--template')
     ap.add_argument('--no-snapshot', action='store_true')
     ap.add_argument('--slides-template')

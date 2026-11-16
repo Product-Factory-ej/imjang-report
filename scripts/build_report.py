@@ -8,7 +8,7 @@
 - --theme 이름: assets/theme-<이름>.css가 있으면 기본 디자인 위에 덧입힌다 (새 디자인을 시험할 때).
 - --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용). 카드 지도 겹침 검사도 이때 하므로 함께 빠진다.
 - 지도 배경: 환경변수 VWORLD_KEY(브이월드) 또는 NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET(네이버)이 있으면
-  지도마다 그림을 받아 넣는다 (basemap.py). 없거나 실패하면 구글 지도 — 빌드는 실패하지 않는다.
+  지도마다 그림을 받아 넣는다 (basemap.py). 없거나 실패하면 그림 없이 — 보고서 화면이 브라우저에서 브이월드 타일을 바로 불러온다. 빌드는 실패하지 않는다.
   --map-provider로 제공자를 고를 수 있다 (google이면 그림을 받지 않는다).
 
 - data.json 안의 "src" / "card" 값이 로컬 이미지 경로이면 리사이즈(긴 변 1400px) 후 JPEG data URI로 넣는다.
@@ -179,23 +179,23 @@ def open_page(p, path, width=1280):
 
 def fill_maps(path, data, html_of, force):
     """지도 배경 그림(브이월드 · 네이버)을 받아 보고서를 다시 쓴다. 출력할 한 줄(없으면 None)을 돌려준다.
-    키가 없거나 실패해도 예외를 내지 않는다 — 그 지도는 구글 지도로 남는다. 키는 어디에도 쓰지 않는다."""
+    키가 없거나 실패해도 예외를 내지 않는다 — 그 지도는 그림 없이 남고, 보고서를 브라우저로 열 때 브이월드 타일을 불러온다. 키는 어디에도 쓰지 않는다."""
     import basemap
     if force == 'google' or not has_lat(data):
         return None
     prov = basemap.pick(force)
     if prov is None:
         if force in ('vworld', 'naver'):
-            print(f'[안내] {basemap.NAME[force]} 지도 키가 없어 구글 지도로 만들었어요', file=sys.stderr)
+            print(f'[안내] {basemap.NAME[force]} 지도 키가 없어 지도 그림을 넣지 않았어요 — {basemap.LIVE}', file=sys.stderr)
         elif has_bg(data):
             print('[안내] 지도 키가 없어 지도 그림을 새로 받지 않았어요 (있던 그림은 그대로)', file=sys.stderr)
         else:
-            print('[안내] 지도 키가 없어 구글 지도로 만들었어요', file=sys.stderr)
+            print(f'[안내] 지도 키가 없어 지도 그림을 넣지 않았어요 — {basemap.LIVE}', file=sys.stderr)
         return None
     try:
         from playwright.sync_api import sync_playwright
     except ImportError:
-        print(f'[안내] playwright가 없어 {basemap.NAME[prov.name]} 지도 그림을 넣지 못했어요 — 구글 지도로 만들었어요', file=sys.stderr)
+        print(f'[안내] playwright가 없어 {basemap.NAME[prov.name]} 지도 그림을 넣지 못했어요 — {basemap.LIVE}', file=sys.stderr)
         return None
     try:
         with sync_playwright() as p:
@@ -203,14 +203,14 @@ def fill_maps(path, data, html_of, force):
             plan = pg.evaluate('window.__mapPlan ? window.__mapPlan() : []')
             b.close()
     except Exception as e:
-        print(f'[안내] 지도 계획을 꺼내지 못했어요 ({prov.mask(e)[:120]}) — 구글 지도로 만들었어요', file=sys.stderr)
+        print(f'[안내] 지도 계획을 꺼내지 못했어요 ({prov.mask(e)[:120]}) — {basemap.LIVE}', file=sys.stderr)
         return None
     if not plan:
         return None
     try:
         got, kept, failed, warns = basemap.fill(data, plan, prov)
     except Exception as e:      # 어떤 경우에도 지도 때문에 빌드를 멈추지 않는다 (키는 가린다)
-        print(f'[경고] 지도 그림을 넣지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — 구글 지도로 만들었어요', file=sys.stderr)
+        print(f'[경고] 지도 그림을 넣지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — {basemap.LIVE}', file=sys.stderr)
         return None
     for w in warns:
         print(w, file=sys.stderr)
@@ -218,7 +218,7 @@ def fill_maps(path, data, html_of, force):
         with open(path, 'w', encoding='utf-8') as f:
             f.write(html_of(data))
     n = basemap.NAME[prov.name]
-    return f'지도 그림: {n} {got}장 받음' + (f' · {kept}장 그대로' if kept else '') + (f' · {failed}장은 구글 지도' if failed else '')
+    return f'지도 그림: {n} {got}장 받음' + (f' · {kept}장 그대로' if kept else '') + (f' · {failed}장은 그림 없이(브라우저로 열 때 불러와요)' if failed else '')
 
 
 def fill_extra(mod, label, path, data, html_of, force):

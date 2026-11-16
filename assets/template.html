@@ -233,6 +233,8 @@ ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
 /* 지도 배경 그림 (브이월드 · 네이버): 늘이거나 줄이지 않고 가운데를 지도 칸 가운데에 맞춘다 */
 .stack .bgimg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .stack .bgimg img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;display:block;border-radius:0}
+/* 브이월드 타일을 브라우저가 바로 불러오는 배경 (그림이 없을 때) — 자기만의 겹침 순서를 가져 핀 · 카드 아래에 머문다 */
+.stack .vtile{position:absolute;inset:0;z-index:0;pointer-events:none;background:#e8edf0}
 .map-copy{font-size:11px;color:var(--ink3)}
 .sbg{position:relative;overflow:hidden;height:300px;background:#e8edf0}
 .sbg .in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
@@ -578,6 +580,15 @@ function nLink(){ const q = (A.roadAddress || A.address || '').replace(/\s*외\s
    빌드할 때 받은 그림 S[key].map.bg[지도 id]가 지금 지도 상태(중심 · 확대 · 지도/위성)와 같으면 구글 iframe 대신 깐다.
    그림 가운데 = 지도 칸 가운데, 크기 그대로(css w×h) → 핀 층(Leaflet)과 같은 웹 메르카토르 좌표라 화면 폭이 달라도 겹침이 맞는다. */
 const BG_NAME = {vworld: '브이월드', naver: '네이버'}, BG_COPY = {vworld: '지도 © 국토교통부 브이월드', naver: '지도 © NAVER'};
+/* 그림이 없으면 이 파일을 연 브라우저가 브이월드 타일을 바로 불러온다(인터넷 필요 · 키 없음). Claude의 실행 환경은 해외 서버라
+   브이월드가 받지 않아 빌드 때 그림을 못 넣는 경우가 많다 — 한국에서 여는 브라우저는 받을 수 있다. 타일이 안 오면 구글로 바꾼다. */
+const VT = M => M.gview === 'k' ? 'https://xdworld.vworld.kr/2d/Satellite/service/{z}/{x}/{y}.jpeg' : 'https://xdworld.vworld.kr/2d/Base/service/{z}/{x}/{y}.png';
+const VT_MAXZ = 19;
+let VT_DOWN = false;   // 타일을 하나도 못 받았다(오프라인 · 주소 변경) → 이 화면에서는 구글 지도로
+const liveOK = key => !!A.lat && !STATIC && !VT_DOWN && typeof L !== 'undefined' && S[key].map.src !== 'google' && !useKakao(S[key].map);
+const gFrame = (key, cat) => `<iframe class="gmap" src="${gSrc(key, cat ? ZC[cat] : undefined)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>`;
+const vFrame = (key, cat) => `<div class="gmap vtile" data-key="${key}" data-cat="${cat || ''}" title="브이월드 지도"></div>`;
+window.__vtDown = () => VT_DOWN;
 const REF_W = 1280;   // 빌드할 때 지도 계획을 꺼내는 화면 폭 (build_report.py와 같게)
 const bgId = (key, cat) => cat ? key + '-' + cat : key;
 function bgWant(key, cat){ const M = S[key].map; return {center: [+A.lat, +A.lng], zoom: cat ? zCat(cat, REF_W) : zOf(key), type: M.gview === 'k' ? 'k' : 'm'}; }
@@ -591,16 +602,16 @@ function bgFit(key, cat){
 }
 const bgUse = (key, cat) => S[key].map.src !== 'google' && !useKakao(S[key].map) ? bgFit(key, cat) : null;
 const bgAny = key => { const b = S[key].map.bg; return b ? Object.values(b).find(g => g && BG_NAME[g.by]) : null; };
-const bgMsg = key => `${BG_NAME[(bgAny(key) || {}).by] || '지도 그림'} 지도는 보고서를 다시 만들 때 새로 받아요 — 지금은 구글 지도로 보여요`;
+const bgMsg = key => `${BG_NAME[(bgAny(key) || {}).by] || '브이월드'} 지도를 불러오지 못했어요 — 지금은 구글 지도로 보여요 (인터넷 연결을 확인해 주세요)`;
 const mpx = (ll, z) => { const n = 256 * 2 ** z, s = Math.sin(Math.max(-85.0511, Math.min(85.0511, ll[0])) * Math.PI / 180); return [(ll[1] + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
 let BG_USED = new Set(), BG_PREV = new Set(), BG_QUIET = false;
 function bgLayer(key, cat){
   const g = bgUse(key, cat);
-  if (!g) return `<iframe class="gmap" src="${gSrc(key, cat ? ZC[cat] : undefined)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>`;
+  if (!g) return liveOK(key) ? vFrame(key, cat) : gFrame(key, cat);
   BG_USED.add(bgId(key, cat));
   return `<div class="bgimg" data-bg="${bgId(key, cat)}" data-w="${g.w}" data-h="${g.h}"><img src="${g.src}" alt="" style="width:${g.w}px;height:${g.h}px;margin:${-g.h / 2}px 0 0 ${-g.w / 2}px"></div>`;
 }
-const nud = (key, cat) => bgUse(key, cat) ? [0, 0] : [S[key].map.dx || 0, S[key].map.dy || 0];   // 위치 보정은 구글 지도에만
+const nud = (key, cat) => bgUse(key, cat) || liveOK(key) ? [0, 0] : [S[key].map.dx || 0, S[key].map.dy || 0];   // 위치 보정은 구글 지도에만
 /* 스크립트가 꺼진 미리보기: 그림을 높이 300px로 줄여 가운데를 보이고 핀은 % 위치로 */
 function bgStatic(key, g){
   const M = S[key].map, k = Math.min(1, 300 / g.h), c = mpx(g.center, g.zoom), compact = key === 'market';
@@ -623,10 +634,10 @@ function mapSection(key, opt){
   }
   const canOverlay = !!A.lat;
   if (useKakao(M)) return kakaoSection(key, opt);
-  const cm = key === 'market' && cardOn(), imgOn = cm ? shownCats().some(c => bgUse(key, c)) : !!bgUse(key), bgBy = imgOn && (bgAny(key) || {}).by;
+  const cm = key === 'market' && cardOn(), imgOn = (cm ? shownCats().some(c => bgUse(key, c)) : !!bgUse(key)) || liveOK(key), bgBy = imgOn && ((cm ? shownCats().map(c => bgUse(key, c)).find(Boolean) : bgUse(key)) || {by: 'vworld'}).by;
   return `<div class="mapbox">
     <div class="mtabs">
-      ${M.kakao || bgAny(key) ? srcTabs(key, imgOn ? 'img' : 'google') : ''}
+      ${M.kakao || bgAny(key) || canOverlay ? srcTabs(key, imgOn ? 'img' : 'google') : ''}
       <button class="mini ${M.gview !== 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="m">지도</button><button class="mini ${M.gview === 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="k">위성</button>
       <span class="zoombox"><button class="mini" data-act="g-zoom" data-map="${key}" data-d="-1" title="넓게 보기">−</button><span class="muted">확대 ${zOf(key)}</span><button class="mini" data-act="g-zoom" data-map="${key}" data-d="1" title="가깝게 보기">+</button></span>
       ${canOverlay ? `<button class="mini ${hide ? '' : 'on'}" data-act="pins-toggle" data-map="${key}">핀 ${hide ? '보이기' : '숨기기'} (${M.markers.length + 1})</button>` : ''}
@@ -855,7 +866,7 @@ function mapTail(key){
 let CAL = null; // {key, step, refI, self}
 const useKakao = M => !!(M.kakao && M.kakao.key) && M.src !== 'google' && M.src !== 'img';
 const srcTabs = (key, cur) => { const g = bgAny(key), tab = (v, t) => `<button class="mtab ${cur === v ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="${v}">${t}</button>`;
-  return `<span class="srctabs">${g ? tab('img', BG_NAME[g.by]) : ''}${S[key].map.kakao ? tab('kakao', '카카오') : ''}${tab('google', '구글')}</span>`; };
+  return `<span class="srctabs">${g || A.lat ? tab('img', g ? BG_NAME[g.by] : '브이월드') : ''}${S[key].map.kakao ? tab('kakao', '카카오') : ''}${tab('google', '구글')}</span>`; };
 function kLink(){ return A.lat ? `https://map.kakao.com/link/map/${encodeURIComponent(S.meta.pinLabel || '본건')},${A.lat},${A.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(A.roadAddress || A.address || '')}`; }
 function kakaoInput(key){
   const K = S[key].map.kakao;
@@ -955,15 +966,26 @@ function pinTable(M){
 }
 function dist(a, b){ const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
 const fmtD = d => d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm';
+const MOPT = {dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 1};
 function initMaps(){
   MAPS.forEach(m => m.remove()); MAPS = [];
   ['location', 'region', 'market'].forEach(k => { if (useKakao(S[k].map)) initKakao(k); });
   // 그림이 지도 칸보다 작으면(빌드 때보다 넓은 칸) 그 지도만 구글로 — 핀 층은 같은 중심 · 확대라 그대로 맞는다
   document.querySelectorAll('.stack .bgimg').forEach(d => {
     const st = d.parentElement, id = d.dataset.bg, [key, cat] = id.split('-');
-    if (st.clientWidth > +d.dataset.w + 1 || st.clientHeight > +d.dataset.h + 1) { d.outerHTML = `<iframe class="gmap" src="${gSrc(key, cat ? ZC[cat] : undefined)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>`; BG_USED.delete(id); }
+    if (st.clientWidth > +d.dataset.w + 1 || st.clientHeight > +d.dataset.h + 1) { d.outerHTML = liveOK(key) ? vFrame(key, cat) : gFrame(key, cat); BG_USED.delete(id); }
   });
   if (typeof L === 'undefined') return;
+  // 브이월드 타일 배경: 핀 층과 같은 중심 · 같은 확대 단계 · 같은 크기 → 그대로 겹친다. 타일을 하나도 못 받으면 구글 지도로 바꾼다.
+  document.querySelectorAll('.stack .vtile').forEach(d => {
+    const key = d.dataset.key, cat = d.dataset.cat || null, M = S[key].map;
+    const bm = L.map(d, MOPT).setView([+A.lat, +A.lng], cat ? (ZC[cat] || zCat(cat)) : zOf(key));
+    const tl = L.tileLayer(VT(M), {maxZoom: VT_MAXZ, maxNativeZoom: VT_MAXZ, crossOrigin: 'anonymous'}).addTo(bm);
+    let ok = 0, bad = 0;
+    tl.on('tileload', () => { ok++; });
+    tl.on('tileerror', () => { if (++bad >= 2 && !ok && !VT_DOWN) setTimeout(() => { if (!VT_DOWN && !ok) { VT_DOWN = true; BG_QUIET = true; render(); } }, 0); });
+    MAPS.push(bm);
+  });
   const jobs = [];
   ['location', 'region', 'market'].forEach(key => {
     if (key === 'market' && cardOn()) shownCats().forEach(c => jobs.push([key, document.getElementById('map-market-' + c), c]));
@@ -973,7 +995,7 @@ function initMaps(){
     if (!el) return;
     const M = S[key].map, self = [+A.lat, +A.lng];
     // 구글 지도와 같은 중심·같은 확대 단계 → 같은 웹 메르카토르 좌표로 겹쳐진다. 어긋나지 않게 이동·휠 확대는 끈다.
-    const map = L.map(el, {dragging: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false, zoomControl: false, attributionControl: false, zoomAnimation: false, fadeAnimation: false, markerZoomAnimation: false, zoomSnap: 1}).setView(self, cat ? (ZC[cat] || zCat(cat)) : zOf(key));
+    const map = L.map(el, MOPT).setView(self, cat ? (ZC[cat] || zCat(cat)) : zOf(key));
     const icon = (k, big) => L.divIcon({className: '', html: `<div class="pin ${big ? 'self' : ''}" style="background:${(KINDS[k] || KINDS.etc)[1]}"></div>`, iconSize: big ? [22, 22] : [14, 14], iconAnchor: big ? [11, 11] : [7, 7]});
     if (M.radius) { L.circle(self, {radius: +M.radius, color: '#c62828', weight: 2, dashArray: '6 6', fillColor: '#c62828', fillOpacity: .05, interactive: false}).addTo(map);
       L.marker([self[0] + (+M.radius / 111320), self[1]], {icon: L.divIcon({className: '', html: `<span class="rad-lbl">반경 ${fmtD(+M.radius)}</span>`, iconSize: [70, 16], iconAnchor: [35, 16]}), interactive: false}).addTo(map); }
@@ -1407,11 +1429,57 @@ function render(){
   window.scrollTo(0, y);
   // 확대 · 위성 · 본건 위치를 바꿔 그림을 못 쓰게 되면 (구글 탭을 고른 게 아니면) 짧게 알린다
   const had = new Set([...BG_PREV].map(id => id.split('-')[0])), has_ = new Set([...BG_USED].map(id => id.split('-')[0]));
-  const lost = [...had].filter(k => !has_.has(k) && S[k].map.src !== 'google');
+  const lost = [...had].filter(k => !has_.has(k) && S[k].map.src !== 'google' && !liveOK(k));
   if (lost.length && !BG_QUIET) toast(bgMsg(lost[0]));
   BG_PREV = BG_USED; BG_QUIET = false;
 }
 /* 빌드할 때(build_report.py) 지도마다 받아야 할 그림 조건을 꺼낸다 — 기준 화면 폭(REF_W)에서 보기 모드로 그려 잰다 */
+/* ---------- [저장] 때 지도 그림 넣기 ----------
+   이 파일을 연 브라우저가 브이월드 타일을 받아 S[key].map.bg에 그림으로 넣는다 (build_report.py의 basemap.py와 같은 계산).
+   그러면 저장본은 인터넷 없이도 지도가 보이고, 그 파일로 슬라이드를 만들 때도 지도가 들어간다.
+   크기는 넓은 화면(보고서 최대 폭)의 지도 칸 기준 — 휴대폰에서 저장해도 PC · 슬라이드에서 쓸 수 있게. 실패해도 저장은 그대로 한다. */
+const CAP_W = 988, CAP_H = {location: 440, region: 480, market: 440, cat: 640};
+function capPlan(){
+  if (!A.lat) return [];
+  const out = [], add = (key, cat) => { const M = S[key].map; if (M.src === 'google' || useKakao(M)) return; const w = bgWant(key, cat);
+    out.push({id: bgId(key, cat), key, center: w.center, zoom: w.zoom, type: w.type, w: CAP_W, h: cat ? CAP_H.cat : CAP_H[key]}); };
+  add('location'); add('region');
+  if (S.market.map.view === 'card' && S.market.map.markers.length) mCats().forEach(c => add('market', c));
+  add('market');
+  return out;
+}
+const bgSame = (g, p) => !!g && /^data:image\//.test(g.src || '') && Array.isArray(g.center) && Math.abs(g.center[0] - p.center[0]) < 1e-6 && Math.abs(g.center[1] - p.center[1]) < 1e-6
+  && g.zoom === p.zoom && (g.type || 'm') === p.type && g.w >= p.w && g.h >= p.h;
+function loadTile(url, ms){
+  return new Promise((ok, no) => { const im = new Image(); im.crossOrigin = 'anonymous';
+    const t = setTimeout(() => { im.onload = im.onerror = null; no(new Error('timeout')); }, ms);
+    im.onload = () => { clearTimeout(t); ok(im); }; im.onerror = () => { clearTimeout(t); no(new Error('tile')); }; im.src = url; });
+}
+async function bgDraw(p, until){
+  const zz = Math.min(VT_MAXZ, p.zoom + 1), sc = 2 ** (zz - p.zoom), W = p.w * sc, H = p.h * sc, c = mpx(p.center, zz), left = Math.round(c[0] - W / 2), top = Math.round(c[1] - H / 2);
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'); g.fillStyle = '#e8edf0'; g.fillRect(0, 0, W, H);
+  const url = VT({gview: p.type}), jobs = [];
+  for (let y = Math.floor(top / 256); y <= Math.floor((top + H - 1) / 256); y++) for (let x = Math.floor(left / 256); x <= Math.floor((left + W - 1) / 256); x++) jobs.push([x, y]);
+  let i = 0;
+  const run = async () => { while (i < jobs.length) { const [x, y] = jobs[i++], ms = until - Date.now(); if (ms <= 0) throw new Error('timeout');
+    const im = await loadTile(url.replace('{z}', zz).replace('{x}', x).replace('{y}', y), Math.min(ms, 8000)); g.drawImage(im, x * 256 - left, y * 256 - top); } };
+  await Promise.all(Array.from({length: 8}, run));      // 하나라도 못 받으면 이 지도는 넣지 않는다 (부분 그림 금지)
+  return {src: cv.toDataURL('image/jpeg', p.type === 'k' ? .85 : .8), scale: sc};
+}
+async function bgCapture(ms){
+  const plan = capPlan(), until = Date.now() + ms, d = new Date(), today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  let n = 0, done = true;
+  for (const p of plan) {
+    const M = S[p.key].map;
+    if (bgSame(M.bg && M.bg[p.id], p)) continue;
+    try { const r = await bgDraw(p, until); (M.bg = M.bg && typeof M.bg === 'object' ? M.bg : {})[p.id] = {src: r.src, by: 'vworld', center: p.center, zoom: p.zoom, type: p.type, w: p.w, h: p.h, scale: r.scale, at: today}; n++; }
+    catch (e) { done = false; break; }      // 오프라인 · 시간 초과 — 받은 것까지만
+  }
+  if (done) ['location', 'region', 'market'].forEach(key => { const bg = S[key].map.bg; if (bg && typeof bg === 'object') Object.keys(bg).forEach(id => { if (!plan.some(p => p.key === key && p.id === id)) delete bg[id]; }); });
+  return n;
+}
+window.__bgCapture = async ms => { const n = await bgCapture(ms); BG_QUIET = true; render(); return n; };   // 시험용: 받은 뒤 다시 그린다
 window.__mapPlan = () => {
   const e = EDIT, v = S.market.map.view, out = [];
   const add = (key, cat) => {
@@ -1469,6 +1537,12 @@ async function shrinkSnap(html){
   return html;
 }
 async function save(){
+  // 지도 그림이 없거나 지도 조건이 바뀌었으면 브이월드에서 받아 파일에 넣는다 (인터넷이 될 때만 · 못 받아도 저장은 한다)
+  let got = 0;
+  if (navigator.onLine !== false && !VT_DOWN && capPlan().some(p => !bgSame((S[p.key].map.bg || {})[p.id], p))) {
+    toast('지도 그림을 받는 중이에요…');
+    try { got = await bgCapture(15000); } catch (e) { /* 저장은 그대로 */ }
+  }
   S.meta.savedAt = new Date().toLocaleString('ko-KR', {hour12: false}).replace(/\. /g, '.').replace(/\.$/, '');
   const open = '<script id="report-' + 'data" type="application/json">';
   const i = PRISTINE.indexOf(open), j = PRISTINE.indexOf('</' + 'script>', i);
@@ -1480,7 +1554,7 @@ async function save(){
   const name = [S.meta.kind || '임장보고서', String(A.caseNo || '').split(' · ')[0], (S.meta.title || '').slice(0, 20)].filter(has).join('_').replace(/[\\/:*?"<>|\s]+/g, '_') + '.html';
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([html], {type: 'text/html'})); a.download = name; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  DIRTY = false; render(); toast('저장했어요 — 내려받은 파일이 최신본이에요');
+  DIRTY = false; BG_QUIET = true; render(); toast('저장했어요 — 내려받은 파일이 최신본이에요' + (got ? ` · 지도 그림 ${got}장을 파일에 넣었어요` : ''));
 }
 function toast(msg){ let t = document.querySelector('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = msg; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2400); }
 
@@ -1551,7 +1625,7 @@ document.addEventListener('click', e => {
     }
     case 'map-src': {
       const k = b.dataset.map, M = S[k].map;
-      if (b.dataset.v === 'img') { const was = M.src; M.src = 'img'; const ok = k === 'market' && cardOn() ? shownCats().some(c => bgFit(k, c)) : bgFit(k); M.src = was; if (!ok) { toast(bgMsg(k)); break; } }
+      if (b.dataset.v === 'img') VT_DOWN = false;
       M.src = b.dataset.v; CAL = null; if (EDIT) touch(); BG_QUIET = true; render(); break;
     }
     case 'kakao-del': delete S[b.dataset.map].map.kakao; S[b.dataset.map].map.src = 'google'; CAL = null; touch(); render(); break;

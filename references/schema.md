@@ -50,7 +50,7 @@
   - `hidePins` 핀 레이어 숨김 여부, `dx`/`dy` 핀 레이어 위치 보정(px) — 스터디원이 HTML에서 조정
   - 구글 지도는 본건 좌표 중심으로 고정되고 markers·radius가 그 위에 겹쳐진다. 본건에서 각 핀까지 직선거리는 선 위에 자동 표시되므로 note에 거리를 쓰지 않는다
   - `capture`, `captureCaption` 지도 캡처 이미지(카카오맵·네이버지도 등)와 설명 — 지도 아래에 함께 보인다. 스터디원이 편집 모드에서 올릴 수도 있다
-  - `bg` 지도 배경 그림 — **빌드 스크립트가 채운다(Claude가 쓰지 않는다)**. `{"<지도 id>": {src, by, center:[위도, 경도], zoom, type, w, h, scale, at}}`. id: `location` · `region` · `market`(번호 보기) · `market-rent|jeonse|sale`(카드 지도). by `vworld`|`naver`, type `m` 지도 / `k` 위성, w×h는 화면에 보이는 크기(css px, 그림 실제 픽셀은 ×scale). center · zoom · type이 지금 지도 상태(본건 좌표 · gzoom · gview)와 같을 때만 구글 대신 깔린다 — 다르면 구글로 보이고 다음 빌드 때 새로 받는다
+  - `bg` 지도 배경 그림 — **빌드 스크립트(한국 인터넷) 또는 보고서의 [저장](브라우저)이 채운다(Claude가 쓰지 않는다)**. 없으면 보고서 화면이 브이월드 타일을 바로 불러온다. `src: "google"`이면 구글 지도로 보인다. `{"<지도 id>": {src, by, center:[위도, 경도], zoom, type, w, h, scale, at}}`. id: `location` · `region` · `market`(번호 보기) · `market-rent|jeonse|sale`(카드 지도). by `vworld`|`naver`, type `m` 지도 / `k` 위성, w×h는 화면에 보이는 크기(css px, 그림 실제 픽셀은 ×scale). center · zoom · type이 지금 지도 상태(본건 좌표 · gzoom · gview)와 같을 때만 구글 대신 깔린다 — 다르면 구글로 보이고 다음 빌드 때 새로 받는다
   - `src` 배경 고르기(화면 탭): `img` 지도 그림 · `kakao` · `google` (생략하면 카카오 코드가 있으면 카카오, 아니면 맞는 그림이 있으면 그림, 아니면 구글)
 - `images[]` 지도 캡처 등 보조 이미지 (선택)
 카카오맵·네이버지도 링크는 주소로 자동 생성된다.

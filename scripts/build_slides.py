@@ -350,6 +350,16 @@ def block_h(b):
     return h + 0.18
 
 
+def basis_block(b, short=18):
+    """기준점 표 한 개 → stack_blocks 덩어리. 칸 6개 이하에 값이 다 짧으면 폭을 똑같이 나누고 가운데 맞춤,
+    긴 설명 칸이 있거나 칸이 많으면 글자 양대로 폭을 나누고 짧은 칸만 가운데 맞춤."""
+    cols, rows = b.get('cols') or [], b.get('rows') or []
+    lw = [max(em_width(p) for v in [c] + [r[j] if j < len(r) else '' for r in rows] for p in str(v).split('\n')) for j, c in enumerate(cols)]
+    equal = len(cols) <= 6 and all(x <= short for x in lw)
+    return {'title': b.get('title'), 'lead': b.get('lead'), 'cols': cols, 'rows': rows, 'bullets': b.get('bullets'),
+            'widths': [W / len(cols)] * len(cols) if equal else None, 'center': tuple(j for j, x in enumerate(lw) if x <= short)}
+
+
 def stack_blocks(D, title, blocks, notes=None):
     """제목 · 설명 · 표 · 글머리표로 된 작은 덩어리를 한 쪽에 차례로 쌓고, 넘치면 다음 쪽으로."""
     blocks = [b for b in blocks if has(b.get('rows'))]
@@ -778,10 +788,16 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
                       notes=src_note + (' · 회색 = HUG 자기낙찰' if gk else '') + (f' · 노란색 = {sk}' if sk else ''),
                       after=bullet_box([C['note']], 9.5, MUTED) if has(C.get('note')) else None)
     bas = AU.get('basis') if isinstance(AU.get('basis'), list) else ([AU['basis']] if AU.get('basis') else [])
-    if bas:
-        stack_blocks(D, '낙찰 기준점 · 본건 적용', [{'title': b.get('title'), 'cols': b.get('cols'), 'rows': b.get('rows'), 'bullets': b.get('bullets'),
-                                                   'widths': [W / len(b['cols'])] * len(b['cols']), 'center': tuple(range(len(b['cols'])))} for b in bas if b.get('cols')],
-                     notes=src_note)
+    groups = []                          # slide 제목이 같은 표끼리 한 쪽에 (제목이 없으면 '낙찰 기준점 · 본건 적용')
+    for b in bas:
+        if not b.get('cols'):
+            continue
+        t = b.get('slide') or '낙찰 기준점 · 본건 적용'
+        if not groups or groups[-1][0] != t:
+            groups.append((t, []))
+        groups[-1][1].append(basis_block(b))
+    for t, bs in groups:
+        stack_blocks(D, t, bs, notes=src_note)
 
     # ── 부동산 조사 ──
     BR = S.get('brokers') or []

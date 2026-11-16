@@ -21,7 +21,7 @@
 | savedAt | HTML의 저장 버튼이 자동으로 기록. Claude가 쓰지 않는다 |
 
 ## auction — 옥션원 복붙 내용 (출처 태그: 옥션원)
-`lat, lng`(본건 좌표 — 3-1 좌표 찾기 참고. 비어 있으면 지도에 핀이 안 올라가고, 사용자가 HTML 편집 모드의 [본건 위치] 칸에 구글 지도 좌표·링크를 붙여넣어 채울 수 있다), `caseNo, itemNo, court, saleDate, category, address, roadAddress, appraisal, minPrice, bidDeposit, landArea, buildingArea, saleItems, startDate, caseName, owner, debtor, creditor, claimAmount, summary(한 줄 물건설명), photos[{src,caption}]`
+`lat, lng`(본건 좌표 — plan.md 3-1 좌표 찾기 참고. 비어 있으면 지도에 핀이 안 올라가고, 사용자가 HTML 편집 모드의 [본건 위치] 칸에 구글 지도 좌표·링크를 붙여넣어 채울 수 있다), `caseNo, itemNo, court, saleDate, category, address, roadAddress, appraisal, minPrice, bidDeposit, landArea, buildingArea, saleItems, startDate, caseName, owner, debtor, creditor, claimAmount, summary(한 줄 물건설명), photos[{src,caption}]`
 - `rounds[]`: `{round, date, price, result}` — 진행 중인 회차의 result에 "진행"을 넣으면 강조된다
 - `extra[]`: `[["라벨","값"], ...]` 위 키에 없는 정보지 항목
 
@@ -72,8 +72,8 @@
 - `registry[]` `{no, date, kind, holder, amount, note, status}` — note에 "말소기준"이 들어가면 노란 행, status "인수"면 빨간 행
 - `checks[]` 확인할 것
 
-## photos / photoNotes — 현장 사진 (임장보고서만)
-`photos[] {src, caption, memo}`, `photoNotes[]`(현장 전체 메모). 사용자가 HTML 편집 모드에서 직접 올리고 메모할 수 있다.
+## photos · brokers · mgmt — 현장 사진 · 부동산 조사 · 관리실 조사 (임장보고서만)
+schema-field.md. 물건추천에서는 섹션이 숨는다.
 
 ## extraSections[] — 유형별 추가 분석
 `{title, src("field"|"mcp"|"input"|"auction"|"appraisal"), lead, text, kv[[k,v]], table{cols, rows, num[]}, bullets[], images[]}` — 감정평가서 거래사례 · 같은 건물 평가전례 표는 src `"appraisal"`
@@ -95,34 +95,8 @@ images는 편집 모드에서 [+ 이미지 추가]로 더할 수 있다(층 도�
   - 결론 박스: `headline`(월세·임대 지도) · `headlineJeonse`(전세 지도) · `headlineSale`(매매 지도)
   - `memo[]` 첫 번째 지도 오른쪽 위 메모 박스 (작성자 말만. Claude가 결론을 쓰지 않는다)
   - `cx, cy`(카드) · `headPos{rent|jeonse|sale: {x, y}}` · `memoX, memoY` 위치(%) — 스터디원이 편집 모드에서 끌어 옮기면 저장된다. Claude는 쓰지 않는다(자동 배치)
-  - markers[]의 `src: "field"` — 스터디원이 편집 모드에서 지도를 클릭해 추가한 현장 사례. 카드와 번호 표에 주황 "현장" 표시가 붙는다. 편집 모드에서는 클릭한 지도의 종류(월세·임대 / 전세 / 매매)로 들어간다
-- `auctions` **인근 낙찰사례** (보고서 "물건 비교 · 시세 분석"의 카드, 슬라이드 3쪽) — 경매 사이트 · 스터디원 조사 자료
-  `{title, src("user"), source(출처 문장 — 슬라이드 노트), lead(검색 조건), summary{cols, rows}(유형별 요약), bullets[](해석),
-  cases{title, cols, rows, grayKey("HUG" — 이 글자가 든 행을 회색), selfKey(본건 건물명 — 노란 행), note},
-  basis[{title, lead(표 위 한 줄 — 조회 범위 등), cols, rows, bullets[], slide(슬라이드 제목 — 같은 제목끼리 한 쪽에 모은다. 없으면 "낙찰 기준점 · 본건 적용")}](유형별 해석 · 기준점 · 본건 적용 · 낙찰 물건 실거래 표 — 표마다 해석)}`
-- `field[]` **현장 조사 사례 표** (출처: 현장 조사) — 임장 · 중개사에게 들은 시세를 스터디원이 편집 모드 [+ 사례 추가]로 적는다. 지도 위치를 몰라도 된다.
-  `{type("월세"|"전세"|"매매", 상업용은 "임대"|"매매"), place, spec(면적·업종), price, source(부동산 이름·현장), date, memo}`. 사용자가 임장 내용을 말로 주면 Claude도 여기에 넣는다
+  - 현장 사례 핀(`src: "field"`) · 인근 낙찰사례(`auctions`) · 현장 조사 사례 표(`field`)는 schema-field.md
 - 아래는 번호 보기 설명 (location.map과 같은 구조, 기본 확대 17~18). kind는 `rent` 월세·임대 사례 · `jeonse` 전세 사례 · `sale` 매매·실거래 · `comp` 기타 비교 물건(카드 지도에서는 월세·임대 지도에 들어감). 핀은 번호로 표시되고 지도 아래 번호표(위치·내용·본건에서 거리)가 자동으로 붙는다. 같은 지번 · 같은 종류의 여러 매물은 핀 하나로 합치고 note에 "1층 3,000/220 · 2층 3,000/180"처럼 이어 쓴다. radius는 보통 생략
-
-## brokers[] — 부동산 조사 (임장보고서만)
-부동산 1곳 = 비교표의 한 열. HTML 편집 모드에서 "+ 부동산 추가"로 열을 늘릴 수 있다.
-`{name, phone, addr, attitude, field, note, card(명함 이미지), targetText(조사 대상: 번지·층·면적·업종, 여러 줄), recosText(추천 물건, 한 줄에 하나), brief{sale, rent, comment}, answers{}}`
-- `brief` 한 줄 요약(예상 매매가 · 예상 전세 · 월세 · 핵심 코멘트) — 부동산 조사 맨 위 "방문 부동산 의견 종합" 표와 슬라이드 의견 종합 쪽. 비어 있으면 슬라이드는 answers 첫 문장을 쓴다
-- 최상위 `brokerNotes[]` — 의견 종합 표 아래 종합 의견(작성자 판단 · 실거래 확인)
-(예전 형식 `target[[k,v]]`, `recos[{...}]`도 읽을 때 자동으로 텍스트로 바뀐다)
-
-answers 키 — **주거용** (아파트·오피스텔·근린주택):
-`expectSale` 예상 매매가 · `expectRent` 예상 전세·월세 · `investorYield` 투자자 수익률 · `ownerFloor` 실거주자 매매가 마지노선 · `investorFloor` 투자자 기준 마지노선 · `pros` · `cons` · `bestLine` 가장 좋은 라인 · `rank` 비교 단지 대비 선호도 · `rankWhy` · `buyerDemand` 매수 수요 · `tenantDemand` 임차 수요 · `rentTrend` 임대료 추세 · `opinion` 투자 의견 · `etc`
-
-answers 키 — **상업용** (근린상가·지산):
-`expectDeposit` 예상 보증금 · `expectRent` 예상 임대료 · `expectSale` 예상 매매가 · `mgmtFee` 평당 관리비 · `tradeYield` 거래 수익률 · `pros` · `cons` · `floorBiz` 층별 입주 업종(지산만) · `bestLine` · `rank` 선호도 순위 · `rankWhy` · `opinion` · `priceBasis` 부동산이 생각하는 가격과 근거 · `etc`
-
-중개사가 답하지 않은 질문은 키를 빼면 "답변 없음"으로 표시된다.
-
-녹취(클로바노트)로 채울 때는 답변 끝에 근거 시각을 붙인다: `"2억 2천 이상은 못 받는다 (00:35)"`, `"... (02:21~02:46, 05:38)"`. 받아쓰기가 불분명한 숫자는 원문을 따옴표로 남기고 "확인 필요". 녹취 길이 · 녹취 상태(통화 섞임, 중복 노트)는 `note`에.
-
-## mgmt — 임대차 · 관리실 조사 (임장보고서만, 모든 유형)
-`answers{unpaid 미납 관리비, fee 관리비 수준, occupy 점유·임대차 현황, vacancy 공실률·임대 분위기, parking 주차, rules 관리 규약·공사 제한, etc 기타}`, `notes[]`. 빈 키는 "조사 안 함"으로 보인다.
 
 ## calc — 수익률 계산
 - `defaults{}` 모든 Case 공통 값. 생략 시 기본값:

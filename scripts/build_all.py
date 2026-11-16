@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""자료(data.json 또는 이전 보고서 HTML) [+ patch] → 보고서 HTML [+ 발표 슬라이드] 를 명령 하나로.
+
+사용법:
+  python3 build_all.py data.json --out 보고서.html [--slides 발표.pptx]                     # 임장 전
+  python3 build_all.py 물건추천.html --patch patch.json --out 임장보고서.html --slides 발표.pptx  # 임장 후 한 번에
+  python3 build_all.py data.json --patch patch.json --out 임장보고서.html --slides 발표.pptx      # 같은 일, 자료 파일에서
+  python3 build_all.py 임장보고서.html --slides 발표.pptx                                   # 편집 모드에서 저장한 HTML → 슬라이드만
+
+옵션:
+  --patch patch.json      바뀐 항목만 적은 patch (규칙은 merge_data.py 맨 위 설명)
+  --save-data merged.json 합친 자료를 파일로도 남긴다 (HTML에서 꺼낸 사진은 merged_img/ 폴더에 풀린다)
+  --theme toss · --template t.html · --no-snapshot   → build_report.py로 넘긴다
+  --slides-template s.pptx · --no-maps               → build_slides.py로 넘긴다
+
+- 입력이 HTML이면 안의 자료를 꺼내고 사진은 임시 폴더에 풀었다가 다시 넣는다 (용량이 두 번 커지지 않게).
+- 이미지 경로(src · card): data.json 안의 것은 data.json 폴더 기준, patch 안의 것은 **patch 파일 폴더 기준**(또는 절대 경로).
+- 생성 시각(meta.generatedAt): 입력이 HTML이거나 --patch가 있으면 새로 찍는다 (patch가 직접 주면 그 값).
+  data.json만 주면 지금처럼 파일 그대로. --save-data로 남기는 자료에는 넣지 않는다.
+- 지도 캡처가 실패하면 --no-maps로 한 번 더 만든다 (지도 자리에 사례 표).
+- 실제 일은 build_report.py · build_slides.py가 하고, 이 스크립트는 순서대로 부르고 출력을 짧게 줄인다.
+"""
+import argparse, json, os, re, shutil, subprocess, sys, tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from extract_data import NoReportData, extract  # noqa: E402  — HTML 자료 꺼내기는 extract_data.py 한 곳에만
+from merge_data import PatchError, changes, clip, load_json, merge  # noqa: E402
+
+IMG_EXT = ('.png', '.jpg', '.jpeg', '.webp', '.gif', '.bmp', '.heic', '.heif')   # build_report.py와 같게
+SUMMARY_LINES = 10
+WARN_LINES = 6
+
+
+class StepError(Exception):
+    """어느 단계에서 왜 실패했는지 — 한국어 한 줄."""
+
+
+def is_img(k, v):
+    return k in ('src', 'card') and isinstance(v, str) and not v.startswith('data:') and v.lower().endswith(IMG_EXT)
+
+
+def map_images(node, fn):
+    """src · card 이미지 경로를 fn(경로)로 바꾼다 (연산 객체 $append · $set 안까지)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            if is_img(k, v):
+                node[k] = fn(v)
+            else:
+                map_images(v, fn)
+    elif isinstance(node, list):
+        for x in node:
+            map_images(x, fn)
+
+
+def absolutize(node, base_dir):
+    map_images(node, lambda p: p if os.path.isabs(p) else os.path.normpath(os.path.join(base_dir, p)))
+
+
+def relativize(node, to_dir):
+    def rel(p):
+        try:
+            return os.path.relpath(p, to_dir).replace('\\', '/')
+        except ValueError:          # Windows에서 드라이브가 다르면 절대 경로 그대로
+            return p
+    map_images(node, rel)
+
+
+def run(step, script, args):
+    """하위 스크립트를 부르고 (표준출력, 경고 줄들)을 돌려준다. 실패하면 StepError."""
+    env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')
+    p = subprocess.run([sys.executable, os.path.join(HERE, script)] + args, capture_output=True, env=env)
+    out = p.stdout.decode('utf-8', 'replace')
+    err = p.stderr.decode('utf-8', 'replace')
+    if p.returncode != 0:
+        raise StepError(f'{step}: {reason(err + chr(10) + out, p.returncode)}')
+    warns = [l.strip() for l in err.splitlines() if l.strip().startswith('[')]
+    return out, warns
+
+
+def reason(text, code, width=160):
+    """하위 스크립트 출력에서 실패 이유 한 줄 — 'XxxError: …' 줄을 먼저, 없으면 글자가 있는 마지막 줄."""
+    lines = [l.strip(' ║╔╗╚╝═│─\t') for l in text.splitlines()]
+    lines = [l for l in lines if l]
+    pick = next((l for l in reversed(lines) if re.match(r'^[\w.]*(Error|Exception)\b', l)), None) or (lines[-1] if lines else f'종료 코드 {code}')
+    return pick if len(pick) <= width else pick[:width] + '…'
+
+
+def drop_generated(data):
+    meta = data.get('meta') if isinstance(data, dict) else None
+    if isinstance(meta, dict):
+        meta.pop('generatedAt', None)
+
+
+def kb(path):
+    return f'{os.path.getsize(path) / 1024:,.0f} KB'
+
+
+def main():
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except AttributeError:
+        pass
+    ap = argparse.ArgumentParser(description='자료 [+ patch] → 보고서 HTML [+ 발표 슬라이드] 한 번에')
+    ap.add_argument('input', help='data.json 또는 이전 보고서 .html')
+    ap.add_argument('--patch', help='바뀐 항목만 적은 patch.json')
+    ap.add_argument('--out', help='만들 보고서 HTML')
+    ap.add_argument('--slides', help='만들 발표 슬라이드 .pptx')
+    ap.add_argument('--save-data', help='합친 자료를 남길 .json')
+    ap.add_argument('--theme')
+    ap.add_argument('--template')
+    ap.add_argument('--no-snapshot', action='store_true')
+    ap.add_argument('--slides-template')
+    ap.add_argument('--no-maps', action='store_true')
+    a = ap.parse_args()
+
+    warns, tmp = [], None
+    try:
+        src = a.input
+        if not os.path.exists(src):
+            raise StepError(f'입력 파일이 없어요: {src}')
+        is_html = src.lower().endswith(('.html', '.htm'))
+        if not is_html and not src.lower().endswith('.json'):
+            raise StepError(f'입력은 .json 또는 .html이어야 해요: {src}')
+        for opt, path in (('--patch', a.patch), ('--template', a.template), ('--slides-template', a.slides_template)):
+            if path and not os.path.exists(path):
+                raise StepError(f'{opt} 파일이 없어요: {path}')
+        if not (a.out or a.slides or a.save_data):
+            raise StepError('할 일이 없어요 — --out(보고서) · --slides(슬라이드) · --save-data 중 하나는 주세요')
+        tmp = tempfile.mkdtemp(prefix='imjang_build_')
+
+        # 1) 슬라이드만 다시 (HTML 그대로)
+        report_html = None
+        if is_html and not (a.patch or a.out or a.save_data):
+            report_html = src
+        else:
+            # 2) 자료 읽기
+            data_file = None                       # build_report에 그대로 넘길 원래 파일 (json + patch 없음일 때)
+            if is_html:
+                img_dir = (os.path.splitext(os.path.abspath(a.save_data))[0] + '_img') if a.save_data else os.path.join(tmp, 'img')
+                try:
+                    data, n_img = extract(src, img_dir)        # rel_to 없음 → 사진 경로는 절대 경로
+                except NoReportData as e:
+                    raise StepError(f'자료 꺼내기: {e} ({src})') from None
+                print(f'자료 꺼냄: {os.path.basename(src)} · 사진 {n_img}장')
+            else:
+                try:
+                    data = load_json(src, '자료')
+                except PatchError as e:
+                    raise StepError(f'자료 읽기: {e}') from None
+                absolutize(data, os.path.dirname(os.path.abspath(src)))
+                if not a.patch:
+                    data_file = src
+
+            # 생성 시각: HTML에서 다시 만들거나 patch가 있으면 새로 찍는다 (build_report가 비어 있으면 지금 시각을 넣는다).
+            # patch가 meta.generatedAt을 직접 주면 그 값이 남는다. data.json만이면 파일을 그대로 넘기니 해당 없음.
+            if is_html or a.patch:
+                drop_generated(data)
+
+            # 3) patch 합치기
+            if a.patch:
+                try:
+                    patch = load_json(a.patch, 'patch')
+                    absolutize(patch, os.path.dirname(os.path.abspath(a.patch)))
+                    merged = merge(data, patch)
+                except PatchError as e:
+                    raise StepError(f'patch 합치기: {e}') from None
+                ch = changes(data, merged)
+                print(f'patch 적용: 바뀐 곳 {len(ch)}곳')
+                for line in clip(ch, SUMMARY_LINES):
+                    print('  ' + line)
+                data, data_file = merged, None
+
+            if data_file is None:
+                data_file = os.path.join(tmp, 'data.json')
+                with open(data_file, 'w', encoding='utf-8') as f:
+                    json.dump(data, f, ensure_ascii=False)
+
+            # 4) 합친 자료 남기기
+            if a.save_data:
+                saved = json.loads(json.dumps(data))
+                drop_generated(saved)                # 다음 빌드가 옛 시각을 물려받지 않게
+                relativize(saved, os.path.dirname(os.path.abspath(a.save_data)))
+                with open(a.save_data, 'w', encoding='utf-8') as f:
+                    json.dump(saved, f, ensure_ascii=False, indent=2)
+                print(f'자료: {a.save_data}')
+
+            # 5) 보고서
+            if a.out or a.slides:
+                report_html = a.out or os.path.join(tmp, 'report.html')
+                opts = []
+                if a.template:
+                    opts += ['--template', a.template]
+                if a.theme:
+                    opts += ['--theme', a.theme]
+                if a.no_snapshot or not a.out:      # 슬라이드용 임시 보고서는 미리보기 화면이 필요 없다
+                    opts += ['--no-snapshot']
+                _, w = run('보고서 만들기(build_report)', 'build_report.py', [data_file, report_html] + opts)
+                warns += w
+                if a.out:
+                    print(f'보고서: {a.out} ({kb(a.out)})')
+
+        # 6) 슬라이드
+        if a.slides:
+            opts = ['--template', a.slides_template] if a.slides_template else []
+            try:
+                out, w = run('슬라이드 만들기(build_slides)', 'build_slides.py', [report_html, a.slides] + opts + (['--no-maps'] if a.no_maps else []))
+            except StepError as e:
+                if a.no_maps:
+                    raise
+                out, w = run('슬라이드 만들기(build_slides, 지도 없이)', 'build_slides.py', [report_html, a.slides] + opts + ['--no-maps'])
+                w.insert(0, f'[안내] 지도 캡처가 안 돼서 지도 없이 다시 만들었어요 — 지도 자리에 사례 표 ({e})')
+            warns += w
+            m = re.search(r'슬라이드 (\d+)장 · 지도 캡처 (.+)$', out.strip().splitlines()[-1] if out.strip() else '')
+            info = f' · {m.group(1)}장 · 지도 캡처 ' + ('없음' if m.group(2) == '없음' else f'{len(m.group(2).split(", "))}장 ({m.group(2)})') if m else ''
+            print(f'슬라이드: {a.slides} ({kb(a.slides)}){info}')
+    except StepError as e:
+        print(f'[실패] {e}', file=sys.stderr)
+        sys.exit(1)
+    finally:
+        if tmp:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    seen = list(dict.fromkeys(warns))
+    if seen:
+        print(f'경고 {len(seen)}줄:')
+        for line in clip(seen, WARN_LINES):
+            print('  ' + line)
+
+
+if __name__ == '__main__':
+    main()

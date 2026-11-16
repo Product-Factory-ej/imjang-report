@@ -69,6 +69,11 @@ def embed_images(node, base_dir):
 
 
 def main():
+    for s in (sys.stdout, sys.stderr):      # Windows 콘솔(cp949)에서 한국어가 깨지지 않게
+        try:
+            s.reconfigure(encoding='utf-8')
+        except AttributeError:
+            pass
     args = sys.argv[1:]
     if len(args) < 2:
         print(__doc__); sys.exit(1)

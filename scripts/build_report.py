@@ -6,7 +6,7 @@
 
 - 기본 디자인은 토스 스타일 · 파랑이다 (assets/template.html). --theme toss는 옛 명령이 깨지지 않게 받아 두고 안내 한 줄만 낸다.
 - --theme 이름: assets/theme-<이름>.css가 있으면 기본 디자인 위에 덧입힌다 (새 디자인을 시험할 때).
-- --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용).
+- --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용). 카드 지도 겹침 검사도 이때 하므로 함께 빠진다.
 - 지도 배경: 환경변수 VWORLD_KEY(브이월드) 또는 NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET(네이버)이 있으면
   지도마다 그림을 받아 넣는다 (basemap.py). 없거나 실패하면 구글 지도 — 빌드는 실패하지 않는다.
   --map-provider로 제공자를 고를 수 있다 (google이면 그림을 받지 않는다).
@@ -220,6 +220,9 @@ def prerender(path):
     try:
         with sync_playwright() as p:
             b, pg = open_page(p, path, 1280)
+            # 카드 지도: 카드끼리 겹침 · 지도 밖 넘침이 있으면 지도마다 경고 한 줄 (PC 1280 화면 기준)
+            for w in pg.evaluate('window.__cardCheck ? window.__cardCheck() : []'):
+                print(w, file=sys.stderr)
             snap = pg.evaluate('window.__staticHTML()')
             b.close()
     except Exception as e:

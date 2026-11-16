@@ -21,6 +21,7 @@ SKILL.md와 함께 `references/schema.md`(data.json 규격 — **작성 전에 �
 | 감정평가서 PDF | appraisal (2-2 참고) — 물건추천 단계에서도 건물 외관 · 내부 사진을 보여줄 수 있다 |
 | 지도·토지이용계획·배치도 캡처 | location.images, building.images 등 |
 | 온라인·오프라인 매물 | market.comps |
+| 옥션원 "인근매각물건"(같은 동 · 같은 물건종류 매각 목록) · "동일번지매각물건" · "매각사례분석" 텍스트 | market.auctions (2-3 참고) |
 | 수익률 Case (낙찰가, 대출비율, 금리, 보증금, 월세, 매도가, 기타비용) | calc |
 | 장점·단점·리스크·결론 I·II | conclusion |
 | 임장 자료(현장 사진 · 녹취 · 관리실 조사 · 현장 시세 · 인근 낙찰사례 · 발표 자료) | field.md 1 — 함께 받으면 field.md · schema-field.md도 읽는다 |
@@ -52,10 +53,20 @@ SKILL.md와 함께 `references/schema.md`(data.json 규격 — **작성 전에 �
 1. `python3 <skill>/scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json` (PyMuPDF · numpy 필요: `pip install pymupdf numpy --break-system-packages`)
 2. 결과의 `images`(사진 · 위치도 · 내부구조도)와 `notes`(요항표)를 `appraisal`에 넣는다. `firm`(감정평가법인)·`date`(가격시점)·`survey`(조사기간)는 옥션원/굿옥션 매각물건현황 머리줄이나 PDF 2쪽 감정평가표에서 옮긴다.
 3. 사진 설명은 사진 바로 아래 글자로 짝지은 것이다. 꺼낸 이미지를 몇 장 열어 설명과 맞는지 확인한다.
+   내부구조도 쪽(내부구조도 · 배치도 · 평면도 · 건물개황도)은 페이지 통째가 아니라 도면 부분만 잘려 나온다 — 배치도(본건 위치 표시)와 호실 평면이 한 쪽에 있으면 따로 잘린다(화면 출력 "도면 부분만 잘라 냈어요"). caption에 배치도 · 평면을 구분하고 도면에 적힌 치수를 적는다: `"내부구조도 ① 1층 배치도 — 본건 ○○호 (빨간색 표시)"`, `"내부구조도 ② ○○호 평면 — 폭 × 깊이(mm, 방위·축척 없음)"`. 보고서에서 caption에 "구조도 · 평면 · 배치도 · 건물개황도"가 들어간 그림은 "내부구조도"로 한 장씩 크게, 나머지는 "위치도"로 작게 나온다.
 4. **글자 없는 스캔본 PDF**(쪽마다 그림 한 장 — 2026-11 화곡동 감정평가서가 이랬다): 스크립트가 쪽 그림에서 사진 · 지도처럼 꽉 찬 칸을 찾아 잘라 내고, 칸이 2개 이상인 쪽은 사진, 아주 큰 칸 1개인 쪽은 도면으로 짐작한다. 글자를 못 읽으니 화면 출력의 "설명을 못 읽은 그림" 목록을 보고 **PDF 쪽을 직접 보면서** 사진 설명(caption)과 요항표(notes)를 채운다. 내부구조도처럼 선만 있는 도면은 짐작에서 빠지므로, PDF를 훑어 사진 · 도면 쪽 번호를 확인하고 `--photo 18-21 --doc 15-17`로 다시 실행한다(쪽 번호를 주면 그 쪽만 꺼낸다).
 5. 요항표의 "이용상태"(현 업종)는 매각물건현황과 대조하고, 다르면 `checks`에 남긴다. 위치 · 교통처럼 매각물건현황과 같은 문장은 화면에서 자동으로 빠진다(한두 글자 다른 것도).
 6. 감정평가액 산출근거의 **거래사례 · 평가전례 표**는 감정가가 어떻게 나왔는지 보여 준다. 같은 건물 평가전례(다른 호실 경매 감정)가 있으면 특히 중요하다 — `extraSections`(src `"appraisal"`)에 표로 옮기고, 같은 건물 경매가 여럿이면 `checks`에 "다른 호실 매각가 확인"을 넣는다.
 7. PDF 앞쪽의 개인 소유자 · 임차인 실명은 보고서에 옮기지 않는다 (가린 이름만).
+
+### 2-3. 인근 낙찰 사례 (옥션원)
+옥션원 "인근매각물건"(같은 동 · 같은 물건종류 매각 목록) 텍스트 복붙을 받는다. "동일번지매각물건"도 같은 방식. 레벨업 MCP 경매 DB(`search_auction_properties`)는 아파트 · 오피스텔 · 연립 · 공장만 있고 근린상가는 없다 → **상가 낙찰 사례는 이 붙여넣기로만**. 붙여넣기가 없으면 사용자에게 "인근매각물건 · 동일번지매각물건 탭 텍스트"를 요청한다.
+- 파싱: 사건번호(옥션원 표기 그대로, 예: 25-101131) · 소재지/건물/층호 · 전용평 · 감정가 · 낙찰가 · 낙찰가율 · 입찰 인원 · 매각일 · 특이사항(`[대항력]` `[지분매각]` `[대지권미등기]` 등 — 소재지 칸 끝에 그대로 붙인다)
+- 전용평당 = 낙찰가 ÷ 전용평 (목록의 "전용 ○만/평"은 최저가 기준이라 쓰지 않는다)
+- `market.auctions.cases` 표 "○○동 ○○ 낙찰 사례 (옥션원)": cols `[매각일, 사건번호, 소재지 · 층 · 호, 전용평, 감정가, 낙찰가, 낙찰가율, 입찰, 전용평당]`. 최근 2년 정도만 행으로, 오래된 건 note에 건수 · 낙찰가율 범위 · 입찰 인원 범위만. 본건과 같은 단지 · 같은 시리즈 건물은 `selfKey`로 강조. 목록에 본건 번지 사례가 없으면 note에.
+- 옥션원 "매각사례분석"(평균 통계)은 `market.auctions.summary` 표 "매각 통계 (옥션원)"로 따로 (지도 위치가 없으니 숨기지 않는다).
+- 같은 단지 낙찰 사례가 있으면 `market.stats`에 "옆 건물 ○층 상가 낙찰 (옥션원 · 연월)" 한 칸.
+- 사례를 낙찰 카드 지도(kind `auction`, 5-1)에 핀으로 올리면 `cases.mapDup: true`.
 
 ## 3. 레벨업 MCP 조회
 
@@ -93,7 +104,7 @@ SKILL.md와 함께 `references/schema.md`(data.json 규격 — **작성 전에 �
 | 오피스텔 | 같은 방식 `assetType="officetel"`, 동 단위로 전용 ±10㎡ | ① 동 전체 전월세(본건 건물 `selfKey`로 강조) ② 동 전체 매매 |
 | 빌라 | `registerType="title"` → 공동주택(다세대 · 연립 · 도시형생활주택), 세대수는 `hhldCnt`(`hoCnt`가 0일 수 있음), 승강기 `rideUseElvtCnt`, 주차는 옥내외 자주식 · 기계식 합 · `registerType="exclusive_common_area", hoNm="602"` → 전유 · 공용 면적으로 전용률 · `search_real_estate_sales/rents(assetType="townhouse", lawdCd, dealYearMonth, neighborhood, minArea/maxArea=전용±5㎡)` 최근 3~6개월 — 연식(본건 ±5년) · 방 수가 비슷한 것 위주, 같은 건물은 `propertyName`(건물명) · 매물 호가는 MCP에 거의 없음(스카이키는 상가 · 사무실 위주) → 작성자 손품 · 중개사 의견으로 | ① 주변 비슷한 빌라 전세 실거래(전용 · 층 · 연식 · 보증금) ② 매매 실거래 ③ 같은 건물 거래(있으면) |
 | 근린주택 | `registerType="floors"` → `building.floors` (위층부터) · 단독다가구 `assetType="detached"` 매매 · 주변 소형 주택 전월세(`townhouse`·`detached`) · 1층 상가는 `search_disco_transactions` | ① 통건물 매매 실거래(대지·연면적·토지 평당가) ② 주택 전월세 ③ 상가 임대·매매 |
-| 근린상가 | `search_disco_transactions(address=본건 지번)` 같은 건물 거래 + 같은 동 상가 · `search_property_listings(source="assa_store"/"jumpo_store", neighborhood)` 임대 매물 · `registerType="exclusive_common_area"`로 전용률 | ① 같은 건물 실거래(층·전용평·평당가) ② 주변 상가 실거래 ③ 임대 매물(평당 월세 @만원) |
+| 근린상가 | `search_disco_transactions(address=본건 지번)` 같은 건물 거래 + 같은 동 상가 · `search_property_listings(source="assa_store"/"jumpo_store", neighborhood)` 임대 매물 · `registerType="exclusive_common_area"`로 전용률 · 낙찰 사례는 MCP에 없음 → 2-3 | ① 같은 건물 실거래(층·전용평·평당가) ② 주변 상가 실거래 ③ 임대 매물(평당 월세 @만원) |
 | 지식산업센터 | `registerType="title"`(동별 표제부 → 단지 구성) · `registerType="exclusive_common_area", dongNm, hoNm`(호실별 전용률) · `search_disco_transactions(address=지번, minArea≈82㎡, transactionKind="매매")` 같은 건물 거래(propertyType 없이) · `search_property_listings(source="skykey_lease"/"skykey_sale", address=지번)` 본건·주변 지산 매물 | ① 손품 요약(임대·매매 평균 단가, 전용·공급평당 둘 다) ② 매매 실거래(최저·평균, 전용·공급평당, 건수) ③ 같은 건물 거래 이력(디스코) |
 
 `dealYearMonth`는 한 달씩만 받으니 최근 3~6개월을 차례로 조회한다. 금액은 만원 단위로 오므로 표에 "단위 만원"을 note로 적는다. 결과가 없으면 표를 만들지 않고, `market.summary`나 note에 "최근 n개월 실거래 없음"이라고 쓴다.
@@ -131,7 +142,7 @@ SKILL.md와 함께 `references/schema.md`(data.json 규격 — **작성 전에 �
 ## 5-1. 지도
 
 - 입지 지도(`location.map`): 본건 + 역(MCP) + 비교 물건(MCP 좌표) 핀, radius 500. 학교·마트는 작성자가 말한 곳만, 좌표를 MCP로 얻을 수 없으면 핀을 만들지 말고 `location.points`에만 적는다 (작성자가 편집 모드에서 찍는다).
-- 비교 물건 지도(`market.map`): 시세표에 넣은 매물·실거래 중 좌표가 있는 것(`search_property_listings`의 latitude/longitude)을 지번 · 종류별로 핀 하나씩 합쳐 넣는다(같은 지번이라도 임대와 매매는 핀을 따로) — 월세·임대는 kind `rent`, 전세는 `jeonse`, 매매 호가·실거래는 `sale`. 핀은 번호로 나오고 지도 아래 번호표가 생기므로 label은 지번(건물명), note는 층·금액 요약. 입지 지도에는 비교 물건 핀을 넣지 않는다.
+- 비교 물건 지도(`market.map`): 시세표에 넣은 매물·실거래 중 좌표가 있는 것(`search_property_listings`의 latitude/longitude)을 지번 · 종류별로 핀 하나씩 합쳐 넣는다(같은 지번이라도 임대와 매매는 핀을 따로) — 월세·임대는 kind `rent`, 전세는 `jeonse`, 매매 호가·실거래는 `sale`, 경매 낙찰(2-3)은 `auction`. 핀은 번호로 나오고 지도 아래 번호표가 생기므로 label은 지번(건물명), note는 층·금액 요약. 입지 지도에는 비교 물건 핀을 넣지 않는다.
 - 비교 물건 지도는 **카드 지도**로 만든다(`market.map.view: "card"`). 핀마다 `key`(큰 숫자)와 `lines`(카드 줄)를 아래 유형별 순서로 채운다. 줄에 넣는 평가("좋은위치" 등)는 작성자·중개사가 말한 것만. `cx/cy`는 쓰지 않는다(자동 배치 → 스터디원이 끌어 옮김). 비교 범위가 넓으면 `gzoom`을 낮춘다(상가 17, 지산 13~14).
   | 유형 | label(머리글) | key(큰 숫자) | lines(위에서부터) | 형광펜 |
   |---|---|---|---|---|
@@ -141,9 +152,14 @@ SKILL.md와 함께 `references/schema.md`(data.json 규격 — **작성 전에 �
   | 근린주택 | 지번 + 건물 유형 | 매매가 | 대지·연면적 / 토지 평당가 / 층수·준공 | 유형 `++`, 토지 평당가 `==` |
   | 근린상가 | 지번 (건물명) | 보증금/월세 @평당 | 층·전용·업종 / 임차·공실 / 본건 대비 평가 | 업종 `++`, 임차·공실 `==`, 평가 `^^` |
   | 지식산업센터 | 단지명 · 준공연도 | 매매 @전용평당 | 공급평당·전용률 / 임대가 / 드라이브인 등 | 설비 `++`, 확인 필요 `==` |
+  | 매매 실거래 (모든 유형) | 지번 (`sub` "건물명 · 실거래", 호가는 "· 호가") | 금액 @전용평당 | `실거래 !!연-월!! · 층` / `전용 ㎡(평)` | 1층 `++` |
+  | 경매 낙찰 (kind `auction`) | 지번 (`sub` "건물명 층호", 이웃 지번 근사면 끝에 "(근사)") | 낙찰가 · `==낙찰가율==` | `사건번호 · !!매각월!! · 입찰 n명` / `층 전용평 · ^^@전용평당^^` | 1층이면 `++1층++` |
+  형광펜 색 역할: `==노랑==` 핵심 가격·비율 / `++초록++` 층·업종 / `^^하늘^^` 평당가 / `!!주황!!` 날짜 — 매매 · 낙찰 카드의 거래일 · 매각일 · 확인일 · 분양 시기는 `!!`로.
+  카드 `lines`는 2~3줄로 짧게. 빌드 출력에 `[경고] … 카드 지도: 카드 n장이 겹쳐요`가 나오면 그 지도 카드의 lines를 줄인다(사례가 7곳 이상인 지도는 카드가 자동으로 작아진다).
+  낙찰 핀 좌표는 3-1 순서(`search_disco_parcels` → `get_property_subway_access` apartment → 이웃 지번). 매매 지도에는 호가(skykey_sale)뿐 아니라 실거래(`search_disco_transactions`)도 핀으로 올린다(좌표는 `search_disco_parcels` 같은 지번).
   **비교 사례는 종류별로 다 찾는다**: 상가·지산 = 임대(`rent`) + 매매(`sale`), 아파트·빌라·오피스텔·근린주택 = 월세(`rent`) + 전세(`jeonse`) + 매매(`sale`). 종류마다 지도가 따로 그려지니 한쪽만 채우지 말고, 사례를 못 찾은 종류는 `market.summary`나 표 note에 "최근 매매 사례 없음"처럼 적는다. 매매 사례는 매물 호가(`search_property_listings` skykey_sale)와 실거래(`search_disco_transactions`, 아파트·오피스텔은 `search_real_estate_sales`)를 함께 본다.
-  지도 카드에 넣은 사례를 모은 표(같은 건물 임대 매물, 매매 매물 등)는 `mapDup: true`로 표시해 카드 보기에서 겹쳐 보이지 않게 한다. 지도에 없는 정보(분양 이력 요약, 실거래 통계)는 그대로 표로 둔다.
-  결론 박스는 지도마다 따로: `headline`(월세·임대) · `headlineJeonse`(전세) · `headlineSale`(매매). `headline`은 지도만 캡처해 발표할 때 보이는 결론 한 줄이라 `market.stats`의 숫자를 다시 써도 된다.
+  지도에 나온 사례는 표에서 숨긴다: 매매 호가 · 매매 실거래 · 분양 거래 · 임대 매물 · 경매 낙찰처럼 카드 지도에 핀으로 올린 표는 모두 `mapDup: true`(낙찰은 `auctions.cases.mapDup`). 평균 · 통계 표만 보인다. 같은 건물 분양 거래표를 숨길 때는 본건 건물 카드에 핵심 한 줄(예: `"==분양 46.47㎡ 7.71~8.01억== (!!2020~21!!)"`).
+  결론 박스는 지도마다 따로: `headline`(월세·임대) · `headlineJeonse`(전세) · `headlineSale`(매매) · `headlineAuction`(경매 낙찰). `headline`은 지도만 캡처해 발표할 때 보이는 결론 한 줄이라 `market.stats`의 숫자를 다시 써도 된다.
 - 해당지역 지도(`region.map`): radius 1000. 호재(kind `issue`) 핀은 위치가 확실한 것만 — 역 신설이면 역 좌표처럼 근거가 있을 때. 모르면 비워 두고 issues 표에만 적는다.
 - 사용자가 지도 캡처(카카오맵·네이버지도, 동선·상권을 그린 그림)를 주면 `location.map.capture` / `region.map.capture`에 넣고 설명은 `captureCaption`. 캡처가 여러 장이면 나머지는 `location.images` / `region.images`.
 - 지도는 **배경 위에 핀 레이어를 겹친 형태**다. 배경은 빌드할 때 받아 넣는 **브이월드 지도 그림이 기본**이고(`map.bg` — 스크립트가 채운다), 키가 없거나 받지 못한 지도는 구글 지도(키 없는 퍼가기)다. 배경은 본건 좌표(`auction.lat/lng`)를 정중앙에 두고, 핀 레이어도 같은 중심·같은 확대 단계로 그려서 위치가 맞는다. 그래서 **본건 좌표가 꼭 필요하다** (없으면 구글 지도만 보이고 핀은 안 겹쳐진다). 본건→각 핀 직선거리는 선 위에 자동 계산되므로 핀 `note`에 거리를 적지 않는다(본건 핀을 옮기면 어긋난다). `location.stations` 표의 거리도 본건 좌표로 조회한 값을 쓴다.

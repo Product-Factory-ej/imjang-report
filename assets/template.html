@@ -14,6 +14,7 @@
   --brand:#3182f6; --brand-d:#1b64da; --brand-l:#e8f3ff;
   --pro:#0f8a5f; --pro-l:#e6f5ee; --con:#c24b2c; --con-l:#fbece7; --risk:#b7791f; --risk-l:#fdf3e1;
   --pro-d:#0b7450; --con-d:#ad3f23; --risk-d:#94600f; /* 연한 바탕 · 흰 바탕 위 글자용 진한 값 (대비 4.5:1 이상) */
+  --auc:#4f46c8; --auc-d:#3b32a8; /* 경매 낙찰 카드 지도 색 (핀 · 번호 · 화살표 · 슬라이드 머리 띠) — 본건 빨강과 헷갈리지 않게 보라. 흰 글자 6.9:1, 글자색 --auc-d 9.5:1 */
   --auction:#5b5bd6; --mcp:#0f7c8a; --field:#b7791f; --user:#d9a400; --user-l:#fff8db; --user-ink:#7a5c00; --user-line:#ecd486; --calc:#4a5866;
 }
 *{box-sizing:border-box}
@@ -98,6 +99,14 @@ section.part{margin-top:40px;scroll-margin-top:60px}
 .mcard.sale li::marker{color:#8d5a2b}
 .mcard .no{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#0f7c8a;color:#fff;font-size:10.5px;margin-right:4px;vertical-align:1px}
 .mcard.sale .no{background:#8d5a2b;color:#fff}
+.mcard.auction li::marker{color:var(--auc)}.mcard.auction .no{background:var(--auc);color:#fff}
+/* 사례가 7곳 이상인 카드 지도: 카드를 작게 (layoutCards가 .stack에 dense를 붙인다) */
+.stack.dense .mcard{width:clamp(150px,21%,215px);font-size:10.5px;line-height:1.35}
+.stack.dense .mcard header{font-size:11px;padding:5px 9px 0}
+.stack.dense .mcard .sub{font-size:10px;padding:0 9px}
+.stack.dense .mcard .key{font-size:13px;padding:1px 9px 0}
+.stack.dense .mcard ul{padding:1px 9px 4px 22px}
+.stack.dense .mcard .no{width:15px;height:15px;font-size:9.5px}
 .mhead{position:absolute;background:#191f28;color:#fff;border-radius:12px;padding:8px 16px;font-weight:700;font-size:14px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.15);pointer-events:auto;transform:translateX(-50%)}
 .mmemo{position:absolute;width:min(38%,360px);background:rgba(255,255,255,.93);color:#1d252c;border-radius:12px;padding:7px 12px;font-size:12.5px;line-height:1.5;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.12);pointer-events:auto}
 .mmemo ul{margin:0;padding-left:16px}
@@ -105,7 +114,8 @@ body.editing .mcard,body.editing .mhead,body.editing .mmemo{cursor:grab;outline:
 .mcard.dragging,.mhead.dragging,.mmemo.dragging{cursor:grabbing;box-shadow:0 8px 18px rgba(0,0,0,.3)}
 mark.y,mark.g,mark.b{color:inherit;padding:0 2px;border-radius:2px}
 mark.y{background:#fff06a} mark.g{background:#9df0a0} mark.b{background:#9fe3ff}
-.mhead mark.y{background:transparent;color:#ffd84d} .mhead mark.g{background:transparent;color:#7ee2a0} .mhead mark.b{background:transparent;color:#8fd3ff}
+mark.d{color:#7a2e00;padding:0 3px;border-radius:2px;background:#ffb27a;font-weight:700} /* !!날짜!! 주황 — 글자 대비 5.4:1 */
+.mhead mark.y{background:transparent;color:#ffd84d} .mhead mark.g{background:transparent;color:#7ee2a0} .mhead mark.b{background:transparent;color:#8fd3ff} .mhead mark.d{background:transparent;color:#ffb27a}
 /* 발표 슬라이드용 지도 캡처: build_slides.py가 <html>에 deck-capture를 붙이고 찍는다 — 승인된 슬라이드 모양(색 띠 머리 카드) 그대로 */
 html.deck-capture .stack{--ink:#16202a;--ink2:#4a5866;--ink3:#7d8a96;--line:#dde3e8;color:#16202a;letter-spacing:normal;word-break:normal;overflow-wrap:normal}
 html.deck-capture .mcard{border:1.5px solid #13a8b4;border-radius:4px;box-shadow:0 2px 6px rgba(0,0,0,.2);padding:0}
@@ -116,8 +126,10 @@ html.deck-capture .mcard ul{padding:3px 9px 6px 22px;color:inherit}
 html.deck-capture .mcard .no{background:#fff;color:#0b7f89}
 html.deck-capture .mcard.jeonse{border-color:#3b8f45} html.deck-capture .mcard.jeonse header{background:#2f7d38} html.deck-capture .mcard.jeonse .key,html.deck-capture .mcard.jeonse .no{color:#2b6b33}
 html.deck-capture .mcard.sale{border-color:#8d5a2b} html.deck-capture .mcard.sale header{background:#9b6a3a} html.deck-capture .mcard.sale .key{color:#6e421b} html.deck-capture .mcard.sale .no{color:#8d5a2b}
+html.deck-capture .mcard.auction{border-color:var(--auc)} html.deck-capture .mcard.auction header{background:var(--auc)} html.deck-capture .mcard.auction .key,html.deck-capture .mcard.auction .no{color:var(--auc-d)}
+html.deck-capture .stack.dense .mcard header{padding:2px 6px;font-size:11px} html.deck-capture .stack.dense .mcard .sub{padding:1px 6px 0} html.deck-capture .stack.dense .mcard .key{font-size:12.5px;padding:3px 8px 0} html.deck-capture .stack.dense .mcard ul{padding:2px 8px 4px 20px}
 html.deck-capture .mhead{background:#fff;color:#1d252c;border:1.5px solid #222;border-radius:0;padding:5px 14px;font-weight:800;font-size:15px}
-html.deck-capture .mhead mark.y{background:#fff06a;color:inherit} html.deck-capture .mhead mark.g{background:#9df0a0;color:inherit} html.deck-capture .mhead mark.b{background:#9fe3ff;color:inherit}
+html.deck-capture .mhead mark.y{background:#fff06a;color:inherit} html.deck-capture .mhead mark.g{background:#9df0a0;color:inherit} html.deck-capture .mhead mark.b{background:#9fe3ff;color:inherit} html.deck-capture .mhead mark.d{background:#ffb27a;color:#7a2e00}
 html.deck-capture .mmemo{border-radius:6px}
 html.deck-capture .fbadge{border-radius:3px}
 .print-only{display:none}
@@ -133,6 +145,10 @@ html.deck-capture .fbadge{border-radius:3px}
 @media print{.tbl-wrap.foldable tr.more-row{display:table-row!important}.more-btn{display:none}}
 .gallery.ap figure img{aspect-ratio:4/3;object-fit:cover}
 .gallery.ap-doc figure img{aspect-ratio:auto;max-height:520px;object-fit:contain;background:#fff}
+/* 감정평가서 내부구조도: 한 장씩 전체 폭, 잘리지 않게 */
+.gallery.ap-plan{grid-template-columns:1fr!important}
+.gallery.ap-plan figure img{aspect-ratio:auto;width:100%;max-height:85vh;object-fit:contain;background:#fff;border:1px solid var(--line)} /* 세로로 긴 호실 평면이 한 화면을 넘지 않게 */
+@media print{.gallery.ap-plan figure img{max-height:170mm;object-fit:contain}}
 .lock{font-size:11.5px;color:var(--ink3);font-weight:600;display:none}
 body.editing .lock{display:inline}
 .utabs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 12px}
@@ -535,9 +551,11 @@ function updateProgress(){
 function touch(){ DIRTY = true; updateProgress(); }
 
 /* ---------- 지도 ---------- */
+/* 경매 낙찰 색은 CSS 변수 --auc 하나로 정한다 (카드 · 핀 · 화살표 · 슬라이드 머리 띠가 같이 바뀐다) */
+const AUC_COL = (getComputedStyle(document.documentElement).getPropertyValue('--auc') || '').trim() || '#4f46c8';
 const KINDS = {
   self: ['본건', '#c62828'], station: ['역', '#1e63d6'], school: ['학교', '#1a9a54'], mart: ['마트·상권', '#e07b00'],
-  issue: ['호재·개발', '#7b3fd1'], comp: ['비교 물건', '#5f6b76'], rent: ['임대·월세 사례', '#0f7c8a'], jeonse: ['전세 사례', '#3b8f45'], sale: ['매매·실거래', '#8d5a2b'], etc: ['기타', '#7d8a96'],
+  issue: ['호재·개발', '#7b3fd1'], comp: ['비교 물건', '#5f6b76'], rent: ['임대·월세 사례', '#0f7c8a'], jeonse: ['전세 사례', '#3b8f45'], sale: ['매매·실거래', '#8d5a2b'], auction: ['경매 낙찰', AUC_COL], etc: ['기타', '#7d8a96'],
 };
 const zDef = key => key === 'region' ? 14 : (key === 'market' ? 17 : 16);
 const zOf = key => S[key].map.gzoom || zDef(key);
@@ -623,8 +641,8 @@ function mapSection(key, opt){
         <button class="mini" data-act="nudge" data-map="${key}" data-dx="-2" data-dy="0">←</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="2" data-dy="0">→</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="-2">↑</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="2">↓</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="0" data-reset="1">초기화</button>
         <span class="muted">${M.dx || 0}, ${M.dy || 0}px</span></span>
     </div>
-    ${key === 'market' && cardOn() ? shownCats().map(c => `<div class="cat-title"><span class="dot" style="background:${KINDS[c][1]}"></span>${catName(c)} 비교 사례 <span class="muted">${M.markers.filter(m => catOf(m) === c).length}곳${(ZC[c] = zCat(c)) < zOf(key) ? ` · 핀이 다 보이게 확대 ${ZC[c]}` : ''}${EDIT && !M.markers.some(m => catOf(m) === c) ? ' · 이 지도를 클릭하면 ' + catName(c) + ' 사례로 추가돼요' : ''}</span></div>
-    <div class="stack cardmap" id="stack-market-${c}">
+    ${key === 'market' && cardOn() ? shownCats().map(c => `<div class="cat-title"><span class="dot" style="background:${KINDS[c][1]}"></span>${catTitle(c)} <span class="muted">${M.markers.filter(m => catOf(m) === c).length}곳${(ZC[c] = zCat(c)) < zOf(key) ? ` · 핀이 다 보이게 확대 ${ZC[c]}` : ''}${EDIT && !M.markers.some(m => catOf(m) === c) ? ' · 이 지도를 클릭하면 ' + catName(c) + ' 사례로 추가돼요' : ''}</span></div>
+    <div class="stack cardmap${M.markers.filter(m => catOf(m) === c).length >= DENSE_N ? ' dense' : ''}" id="stack-market-${c}">
       ${bgLayer(key, c)}
       <div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-market-${c}" style="transform:translate(${nud(key, c)[0]}px,${nud(key, c)[1]}px)"></div>
       <svg class="clinks"></svg><div class="cards" data-cat="${c}"></div>
@@ -641,16 +659,21 @@ const selKind = {location: 'station', region: 'issue', market: 'rent'};
 /* ---------- 비교 물건 카드 지도 ----------
    사례를 월세(임대) · 전세 · 매매로 나눠 종류마다 지도를 한 장씩 그린다 (사례가 있는 종류만) */
 const CARD_MIN_W = 700;
-const catOf = m => m.kind === 'sale' ? 'sale' : (m.kind === 'jeonse' ? 'jeonse' : 'rent');
-const catName = c => c === 'sale' ? '매매' : (c === 'jeonse' ? '전세' : (IS_COMMERCIAL ? '임대' : '월세'));
-const CAT_COL = {rent: '#0f7c8a', jeonse: '#3b8f45', sale: '#8d5a2b'};
-function mCats(){ const ms = S.market.map.markers; return ['rent', 'jeonse', 'sale'].filter(c => ms.some(m => catOf(m) === c)); }
+const CATS = ['rent', 'jeonse', 'sale', 'auction'];
+const catOf = m => m.kind === 'auction' ? 'auction' : (m.kind === 'sale' ? 'sale' : (m.kind === 'jeonse' ? 'jeonse' : 'rent'));
+const catName = c => c === 'auction' ? '경매 낙찰' : (c === 'sale' ? '매매' : (c === 'jeonse' ? '전세' : (IS_COMMERCIAL ? '임대' : '월세')));
+const catTitle = c => c === 'auction' ? '경매 낙찰 사례' : catName(c) + ' 비교 사례';
+const CAT_COL = {rent: '#0f7c8a', jeonse: '#3b8f45', sale: '#8d5a2b', auction: AUC_COL};
+const HEAD_KEY = {rent: 'headline', jeonse: 'headlineJeonse', sale: 'headlineSale', auction: 'headlineAuction'};
+const DENSE_N = 7;   // 한 지도에 사례가 7곳 이상이면 카드를 작게(.dense)
+function mCats(){ const ms = S.market.map.markers; return CATS.filter(c => ms.some(m => catOf(m) === c)); }
 function shownCats(){
   const have = mCats(); if (!EDIT) return have;
-  const want = IS_COMMERCIAL ? ['rent', 'sale'] : ['rent', 'jeonse', 'sale'];
-  return ['rent', 'jeonse', 'sale'].filter(c => have.includes(c) || want.includes(c));
+  // 편집 모드: 상가 · 지산은 임대 · 매매, 주거용은 월세 · 전세 · 매매 지도가 비어 있어도 나온다 (낙찰 지도는 낙찰 사례 표가 있을 때)
+  const want = (IS_COMMERCIAL ? ['rent', 'sale'] : ['rent', 'jeonse', 'sale']).concat(has((S.market.auctions || {}).cases) ? ['auction'] : []);
+  return CATS.filter(c => have.includes(c) || want.includes(c));
 }
-function headOf(M, c){ return c === 'sale' ? M.headlineSale : (c === 'jeonse' ? M.headlineJeonse : M.headline); }
+function headOf(M, c){ return M[HEAD_KEY[c] || 'headline']; }
 /* 종류별 지도 확대 단계: 기본 확대(gzoom)에서 시작해, 그 종류의 핀이 다 들어오지 않으면 한 단계씩 넓힌다 */
 let ZC = {};
 function zCat(cat, vw){
@@ -662,8 +685,10 @@ function zCat(cat, vw){
   return Math.max(10, Math.min(base, fit));
 }
 function cardOn(){ const M = S.market.map; return !STATIC && M.view === 'card' && !!A.lat && !useKakao(M) && window.innerWidth >= CARD_MIN_W && M.markers.length > 0; }
-const hlx = s => esc(s).replace(/==(.+?)==/g, '<mark class="y">$1</mark>').replace(/\+\+(.+?)\+\+/g, '<mark class="g">$1</mark>').replace(/\^\^(.+?)\^\^/g, '<mark class="b">$1</mark>');
-const plain = s => String(s || '').replace(/==|\+\+|\^\^/g, '');
+// 형광펜: ==노랑== 핵심 가격·비율 · ++초록++ 층·업종 · ^^하늘^^ 평당가 · !!주황!! 날짜. !!는 짝이 맞고 안쪽 양끝이 빈칸이 아닐 때만 ("주의!!"는 그대로)
+const MARK_D = /!!(\S(?:.*?\S)??)!!/g;   // 옛 아이폰 사파리(16.3 이하)는 뒤 보기 (?<=)를 모르면 스크립트 전체가 멈춰서 쓰지 않는다
+const hlx = s => esc(s).replace(/==(.+?)==/g, '<mark class="y">$1</mark>').replace(/\+\+(.+?)\+\+/g, '<mark class="g">$1</mark>').replace(/\^\^(.+?)\^\^/g, '<mark class="b">$1</mark>').replace(MARK_D, '<mark class="d">$1</mark>');
+const plain = s => String(s || '').replace(MARK_D, '$1').replace(/==|\+\+|\^\^/g, '');
 function cardLines(m){ return has(m.lines) ? lines(m.lines) : String(m.note || '').split(/\s*·\s*/).filter(Boolean); }
 function layoutCards(map, cat){
   const st = document.getElementById('stack-market-' + cat); if (!st) return;
@@ -681,19 +706,40 @@ function layoutCards(map, cat){
   if (hd) { hd.style.left = (hp ? hp.x : 50) + '%'; hd.style.top = (hp ? hp.y : 100 - (hd.offsetHeight + 14) / H * 100) + '%'; }
   const cards = [...box.querySelectorAll('.mcard')], cols = {L: [], R: []};
   cards.forEach((c, j) => { const m = vis[j][0]; c._m = m; c._p = pt([m.lat, m.lng]); if (m.cx != null && m.cy != null) { c.style.left = m.cx + '%'; c.style.top = m.cy + '%'; } else cols[c._p[0] < self[0] ? 'L' : 'R'].push(c); });
+  // 한 열에 카드가 다 안 들어가면: ① 핀이 가운데에 가까운 카드부터 반대쪽 열로 넘기고 ② 그래도 넘치면 두 열에 반씩(핀 가로 순) 나눠
+  // 넘치는 열은 위도 높은 순으로 위아래 균등하게 둔다 (겹치면 빌드 때 경고 — window.__cardCheck)
+  const topOf = side => side === 'R' && memo && M.memoX == null ? memo.offsetTop + memo.offsetHeight + gap : gap;
+  // 결론 박스가 아래쪽에 있고 그 열 자리와 가로로 겹치면 그 열은 결론 박스 위까지만 쓴다
+  const cw0 = cards.length ? cards[0].offsetWidth : 0, hx0 = hd ? hd.offsetLeft - hd.offsetWidth / 2 : 0, hx1 = hd ? hx0 + hd.offsetWidth : 0;
+  const bottomOf = side => { const c0 = side === 'L' ? W * .012 : W - W * .012 - cw0; return hd && hd.offsetTop > H / 2 && hx1 > c0 && hx0 < c0 + cw0 ? hd.offsetTop : H; };
+  const need = cs => cs.reduce((t, c) => t + c.offsetHeight + gap, 0), over = side => need(cols[side]) > bottomOf(side) - topOf(side);
+  ['L', 'R'].forEach(side => {
+    const o = side === 'L' ? 'R' : 'L';
+    while (over(side) && cols[side].length > 1) {
+      const c = cols[side].reduce((a, b) => (side === 'L' ? b._p[0] > a._p[0] : b._p[0] < a._p[0]) ? b : a);
+      if (need(cols[o]) + c.offsetHeight + gap > bottomOf(o) - topOf(o)) break;
+      cols[side].splice(cols[side].indexOf(c), 1); cols[o].push(c);
+    }
+  });
+  if (over('L') || over('R')) { const all = cols.L.concat(cols.R).sort((a, b) => a._p[0] - b._p[0]), half = Math.ceil(all.length / 2); cols.L = all.slice(0, half); cols.R = all.slice(half); }
   ['L', 'R'].forEach(side => {
     const cs = cols[side].sort((a, b) => a._p[1] - b._p[1]); if (!cs.length) return;
-    // 카드를 핀과 같은 높이에 두고(화살표가 옆으로 짧게), 겹치면 아래로 밀고, 넘치면 위로 당긴다
-    const top0 = side === 'R' && memo && M.memoX == null ? memo.offsetTop + memo.offsetHeight + gap : gap;
-    const ys = []; let prev = top0;
-    cs.forEach(c => {
-      const cw = c.offsetWidth + W * .012 + 16, h = c.offsetHeight, under = side === 'L' ? c._p[0] < cw : c._p[0] > W - cw;
-      // 핀이 카드 자리 안쪽이면 카드가 핀을 덮지 않게 핀 위(안 되면 아래)로 비켜 둔다
-      const want = under ? (c._p[1] - h - 26 >= prev ? c._p[1] - h - 26 : c._p[1] + 26) : c._p[1] - h / 2;
-      const y = Math.max(prev, want); ys.push(y); prev = y + h + gap;
-    });
-    let over = ys[ys.length - 1] + cs[cs.length - 1].offsetHeight - (H - gap);
-    for (let k = cs.length - 1; k >= 0 && over > 0; k--) { const lim = k ? ys[k - 1] + cs[k - 1].offsetHeight + 2 : top0; const mv = Math.min(over, ys[k] - lim); if (mv > 0) { for (let q = k; q < cs.length; q++) ys[q] -= mv; over -= mv; } }
+    const top0 = topOf(side), ys = [];
+    if (over(side)) {
+      const step = cs.length > 1 ? (bottomOf(side) - gap - top0 - cs[cs.length - 1].offsetHeight) / (cs.length - 1) : 0;
+      cs.forEach((c, k) => ys.push(top0 + k * step));
+    } else {
+      // 카드를 핀과 같은 높이에 두고(화살표가 옆으로 짧게), 겹치면 아래로 밀고, 넘치면 위로 당긴다
+      let prev = top0;
+      cs.forEach(c => {
+        const cw = c.offsetWidth + W * .012 + 16, h = c.offsetHeight, under = side === 'L' ? c._p[0] < cw : c._p[0] > W - cw;
+        // 핀이 카드 자리 안쪽이면 카드가 핀을 덮지 않게 핀 위(안 되면 아래)로 비켜 둔다
+        const want = under ? (c._p[1] - h - 26 >= prev ? c._p[1] - h - 26 : c._p[1] + 26) : c._p[1] - h / 2;
+        const y = Math.max(prev, want); ys.push(y); prev = y + h + gap;
+      });
+      let ov = ys[ys.length - 1] + cs[cs.length - 1].offsetHeight - (bottomOf(side) - gap);
+      for (let k = cs.length - 1; k >= 0 && ov > 0; k--) { const lim = k ? ys[k - 1] + cs[k - 1].offsetHeight + 2 : top0; const mv = Math.min(ov, ys[k] - lim); if (mv > 0) { for (let q = k; q < cs.length; q++) ys[q] -= mv; ov -= mv; } }
+    }
     cs.forEach((c, k) => { c.style.left = (side === 'L' ? 1.2 : 100 - 1.2 - c.offsetWidth / W * 100) + '%'; c.style.top = (Math.max(0, ys[k]) / H * 100) + '%'; });
   });
   drawLinks(st);
@@ -711,6 +757,21 @@ function drawLinks(st){
       return `<line x1="${ax}" y1="${ay}" x2="${ax + ddx * k}" y2="${ay + ddy * k}" stroke="${CAT_COL[kd]}" stroke-width="2.6" stroke-dasharray="2 5" stroke-linecap="round" marker-end="url(#ah-${kd}-${st.id})"/>`;
     }).join('');
 }
+/* 빌드 때(build_report.py) 카드 지도마다 카드끼리 겹침 · 지도 밖 넘침을 재서 경고 줄로 돌려준다 (정상이면 빈 목록) */
+window.__cardCheck = () => {
+  const out = [];
+  document.querySelectorAll('.stack.cardmap').forEach(st => {
+    const W = st.clientWidth, H = st.clientHeight, cat = st.id.replace('stack-market-', '');
+    const rs = [...st.querySelectorAll('.mcard')].map(c => [c.offsetLeft, c.offsetTop, c.offsetLeft + c.offsetWidth, c.offsetTop + c.offsetHeight]);
+    const hd = st.querySelector('.mhead'), hr = hd ? [hd.offsetLeft - hd.offsetWidth / 2, hd.offsetTop, hd.offsetLeft + hd.offsetWidth / 2, hd.offsetTop + hd.offsetHeight] : null;
+    const hit = new Set(), tol = 2, cross = (a, b) => Math.min(a[2], b[2]) - Math.max(a[0], b[0]) > tol && Math.min(a[3], b[3]) - Math.max(a[1], b[1]) > tol;
+    rs.forEach((a, i) => { if (hr && cross(a, hr)) hit.add(i); rs.forEach((b, j) => { if (j > i && cross(a, b)) { hit.add(i); hit.add(j); } }); });   // 카드끼리 · 카드와 결론 박스
+    const outN = rs.filter(r => r[0] < -tol || r[1] < -tol || r[2] > W + tol || r[3] > H + tol).length;
+    const say = [hit.size ? `카드 ${hit.size}장이 겹쳐요` : '', outN ? `카드 ${outN}장이 지도 밖으로 넘쳐요` : ''].filter(Boolean).join(' · ');
+    if (say) out.push(`[경고] ${catName(cat)} 카드 지도: ${say} — 편집 모드에서 끌어 옮기거나 카드 줄을 줄이세요`);
+  });
+  return out;
+};
 let CDRAG = null;
 document.addEventListener('pointerdown', e => {
   const c = EDIT && e.target.closest('.cards [data-drag]'); if (!c) return;
@@ -766,8 +827,8 @@ function parseLatLng(txt){
 function mapTail(key){
   const M = S[key].map;
   const cm = key === 'market' && cardOn();
-  const cardEd = key === 'market' ? `<div class="edit-only" style="margin-bottom:10px"><label class="ed-label">지도 위 결론 박스 <span class="muted">— <code>==노랑==</code> <code>++초록++</code> <code>^^하늘^^</code>로 감싸면 형광펜</span></label>
-    ${(cardOn() ? shownCats() : (mCats().length ? mCats() : ['rent'])).map(c => { const f = c === 'sale' ? 'headlineSale' : (c === 'jeonse' ? 'headlineJeonse' : 'headline'); return `<input class="ed" data-path="market.map.${f}" data-rerender="1" value="${esc(M[f] || '')}" placeholder="${catName(c)} 지도 결론 박스 — 예) 물건지 현재 ++임차 중++인 시세 : ==1층== @16~23" style="margin-top:4px">`; }).join('')}
+  const cardEd = key === 'market' ? `<div class="edit-only" style="margin-bottom:10px"><label class="ed-label">지도 위 결론 박스 <span class="muted">— <code>==노랑==</code> <code>++초록++</code> <code>^^하늘^^</code> <code>!!주황(날짜)!!</code>로 감싸면 형광펜</span></label>
+    ${(cardOn() ? shownCats() : (mCats().length ? mCats() : ['rent'])).map(c => { const f = HEAD_KEY[c]; return `<input class="ed" data-path="market.map.${f}" data-rerender="1" value="${esc(M[f] || '')}" placeholder="${catName(c)} 지도 결론 박스 — 예) 물건지 현재 ++임차 중++인 시세 : ==1층== @16~23" style="margin-top:4px">`; }).join('')}
     <label class="ed-label">지도 위 메모 <span class="muted">(한 줄에 하나 · 비우면 안 보임)</span></label>
     <textarea class="ed" data-path="market.map.memo" data-list="1" data-rerender="1" rows="2">${esc(lines(M.memo).join('\n'))}</textarea></div>` : '';
   return `${key === 'market' && !cm ? pinTable(M) : ''}${cardEd}
@@ -954,7 +1015,13 @@ function tryGeocode(){
 
 /* ---------- 섹션 ---------- */
 let parts, navs;
-function part(id, no, title, html){ if (!html) return; navs.push([id, title]); parts.push(`<section class="part" id="${id}"><div class="part-title"><span class="no">${no}</span><h2>${esc(title)}</h2></div>${html}</section>`); }
+/* 섹션 번호는 보이는 섹션만으로 다시 매긴다: 묶음(1 물건 · 2 현장 조사 · 3 투자 판단)은 남은 묶음끼리 1, 2, 3…, 묶음 안도 1부터 연속.
+   no의 앞자리는 묶음만 뜻한다 (없는 섹션이 있어도 번호가 건너뛰지 않게 — 편집 모드에서 섹션이 생기거나 사라지면 render가 다시 매긴다) */
+function part(id, no, title, html){ if (!html) return; navs.push([id, title]); parts.push({id, g: String(no).split('-')[0], title, html}); }
+function numberParts(){
+  const gs = [...new Set(parts.map(p => p.g))], seen = {};
+  return parts.map(p => { const g = gs.indexOf(p.g) + 1; seen[g] = (seen[g] || 0) + 1; p.no = g + '-' + seen[g];
+    return `<section class="part" id="${p.id}"><div class="part-title"><span class="no">${p.no}</span><h2>${esc(p.title)}</h2></div>${p.html}</section>`; }).join(''); }
 
 function auctionBody(A){
   let h = kv([
@@ -1067,7 +1134,10 @@ function appraisalCard(AP){
   const notes = (AP.notes || []).filter(x => !dup(x)), cut = (AP.notes || []).length - notes.length;
   if (notes.length) b += '<h4>감정평가 요항표</h4>' + table(['항목', '내용'], notes) + (cut ? `<p class="muted" style="margin:-4px 0 10px">위치 · 교통 · 건물 구조처럼 위 매각물건현황 · 건축물대장과 같은 항목 ${cut}개는 뺐어요.</p>` : '');
   if (pics.length) b += `<h4>감정평가서 사진 <span class="muted" style="font-weight:500">· 감정 당시${AP.date ? ' (' + esc(AP.date) + ')' : ''} 모습이라 지금과 다를 수 있어요</span></h4>` + gallery(pics).replace('class="gallery ', 'class="gallery ap ');
-  if (docs.length) b += '<h4>위치도 · 내부구조도</h4>' + gallery(docs).replace('class="gallery ', 'class="gallery ap-doc ');
+  // 도면: 위치도(작게) / 내부구조도 · 배치도 · 평면(한 장씩 전체 폭)
+  const plans = docs.filter(i => /구조도|평면|배치도|건물개황도/.test(i.caption || '')), maps = docs.filter(i => !plans.includes(i));
+  if (maps.length) b += '<h4>위치도</h4>' + gallery(maps).replace('class="gallery ', 'class="gallery ap-doc ');
+  if (plans.length) b += '<h4>내부구조도</h4>' + gallery(plans, true).replace('class="gallery ', 'class="gallery ap-plan ');
   return b ? card('감정평가서', b, 'appraisal') : '';
 }
 function rightsBody(R, p){
@@ -1121,9 +1191,10 @@ function sMarket(){
   if (has(M.stats)) h += `<div class="stats">${M.stats.map(s => `<div class="stat"><b>${esc(s.value)}</b><span>${esc(s.label)}</span></div>`).join('')}</div>`;
   if (has(M.summary)) h += `<p class="lead">${esc(M.summary)}</p>`;
   // 카드 지도에 이미 나온 사례 표(mapDup)는 카드 보기에서 숨긴다 — 번호 보기 · 휴대폰 미리보기에서는 보인다
-  const hideDup = cardOn(), dupN = (M.tables || []).filter(t => t.mapDup).length;
-  h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래를 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'jeonse', 'sale', 'comp', 'etc']})}${hideDup && dupN ? `<p class="muted" style="margin:0">지도 카드와 같은 내용의 표 ${dupN}개는 숨겼어요 — [번호 보기]를 누르면 표로 볼 수 있어요.</p>` : ''}</div>`;
-  h += auctionCard(M.auctions);
+  const hideDup = cardOn(), dupN = (M.tables || []).filter(t => t.mapDup).length + (has(((M.auctions || {}).cases || {}).rows) && M.auctions.cases.mapDup ? 1 : 0);
+  const auc = M.map.markers.some(m => m.kind === 'auction') || has((M.auctions || {}).cases);
+  h += `<div class="card"><h3>비교 물건 지도 ${src('mcp')} ${src('user')}</h3><p class="muted" style="margin-top:-6px">본건 주변 임대 사례와 매매·실거래${auc ? ' · 경매 낙찰' : ''}을 한눈에 — 편집 모드에서 핀을 더하거나 지울 수 있어요.</p>${mapSection('market', {kinds: ['rent', 'jeonse', 'sale'].concat(auc ? ['auction'] : [], ['comp', 'etc'])})}${hideDup && dupN ? `<p class="muted" style="margin:0">지도 카드와 같은 내용의 표 ${dupN}개는 숨겼어요 — [번호 보기]를 누르면 표로 볼 수 있어요.</p>` : ''}</div>`;
+  h += auctionCard(M.auctions, hideDup);
   const g = {}; (M.comps || []).forEach(c => (g[c.group || '비교 물건'] = g[c.group || '비교 물건'] || []).push(c));
   Object.keys(g).forEach(k => {
     h += `<div class="card"><h3>${esc(k)} ${src(g[k][0].src || 'user')}</h3><div class="comps">${g[k].map(c => `<div class="comp ${c.self ? 'self' : ''}">${c.tag ? `<span class="tag">${esc(c.tag)}</span>` : ''}<div class="nm">${esc(c.name)}</div><div class="ad">${esc(c.addr || '')}</div>${has(c.specs) ? `<div>${esc(c.specs)}</div>` : ''}<div class="pr">${['매매', '전세', '월세', '평당', '전용평당', '공급평당', '전용률', '수익률', '기타'].map(x => has(c[x]) ? `<span>${x}</span><b>${esc(c[x])}</b>` : '').join('')}</div>${has(c.note) ? `<div class="muted" style="margin-top:6px">${esc(c.note)}</div>` : ''}</div>`).join('')}</div></div>`;
@@ -1135,8 +1206,10 @@ function sMarket(){
 }
 
 /* 인근 낙찰사례 — 경매 사이트(탱크옥션 · 굿옥션 등)에서 모은 주변 매각 결과. HUG(주택도시보증공사) 자기낙찰 행은 회색 */
-function auctionCard(AU){
+function auctionCard(AU, hideDup){
   if (!AU || !(has(AU.summary) || has(AU.cases) || has(AU.basis) || has(AU.bullets))) return '';
+  if (hideDup && AU.cases && AU.cases.mapDup) AU = Object.assign({}, AU, {cases: null});   // 낙찰 카드 지도에 나온 사례 표는 카드 보기에서 숨긴다 (슬라이드는 그대로)
+  if (!(has(AU.summary) || has(AU.cases) || has(AU.basis) || has(AU.bullets) || has(AU.lead))) return '';
   const T2 = (t, o = {}) => t && has(t.rows) ? (has(t.title) ? `<h4>${esc(t.title)}</h4>` : '') + (has(t.lead) ? `<p class="muted" style="margin:0 0 6px">${esc(t.lead)}</p>` : '') + table(t.cols, t.rows, Object.assign({num: t.num || [], nofold: true}, o)) + (has(t.note) ? `<p class="muted" style="margin:-4px 0 10px">${esc(t.note)}</p>` : '') + bullets(t.bullets) : '';
   const C = AU.cases || {};
   let b = has(AU.lead) ? `<p class="lead">${esc(AU.lead)}</p>` : '';
@@ -1281,7 +1354,7 @@ function pageHTML(){
   const kindBox = !EDIT || STATIC ? '' : (!IS_FIELD
     ? `<div class="kindbox"><div><b>임장을 다녀오셨나요?</b> 임장보고서로 바꾸면 현장 사진 · 부동산 조사 · 관리실 조사 · "손품 vs 현장" 칸이 열려요. 지금까지 쓴 내용은 그대로 남아요.</div><button class="tbtn go" data-act="to-field">임장보고서로 바꾸기</button></div>`
     : `<div class="kindbox"><label class="kb-date"><b>임장일</b> <input class="ed" data-path="meta.fieldDate" data-rerender="1" value="${esc(M.fieldDate || '')}" placeholder="2026.11.20"></label>${M.kindFrom === '물건추천' ? `<span class="muted">물건추천에서 바꾼 보고서예요.</span><button class="tbtn" data-act="to-plan">물건추천으로 되돌리기</button>` : ''}</div>`);
-  return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${kindBox}${parts.join('')}${foot}</main>`;
+  return note + hero + (STATIC ? '' : bar) + `<main class="wrap">${kindBox}${numberParts()}${foot}</main>`;
 }
 window.__staticHTML = () => { const e = EDIT; EDIT = false; STATIC = true; try { return pageHTML(); } finally { EDIT = e; STATIC = false; } };
 function render(){

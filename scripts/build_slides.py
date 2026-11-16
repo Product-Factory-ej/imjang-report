@@ -466,7 +466,7 @@ def capture_maps(html_path, out_dir):
         pg.wait_for_timeout(1500)
         pg.add_style_tag(content='.map-warn{display:none!important}')   # 보고서용 안내 띠(근사 좌표 등)는 발표 캡처에서 뺀다 — 발표자 노트에 적음
         targets = [('location', '#s-location .stack'), ('rent', '#stack-market-rent'), ('jeonse', '#stack-market-jeonse'),
-                   ('sale', '#stack-market-sale'), ('comp', '#stack-market-comp')]
+                   ('sale', '#stack-market-sale'), ('auction', '#stack-market-auction'), ('comp', '#stack-market-comp')]
         for key, sel in targets:
             el = pg.query_selector(sel)
             if not el:
@@ -530,6 +530,11 @@ BROKER_Q = {
              ('pros', '건물의 장점'), ('cons', '건물의 단점'), ('floorBiz', '층별 입주 업종'), ('bestLine', '가장 좋은 라인'), ('rank', '선호도 순위'), ('rankWhy', '선호도 이유'),
              ('opinion', '투자 의견'), ('priceBasis', '가격과 근거'), ('etc', '기타')],
 }
+
+
+def unmark(s):
+    """카드 형광펜 표시(==노랑== ++초록++ ^^하늘^^ !!주황!!)를 뺀 글자 — !!는 짝이 맞을 때만 (보고서 template.html의 plain과 같다)"""
+    return re.sub(r'==|\+\+|\^\^', '', re.sub(r'!!(?=\S)(.+?)(?<=\S)!!', r'\1', str(s or '')))
 
 
 def first_clause(s):
@@ -741,23 +746,25 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
             D.table_pages('점유 · 관리 확인', None, rows, widths=[1.6, W - 1.6], pt=11, first_col_fill=LIGHT, notes='현관 안내문 · 관리실 조사')
 
     # ── 시세 · 낙찰 분석 ──
-    heads = [('rent', '시세 분석 – 임대' if commercial else '시세 분석 – 월세', 'headline'), ('jeonse', '시세 분석 – 전세', 'headlineJeonse'), ('sale', '시세 분석 – 매매', 'headlineSale')]
+    heads = [('rent', '시세 분석 – 임대' if commercial else '시세 분석 – 월세', 'headline'), ('jeonse', '시세 분석 – 전세', 'headlineJeonse'), ('sale', '시세 분석 – 매매', 'headlineSale'),
+             ('auction', '시세 분석 – 경매 낙찰', 'headlineAuction')]
     by = {}
     for m in (MK.get('map') or {}).get('markers') or []:
-        by.setdefault(m.get('kind') if m.get('kind') in ('rent', 'jeonse', 'sale') else 'rent', []).append(m)
+        by.setdefault(m.get('kind') if m.get('kind') in ('rent', 'jeonse', 'sale', 'auction') else 'rent', []).append(m)
     for k, t, hk in heads:
         if not by.get(k):
             continue
-        note = '국토부 실거래 (레벨업 MCP)' + fetched + ' · 핀 위치는 도로명 주소로 계산한 근사 위치일 수 있음'
+        note = ((f'{site} 매각 결과 (스터디원 붙여넣기)' if k == 'auction' else '국토부 실거래 (레벨업 MCP)' + fetched)
+                + ' · 핀 위치는 도로명 주소로 계산한 근사 위치일 수 있음')
         if maps.get(k):
             s = D.body(t, notes=note + (' · ' + CREDITS[k] if CREDITS.get(k) else ''))
             add_pic(s, maps[k], X0, Y0, W, avail)
         else:
-            rows = [[m.get('label', '') + (f' ({m["sub"]})' if m.get('sub') else ''), re.sub(r'==|\+\+|\^\^', '', m.get('key', '')),
-                     '\n'.join(re.sub(r'==|\+\+|\^\^', '', x) for x in (m.get('lines') or [])) or m.get('note', '')] for m in by[k]]
+            rows = [[m.get('label', '') + (f' ({m["sub"]})' if m.get('sub') else ''), unmark(m.get('key', '')),
+                     '\n'.join(unmark(x) for x in (m.get('lines') or [])) or m.get('note', '')] for m in by[k]]
             hl = (MK.get('map') or {}).get(hk)
             D.table_pages(t, ['위치 (건물)', '가격', '내용'], rows, widths=[2.2, 1.8, W - 4.0], pt=10.5, notes=note,
-                          before=lead_box(re.sub(r'==|\+\+|\^\^', '', hl)) if has(hl) else None)
+                          before=lead_box(unmark(hl)) if has(hl) else None)
     stats = MK.get('stats') or []
     if stats or has(MK.get('summary')):
         s = D.body('시세 요약', notes='숫자 출처는 칸마다 표시')

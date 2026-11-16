@@ -20,7 +20,9 @@ import json, os, re, sys
 
 MIN_SIDE = 500                 # 이보다 작은 그림(로고 · 나침반)은 뺀다
 SCAN_DPI, CROP_DPI, PAGE_DPI = 100, 200, 110   # 칸 찾기 · 잘라 낸 사진 · 쪽 통째 저장 해상도
-DOC_TITLES = ('광역위치도', '위치도', '지적도', '내부구조도', '건물배치도', '배치도', '평면도', '토지이용계획', '지번약도')
+PLAN_SCAN_DPI, PLAN_DPI = 150, 250             # 도면 찾기 · 잘라 낸 도면 해상도 (치수 글자가 읽히게)
+DOC_TITLES = ('광역위치도', '상세위치도', '위치도', '지적도', '지적개황도', '내부구조도', '건물개황도', '건물배치도', '배치도', '평면도', '토지이용계획', '지번약도')
+PLAN_RE = re.compile(r'구조도|배치도|평면|개황도')   # 선으로 그린 도면 쪽 — 페이지 통째 대신 도면 부분만 잘라 낸다
 PHOTO_TITLES = ('사진용지', '사진', '현황사진')
 NOTE_KEYS = ['위치 및 주위환경', '교통상황', '건물의 구조', '이용상태', '설비내역', '토지의 형상 및 이용상태',
              '인접 도로상태', '토지이용계획 및 제한상태', '공부와의 차이', '기타참고사항']
@@ -34,7 +36,7 @@ def norm(s):
 def page_title(lines):
     for l in lines[:12]:
         n = norm(l)
-        if n in DOC_TITLES or n in PHOTO_TITLES:
+        if n in DOC_TITLES or n in PHOTO_TITLES or re.sub(r'\(.{1,8}\)$', '', n) in DOC_TITLES:   # '건물개황도(1층)'
             return n
     return ''
 
@@ -99,6 +101,74 @@ def boxes_on(page, fitz):
     return sorted(out, key=lambda r: (round(r.y0 / 20), r.x0))
 
 
+def max_run(b):
+    """2차원 참거짓 배열에서 가로로 가장 길게 이어진 참의 길이"""
+    import numpy as np
+    if not b.size:
+        return 0
+    d = np.diff(np.pad(b, ((0, 0), (1, 1))).astype(np.int8), axis=1)
+    s, e = np.argwhere(d == 1), np.argwhere(d == -1)
+    return int((e[:, 1] - s[:, 1]).max()) if len(s) else 0
+
+
+def drawing_boxes(page, fitz):
+    """선으로 그린 도면 쪽(내부구조도 · 배치도 · 평면도)에서 도면 부분만 찾는다 (위→아래, 왼→오른 순서).
+    쪽 제목 · 소재지 같은 글자와 테두리 선(쪽 폭 · 높이의 60% 넘게 곧게 이어진 줄)을 지우고, 가까운 선끼리 묶은 덩어리 중
+    크고(쪽의 2% 이상) 안에 빈 가로줄이 거의 없는 것만 남긴다 — 글자 덩어리(설명 · 주의 문구)는 줄 사이가 비어 빠진다.
+    표 · 범례처럼 납작한 띠(가로세로 3배 넘음)와 다른 도면을 통째로 감싼 테두리 덩어리도 뺀다.
+    한 쪽에 배치도와 호실 평면이 함께 있으면 따로 잘린다. 못 찾으면 빈 목록."""
+    import numpy as np
+    from collections import deque
+    pix = page.get_pixmap(dpi=PLAN_SCAN_DPI)
+    a = np.frombuffer(pix.samples, np.uint8).reshape(pix.height, pix.width, pix.n)[:, :, :3].astype(np.int16)
+    mx, mn = a.max(2), a.min(2)
+    ink = (mx < 210) | (mx - mn > 40)
+    H, W = ink.shape
+    k = PLAN_SCAN_DPI / 72
+    for b in page.get_text('blocks'):          # 글자 칸(제목 · 소재지 · 쪽 번호)은 지운다
+        if b[4].strip():
+            x0, y0, x1, y1 = [int(round(v * k)) for v in b[:4]]
+            ink[max(0, y0 - 2):y1 + 2, max(0, x0 - 2):x1 + 2] = False
+    for axis in (0, 1):                        # 테두리 · 표 줄
+        m = ink if axis == 0 else ink.T
+        long_ = [i for i in range(m.shape[0]) if m[i].sum() >= 0.6 * m.shape[1] and max_run(m[i][None, :]) >= 0.6 * m.shape[1]]
+        m[long_, :] = False
+    c = 4                                      # 4픽셀 칸으로 줄이고 2칸씩 넓혀 가까운 선을 한 덩어리로
+    gh, gw = H // c, W // c
+    g = ink[:gh * c, :gw * c].reshape(gh, c, gw, c).any(axis=(1, 3))
+    dl = g.copy()
+    for dy in range(-2, 3):
+        for dx in range(-2, 3):
+            dl |= np.roll(np.roll(g, dy, 0), dx, 1)
+    lab, comps = np.zeros(dl.shape, np.int32), []
+    for y0, x0 in zip(*np.nonzero(dl)):
+        if lab[y0, x0]:
+            continue
+        n = len(comps) + 1
+        lab[y0, x0] = n
+        q, t, bt, l, r = deque([(y0, x0)]), y0, y0, x0, x0
+        while q:
+            y, x = q.popleft()
+            t, bt, l, r = min(t, y), max(bt, y), min(l, x), max(r, x)
+            for yy, xx in ((y - 1, x), (y + 1, x), (y, x - 1), (y, x + 1)):
+                if 0 <= yy < gh and 0 <= xx < gw and dl[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = n
+                    q.append((yy, xx))
+        comps.append((t * c, (bt + 1) * c, l * c, (r + 1) * c))
+    keep = []
+    for t, bt, l, r in comps:
+        bw, bh = r - l, bt - t
+        if bw < 0.08 * W or bh < 0.06 * H or bw * bh < 0.02 * W * H or max(bw, bh) > 3 * min(bw, bh):
+            continue
+        if (ink[t:bt, l:r].sum(1) == 0).mean() < 0.15:   # 글자 덩어리는 줄 사이가 비고(빈 가로줄 35% 넘음), 도면은 벽선이 위아래로 이어진다(10% 아래)
+            keep.append((t, bt, l, r))
+    inside = lambda a, b: a[0] >= b[0] and a[1] <= b[1] and a[2] >= b[2] and a[3] <= b[3]
+    keep = [a for a in keep if not any(b is not a and inside(b, a) for b in keep)]
+    pad = 0.015 * page.rect.width
+    out = [(fitz.Rect(l / k - pad, t / k - pad, r / k + pad, bt / k + pad) & page.rect) for t, bt, l, r in keep]
+    return sorted(out, key=lambda r: (round(r.y0 / 20), r.x0))
+
+
 def main():
     a = sys.argv[1:]
     if len(a) < 2:
@@ -115,7 +185,7 @@ def main():
     os.makedirs(img_dir, exist_ok=True)
     base = os.path.dirname(os.path.abspath(out_json)) if out_json else os.getcwd()
     d = fitz.open(pdf)
-    images, notes, seen, guessed, blind = [], [], set(), [], []
+    images, notes, seen, guessed, blind, plans = [], [], set(), [], [], []
     no_text = sum(len(p.get_text().strip()) for p in d) < 20 * len(d)
 
     def save(pix, page_no, group, cap, where=''):
@@ -141,7 +211,7 @@ def main():
         if explicit:
             role = 'photo' if pno in want_photo else 'doc' if pno in want_doc else None
         elif title:
-            role = 'doc' if title in DOC_TITLES else 'photo'
+            role = 'photo' if title in PHOTO_TITLES else 'doc'
         elif not text.strip():  # 글자 없는 스캔 쪽: 꽉 찬 칸 모양으로 짐작
             try:
                 boxes = [r for r in boxes_on(page, fitz) if r.get_area() >= 0.04 * area]
@@ -162,6 +232,25 @@ def main():
         def below(r):  # 사진 바로 아래 글자 줄을 설명으로
             c = [s for s in spans if s[1] >= r.y1 - 3 and s[0] < r.x1 and s[2] > r.x0 and not SKIP_LINE.search(s[4]) and norm(s[4]) != title]
             return min(c, key=lambda s: s[1])[4].replace('\n', ' ') if c else ''
+
+        def plan_cut():  # 도면 쪽: 페이지 통째가 아니라 도면 부분만 (배치도 · 평면이 따로 있으면 따로)
+            try:
+                rs = drawing_boxes(page, fitz)
+            except ImportError:
+                return False
+            if not rs or (len(rs) == 1 and rs[0].get_area() >= 0.8 * area):
+                return False
+            for x in page.get_images(full=True):
+                seen.add(x[0])
+            first = len(images) + 1
+            for k, r in enumerate(rs):
+                cap = (f'{title} {"①②③④⑤⑥⑦⑧⑨"[k]}' if len(rs) > 1 and k < 9 else title) if title else ''
+                save(page.get_pixmap(dpi=PLAN_DPI, clip=r), pno, 'doc', cap, f'도면 {k + 1}' if len(rs) > 1 else '도면')
+            plans.append(f'{pno}쪽 {len(rs)}개(appraisal_{first:02d}' + (f'~{len(images):02d}' if len(rs) > 1 else '') + ')')
+            return True
+
+        if is_doc and PLAN_RE.search(title) and plan_cut():
+            continue
 
         # 1) 사진이 한 장씩 따로 들어 있는 PDF: 원본 그림 파일을 그대로 꺼낸다 (쪽 전체를 덮는 스캔 그림은 제외)
         def rect(x):
@@ -191,6 +280,8 @@ def main():
                 boxes = []
         if is_doc:
             boxes = [max(boxes, key=lambda r: r.get_area())] if boxes and max(r.get_area() for r in boxes) >= 0.25 * area else []
+        if not boxes and is_doc and not PLAN_RE.search(title) and plan_cut():   # 꽉 찬 칸이 없는 도면 쪽(스캔본 내부구조도 등)
+            continue
         if not boxes:
             save(page.get_pixmap(dpi=PAGE_DPI), pno, group, title if is_doc else '', '쪽 통째')
             continue
@@ -214,6 +305,8 @@ def main():
         pick = lambda g: ','.join(str(p) for p, r in guessed if r == g) or '없음'
         err(f'글자 없는 스캔 쪽이라 모양으로 짐작했어요: 사진 {pick("photo")}쪽 · 도면 {pick("doc")}쪽. '
             '틀리면 --photo / --doc 로 쪽 번호를 주세요 (예: --photo 18-21 --doc 15-17).')
+    if plans:
+        err('도면 쪽은 도면 부분만 잘라 냈어요: ' + ' · '.join(plans) + ' — 캡션에 배치도 · 평면 구분과 도면에 적힌 치수를 적으세요 (plan.md 2-2)')
     if blind:
         err('설명(caption)을 못 읽은 그림이에요. PDF 쪽을 보고 채우세요: ' + ' · '.join(blind))
     if no_text and not notes:

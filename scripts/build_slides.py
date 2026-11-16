@@ -445,6 +445,9 @@ def photo_grid(slide, items, base_dir, x, y, w, h, cols=2, cap_pt=10):
 
 
 # ── 지도 캡처 ──
+CREDITS = {}    # 지도 캡처마다 배경 그림 출처 (예: '지도 © 국토교통부 브이월드') — 발표자 노트에 적는다
+
+
 def capture_maps(html_path, out_dir):
     try:
         from playwright.sync_api import sync_playwright
@@ -471,6 +474,7 @@ def capture_maps(html_path, out_dir):
             el.scroll_into_view_if_needed()
             pg.wait_for_timeout(2600)            # 구글 지도 타일이 다 올라올 때까지
             png = el.screenshot()
+            CREDITS[key] = el.evaluate("e => ((e.closest('.mapbox') || e).querySelector('.map-copy') || {}).textContent || ''")
             im = Image.open(io.BytesIO(png)).convert('RGB')
             buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86)
             shots[key] = buf.getvalue()
@@ -595,7 +599,7 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
     LOC = S.get('location') or {}
     st = LOC.get('stations') or []
     approx = not (LOC.get('map') or {}).get('confirmed')
-    s = D.body('물건 분석 · 입지', notes='역 거리: 레벨업 MCP' + fetched + (' · 본건 좌표는 근사값' if approx else ''))
+    s = D.body('물건 분석 · 입지', notes='역 거리: 레벨업 MCP' + fetched + (' · 본건 좌표는 근사값' if approx else '') + (' · ' + CREDITS['location'] if CREDITS.get('location') else ''))
     y = Y0
     if maps.get('location'):
         im = Image.open(io.BytesIO(maps['location']))
@@ -746,7 +750,7 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
             continue
         note = '국토부 실거래 (레벨업 MCP)' + fetched + ' · 핀 위치는 도로명 주소로 계산한 근사 위치일 수 있음'
         if maps.get(k):
-            s = D.body(t, notes=note)
+            s = D.body(t, notes=note + (' · ' + CREDITS[k] if CREDITS.get(k) else ''))
             add_pic(s, maps[k], X0, Y0, W, avail)
         else:
             rows = [[m.get('label', '') + (f' ({m["sub"]})' if m.get('sub') else ''), re.sub(r'==|\+\+|\^\^', '', m.get('key', '')),

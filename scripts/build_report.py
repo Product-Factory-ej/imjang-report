@@ -2,16 +2,21 @@
 """임장보고서 HTML 빌드.
 
 사용법:
-  python3 build_report.py data.json output.html [--template path/to/template.html] [--theme 이름] [--no-snapshot]
+  python3 build_report.py data.json output.html [--template path/to/template.html] [--theme 이름] [--no-snapshot] [--map-provider vworld|naver|google]
 
 - 기본 디자인은 토스 스타일 · 파랑이다 (assets/template.html). --theme toss는 옛 명령이 깨지지 않게 받아 두고 안내 한 줄만 낸다.
 - --theme 이름: assets/theme-<이름>.css가 있으면 기본 디자인 위에 덧입힌다 (새 디자인을 시험할 때).
 - --no-snapshot: 휴대폰 미리보기용 정적 화면을 넣지 않는다 (빠른 확인용).
+- 지도 배경: 환경변수 VWORLD_KEY(브이월드) 또는 NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET(네이버)이 있으면
+  지도마다 그림을 받아 넣는다 (basemap.py). 없거나 실패하면 구글 지도 — 빌드는 실패하지 않는다.
+  --map-provider로 제공자를 고를 수 있다 (google이면 그림을 받지 않는다).
 
 - data.json 안의 "src" / "card" 값이 로컬 이미지 경로이면 리사이즈(긴 변 1400px) 후 JPEG data URI로 넣는다.
 - 결과는 인터넷 없이 열리는 단일 HTML 파일 (폰트만 CDN, 없으면 시스템 산세리프).
 """
 import base64, io, json, os, sys, datetime
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_TPL = os.path.join(HERE, '..', 'assets', 'template.html')
@@ -56,8 +61,23 @@ def to_data_uri(path, base_dir):
             return f'data:image/{"jpeg" if ext == "jpg" else ext};base64,' + base64.b64encode(f.read()).decode()
 
 
+def raw_uri(path, base_dir):
+    """지도 배경 그림은 줄이거나 다시 압축하지 않고 그대로 넣는다 (핀 위치가 그림 크기에 맞춰져 있다)."""
+    p = path if os.path.isabs(path) else os.path.join(base_dir, path)
+    if not os.path.exists(p):
+        print(f'[경고] 지도 그림 없음: {path}', file=sys.stderr)
+        return None
+    with open(p, 'rb') as f:
+        b = f.read()
+    mime = 'image/png' if b[:4] == b'\x89PNG' else 'image/jpeg'
+    return f'data:{mime};base64,' + base64.b64encode(b).decode()
+
+
 def embed_images(node, base_dir):
     if isinstance(node, dict):
+        if 'zoom' in node and 'center' in node and isinstance(node.get('src'), str) and not node['src'].startswith('data:'):
+            node['src'] = raw_uri(node['src'], base_dir)       # 지도 배경 그림 (map.bg)
+            return
         for k, v in list(node.items()):
             if k in ('src', 'card') and isinstance(v, str) and not v.startswith('data:') and v.lower().endswith(IMG_EXT):
                 uri = to_data_uri(v, base_dir)
@@ -86,6 +106,22 @@ def main():
         data = json.load(f)
     data.setdefault('meta', {}).setdefault('generatedAt', datetime.datetime.now().strftime('%Y-%m-%d %H:%M'))
     embed_images(data, os.path.dirname(os.path.abspath(data_path)))
+    force = args[args.index('--map-provider') + 1] if '--map-provider' in args else None
+    html_of = lambda d: make_html(d, tpl, args)
+    with open(out_path, 'w', encoding='utf-8') as f:
+        f.write(html_of(data))
+    map_line = fill_maps(out_path, data, html_of, force)
+    if '--no-snapshot' not in args:
+        prerender(out_path)
+    if map_line:
+        print(map_line)
+    print(f'완료: {out_path} ({os.path.getsize(out_path)/1024:.0f} KB)')
+
+
+THEME_NOTE = [False]     # 지도 그림을 넣으며 HTML을 두 번 만들 때 테마 안내가 두 번 나오지 않게
+
+
+def make_html(data, tpl, args):
     with open(tpl, encoding='utf-8') as f:
         html = f.read()
     payload = json.dumps(data, ensure_ascii=False).replace('</', '<\\/')
@@ -105,16 +141,73 @@ def main():
         tp = os.path.join(adir, f'theme-{name}.css')
         if os.path.exists(tp):
             html = html.replace('</head>', f'<style id="theme-{name}">' + open(tp, encoding='utf-8').read() + '</style>\n</head>', 1)
+        elif THEME_NOTE[0]:
+            pass
         elif name == 'toss':  # 토스 스타일은 이제 기본 디자인 — 옛 명령도 그대로 돌게
             print('토스 스타일이 기본이 됐어요 — 옵션 없이도 같아요')
         else:
             print(f'[경고] 테마 파일 없음: {tp} — 기본 디자인으로 만들어요', file=sys.stderr)
-    html = html.replace('/*__DATA__*/', payload)
-    with open(out_path, 'w', encoding='utf-8') as f:
-        f.write(html)
-    if '--no-snapshot' not in args:
-        prerender(out_path)
-    print(f'완료: {out_path} ({os.path.getsize(out_path)/1024:.0f} KB)')
+        THEME_NOTE[0] = True
+    return html.replace('/*__DATA__*/', payload)
+
+
+def has_lat(data):
+    A = data.get('auction') or {}
+    return bool(A.get('lat')) or any(((u or {}).get('auction') or {}).get('lat') for u in data.get('units') or [])
+
+
+def has_bg(data):
+    return any(isinstance(((data.get(k) or {}).get('map') or {}).get('bg'), dict) for k in ('location', 'region', 'market'))
+
+
+def open_page(p, path, width=1280):
+    import shutil
+    exe = next((shutil.which(x) for x in ('google-chrome', 'chromium', 'chromium-browser') if shutil.which(x)), None)
+    b = p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else p.chromium.launch()
+    pg = b.new_page(viewport={'width': width, 'height': 900})
+    pg.route('**/*', lambda r: r.abort() if r.request.url.startswith('http') else r.continue_())
+    pg.goto('file://' + os.path.abspath(path), wait_until='domcontentloaded')
+    return b, pg
+
+
+def fill_maps(path, data, html_of, force):
+    """지도 배경 그림(브이월드 · 네이버)을 받아 보고서를 다시 쓴다. 출력할 한 줄(없으면 None)을 돌려준다.
+    키가 없거나 실패해도 예외를 내지 않는다 — 그 지도는 구글 지도로 남는다. 키는 어디에도 쓰지 않는다."""
+    import basemap
+    if force == 'google' or not has_lat(data):
+        return None
+    prov = basemap.pick(force)
+    if prov is None:
+        if force in ('vworld', 'naver'):
+            print(f'[안내] {basemap.NAME[force]} 지도 키가 없어 구글 지도로 만들었어요', file=sys.stderr)
+        elif has_bg(data):
+            print('[안내] 지도 키가 없어 지도 그림을 새로 받지 않았어요 (있던 그림은 그대로)', file=sys.stderr)
+        else:
+            print('[안내] 지도 키가 없어 구글 지도로 만들었어요', file=sys.stderr)
+        return None
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError:
+        print(f'[안내] playwright가 없어 {basemap.NAME[prov.name]} 지도 그림을 넣지 못했어요 — 구글 지도로 만들었어요', file=sys.stderr)
+        return None
+    try:
+        with sync_playwright() as p:
+            b, pg = open_page(p, path)
+            plan = pg.evaluate('window.__mapPlan ? window.__mapPlan() : []')
+            b.close()
+    except Exception as e:
+        print(f'[안내] 지도 계획을 꺼내지 못했어요 ({prov.mask(e)[:120]}) — 구글 지도로 만들었어요', file=sys.stderr)
+        return None
+    if not plan:
+        return None
+    got, kept, failed, warns = basemap.fill(data, plan, prov)
+    for w in warns:
+        print(w, file=sys.stderr)
+    if got or failed or len(plan) != kept:
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(html_of(data))
+    n = basemap.NAME[prov.name]
+    return f'지도 그림: {n} {got}장 받음' + (f' · {kept}장 그대로' if kept else '') + (f' · {failed}장은 구글 지도' if failed else '')
 
 
 def prerender(path):
@@ -124,14 +217,9 @@ def prerender(path):
         from playwright.sync_api import sync_playwright
     except ImportError:
         print('[정보] playwright 없음 — 미리보기용 정적 화면을 넣지 못했어요 (브라우저에서는 정상 동작)', file=sys.stderr); return
-    import shutil
-    exe = next((shutil.which(x) for x in ('google-chrome', 'chromium', 'chromium-browser') if shutil.which(x)), None)
     try:
         with sync_playwright() as p:
-            b = p.chromium.launch(executable_path=exe, args=['--no-sandbox']) if exe else p.chromium.launch()
-            pg = b.new_page()
-            pg.route('**/*', lambda r: r.abort() if r.request.url.startswith('http') else r.continue_())
-            pg.goto('file://' + os.path.abspath(path), wait_until='domcontentloaded')
+            b, pg = open_page(p, path, 1280)
             snap = pg.evaluate('window.__staticHTML()')
             b.close()
     except Exception as e:

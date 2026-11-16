@@ -12,6 +12,7 @@
   --save-data merged.json 합친 자료를 파일로도 남긴다 (HTML에서 꺼낸 사진은 merged_img/ 폴더에 풀린다)
   --template t.html · --no-snapshot · --theme 이름  → build_report.py로 넘긴다
                                                      (디자인은 토스 스타일이 기본 — --theme은 assets/theme-<이름>.css를 시험할 때만)
+  --map-provider vworld|naver|google                 → build_report.py로 넘긴다 (지도 배경 그림 제공자 — 기본은 키가 있는 것, google이면 그림 없음)
   --slides-template s.pptx · --no-maps               → build_slides.py로 넘긴다
 
 - 입력이 HTML이면 안의 자료를 꺼내고 사진은 임시 폴더에 풀었다가 다시 넣는다 (용량이 두 번 커지지 않게).
@@ -19,6 +20,7 @@
 - 생성 시각(meta.generatedAt): 입력이 HTML이거나 --patch가 있으면 새로 찍는다 (patch가 직접 주면 그 값).
   data.json만 주면 지금처럼 파일 그대로. --save-data로 남기는 자료에는 넣지 않는다.
 - 지도 캡처가 실패하면 --no-maps로 한 번 더 만든다 (지도 자리에 사례 표).
+- 지도 배경 그림(브이월드 · 네이버)은 build_report.py가 받는다. 이전 보고서에서 다시 만들 때 지도 상태가 같으면 다시 받지 않는다.
 - 실제 일은 build_report.py · build_slides.py가 하고, 이 스크립트는 순서대로 부르고 출력을 짧게 줄인다.
 """
 import argparse, json, os, re, shutil, subprocess, sys, tempfile
@@ -114,6 +116,7 @@ def main():
     ap.add_argument('--no-snapshot', action='store_true')
     ap.add_argument('--slides-template')
     ap.add_argument('--no-maps', action='store_true')
+    ap.add_argument('--map-provider', choices=['vworld', 'naver', 'google'])
     a = ap.parse_args()
 
     warns, tmp = [], None
@@ -195,10 +198,15 @@ def main():
                     opts += ['--template', a.template]
                 if a.theme:
                     opts += ['--theme', a.theme]
+                if a.map_provider:
+                    opts += ['--map-provider', a.map_provider]
                 if a.no_snapshot or not a.out:      # 슬라이드용 임시 보고서는 미리보기 화면이 필요 없다
                     opts += ['--no-snapshot']
-                _, w = run('보고서 만들기(build_report)', 'build_report.py', [data_file, report_html] + opts)
+                out, w = run('보고서 만들기(build_report)', 'build_report.py', [data_file, report_html] + opts)
                 warns += w
+                for line in out.splitlines():
+                    if line.startswith('지도 그림:'):
+                        print(line)
                 if a.out:
                     print(f'보고서: {a.out} ({kb(a.out)})')
 

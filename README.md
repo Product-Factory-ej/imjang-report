@@ -66,6 +66,7 @@ python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json ap
 python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json appraisal.json --photo 18-21 --doc 15-17   # 스캔본: 쪽 번호 직접 지정
 python3 scripts/split_transcript.py 녹취.txt --json transcript.json --md transcript.md   # 클로바노트 녹취를 부동산별로 정리 (화면엔 요약, 전문은 transcript.md)
 python3 scripts/build_slides.py 임장보고서.html 발표.pptx            # 발표 슬라이드만 따로 (지도 캡처는 인터넷 필요, 없으면 --no-maps)
+python3 scripts/check_map_key.py                                       # 지도 키 점검 (브이월드 타일 1장 · 네이버 그림 2장)
 python3 -m unittest discover -s tests                                  # 테스트
 ```
 
@@ -74,3 +75,4 @@ python3 -m unittest discover -s tests                                  # 테스�
 - 본건 좌표 자동 조회는 레벨업 MCP 데이터가 있는 수도권(서울·인천·경기)만 됩니다. 그 밖의 지역은 HTML 편집 모드의 [본건 위치] 칸에 구글 지도 좌표를 붙여넣습니다.
 - 지식산업센터 호실 실거래는 지역마다 들어 있는 기간이 다릅니다 (예: 김포 지산은 2023년까지). 보고서 표에 마지막 거래월이 표시됩니다.
 - 예시 파일에는 실제 경매 사건 정보가 들어 있으니 저장소는 비공개로 유지하세요.
+- 지도 배경은 빌드할 때 받은 브이월드 지도 그림이 기본이고, 받지 못하면 구글 지도로 만들어집니다. 키를 바꾸거나 자기 키(브이월드 · 네이버)를 쓰려면 [docs/map-key.md](docs/map-key.md).

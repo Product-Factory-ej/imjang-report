@@ -206,6 +206,14 @@ ul.plain{margin:6px 0;padding-left:20px} ul.plain li{margin:3px 0}
 .stack .overlay.editing{pointer-events:auto;cursor:crosshair}
 .stack .overlay.off{display:none}
 .stack .map-warn{z-index:3}
+/* 지도 배경 그림 (브이월드 · 네이버): 늘이거나 줄이지 않고 가운데를 지도 칸 가운데에 맞춘다 */
+.stack .bgimg{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.stack .bgimg img{position:absolute;left:50%;top:50%;max-width:none;max-height:none;display:block;border-radius:0}
+.map-copy{font-size:11px;color:var(--ink3)}
+.sbg{position:relative;overflow:hidden;height:300px;background:#e8edf0}
+.sbg .in{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.sbg .in img{width:100%;height:100%;max-width:none;display:block;border-radius:0}
+.sbg .kp{position:absolute;transform:translate(-50%,-50%)}
 .stack.kakao{height:auto;background:#eef1f3;overflow:hidden}
 .stack.kakao iframe.kmap{position:relative;display:block;width:100%;height:490px;border:0;pointer-events:none}
 .kov{position:absolute;inset:0;z-index:2;pointer-events:none}
@@ -539,23 +547,66 @@ function gSrc(key, z){
   return `https://maps.google.com/maps?q=${encodeURIComponent(q)}&z=${z || zOf(key)}&t=${M.gview === 'k' ? 'k' : 'm'}&hl=ko&output=embed`;
 }
 function gLink(){ const q = A.lat ? `${A.lat},${A.lng}` : (A.roadAddress || A.address || ''); return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`; }
+function nLink(){ const q = (A.roadAddress || A.address || '').replace(/\s*외\s*\d+\s*필지/g, '').split(',')[0].replace(/\(.*?\)/g, '').trim(); return q ? `https://map.naver.com/p/search/${encodeURIComponent(q)}` : ''; }
+/* ---------- 지도 배경 그림 (브이월드 · 네이버) ----------
+   빌드할 때 받은 그림 S[key].map.bg[지도 id]가 지금 지도 상태(중심 · 확대 · 지도/위성)와 같으면 구글 iframe 대신 깐다.
+   그림 가운데 = 지도 칸 가운데, 크기 그대로(css w×h) → 핀 층(Leaflet)과 같은 웹 메르카토르 좌표라 화면 폭이 달라도 겹침이 맞는다. */
+const BG_NAME = {vworld: '브이월드', naver: '네이버'}, BG_COPY = {vworld: '지도 © 국토교통부 브이월드', naver: '지도 © NAVER'};
+const REF_W = 1280;   // 빌드할 때 지도 계획을 꺼내는 화면 폭 (build_report.py와 같게)
+const bgId = (key, cat) => cat ? key + '-' + cat : key;
+function bgWant(key, cat){ const M = S[key].map; return {center: [+A.lat, +A.lng], zoom: cat ? zCat(cat, REF_W) : zOf(key), type: M.gview === 'k' ? 'k' : 'm'}; }
+function bgFit(key, cat){
+  const M = S[key].map, g = A.lat && M.bg && M.bg[bgId(key, cat)];
+  if (!g || !/^data:image\//.test(g.src || '') || !Array.isArray(g.center)) return null;
+  const w = bgWant(key, cat);
+  if (Math.abs(g.center[0] - w.center[0]) > 1e-6 || Math.abs(g.center[1] - w.center[1]) > 1e-6 || g.zoom !== w.zoom || (g.type || 'm') !== w.type) return null;
+  if (cat && zCat(cat) !== g.zoom) return null;   // 화면이 좁아 그 확대로는 핀이 다 안 들어가면 구글(한 단계 넓게)로
+  return g;
+}
+const bgUse = (key, cat) => S[key].map.src !== 'google' && !useKakao(S[key].map) ? bgFit(key, cat) : null;
+const bgAny = key => { const b = S[key].map.bg; return b ? Object.values(b).find(g => g && BG_NAME[g.by]) : null; };
+const bgMsg = key => `${BG_NAME[(bgAny(key) || {}).by] || '지도 그림'} 지도는 보고서를 다시 만들 때 새로 받아요 — 지금은 구글 지도로 보여요`;
+const mpx = (ll, z) => { const n = 256 * 2 ** z, s = Math.sin(Math.max(-85.0511, Math.min(85.0511, ll[0])) * Math.PI / 180); return [(ll[1] + 180) / 360 * n, (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n]; };
+let BG_USED = new Set(), BG_PREV = new Set(), BG_QUIET = false;
+function bgLayer(key, cat){
+  const g = bgUse(key, cat);
+  if (!g) return `<iframe class="gmap" src="${gSrc(key, cat ? ZC[cat] : undefined)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>`;
+  BG_USED.add(bgId(key, cat));
+  return `<div class="bgimg" data-bg="${bgId(key, cat)}" data-w="${g.w}" data-h="${g.h}"><img src="${g.src}" alt="" style="width:${g.w}px;height:${g.h}px;margin:${-g.h / 2}px 0 0 ${-g.w / 2}px"></div>`;
+}
+const nud = (key, cat) => bgUse(key, cat) ? [0, 0] : [S[key].map.dx || 0, S[key].map.dy || 0];   // 위치 보정은 구글 지도에만
+/* 스크립트가 꺼진 미리보기: 그림을 높이 300px로 줄여 가운데를 보이고 핀은 % 위치로 */
+function bgStatic(key, g){
+  const M = S[key].map, k = Math.min(1, 300 / g.h), c = mpx(g.center, g.zoom), compact = key === 'market';
+  const at = ll => { const p = mpx(ll, g.zoom); return [50 + (p[0] - c[0]) / g.w * 100, 50 + (p[1] - c[1]) / g.h * 100]; };
+  let h = '';
+  M.markers.forEach((m, i) => {
+    const q = at([m.lat, m.lng]), col = (KINDS[m.kind] || KINDS.etc)[1]; if (!(q[0] >= 0 && q[0] <= 100 && q[1] >= 0 && q[1] <= 100)) return;
+    h += compact ? `<div class="pin num kp" style="left:${q[0].toFixed(2)}%;top:${q[1].toFixed(2)}%;background:${col}">${i + 1}</div>`
+      : `<div class="pin kp" style="left:${q[0].toFixed(2)}%;top:${q[1].toFixed(2)}%;background:${col}"></div><span class="ktag" style="left:calc(${q[0].toFixed(2)}% + 9px);top:${q[1].toFixed(2)}%;transform:translate(0,-50%)"><b>${esc(plain(m.label || ''))}</b></span>`;
+  });
+  h += `<div class="pin self kp" style="left:50%;top:50%;background:${KINDS.self[1]}"></div>`;
+  return `<div class="sbg"><div class="in" style="width:${(g.w * k).toFixed(1)}px;height:${(g.h * k).toFixed(1)}px"><img src="${g.src}" alt="지도">${h}</div></div>`;
+}
 function mapSection(key, opt){
   const M = S[key].map, kinds = opt.kinds, hide = !!M.hidePins;
   if (STATIC) {
     const rows = A.lat ? M.markers.map((m, i) => [(key === 'market' ? (i + 1) + '. ' : '') + (KINDS[m.kind] || KINDS.etc)[0], m.label || '', fmtD(dist([+A.lat, +A.lng], [m.lat, m.lng])), m.note || '']) : [];
-    return `<div class="mapbox"><div class="empty" style="margin:10px">지도는 브라우저로 열면 보여요 · <a href="${gLink()}">구글 지도에서 위치 보기</a>${M.radius ? ` · 표시 반경 ${fmtD(+M.radius)}` : ''}</div>${rows.length ? `<div style="padding:0 10px 10px">${table(['종류', '이름', '본건에서 직선거리', '메모'], rows)}</div>` : ''}</div>${M.capture ? `<figure style="margin-bottom:12px"><img src="${M.capture}" alt="지도 캡처"><figcaption>${esc(M.captureCaption || '지도 캡처')}</figcaption></figure>` : ''}`;
+    const g = bgFit(key);
+    return `<div class="mapbox">${g ? bgStatic(key, g) + `<p class="muted" style="margin:6px 10px">움직이는 지도는 브라우저로 열면 보여요 · <a href="${gLink()}">구글 지도에서 위치 보기</a>${M.radius ? ` · 표시 반경 ${fmtD(+M.radius)}` : ''}<span class="map-copy" style="float:right">${BG_COPY[g.by] || ''}</span></p>` : `<div class="empty" style="margin:10px">지도는 브라우저로 열면 보여요 · <a href="${gLink()}">구글 지도에서 위치 보기</a>${M.radius ? ` · 표시 반경 ${fmtD(+M.radius)}` : ''}</div>`}${rows.length ? `<div style="padding:0 10px 10px">${table(['종류', '이름', '본건에서 직선거리', '메모'], rows)}</div>` : ''}</div>${M.capture ? `<figure style="margin-bottom:12px"><img src="${M.capture}" alt="지도 캡처"><figcaption>${esc(M.captureCaption || '지도 캡처')}</figcaption></figure>` : ''}`;
   }
   const canOverlay = !!A.lat;
   if (useKakao(M)) return kakaoSection(key, opt);
+  const cm = key === 'market' && cardOn(), imgOn = cm ? shownCats().some(c => bgUse(key, c)) : !!bgUse(key), bgBy = imgOn && (bgAny(key) || {}).by;
   return `<div class="mapbox">
     <div class="mtabs">
-      ${M.kakao ? srcTabs(key, 'google') : ''}
+      ${M.kakao || bgAny(key) ? srcTabs(key, imgOn ? 'img' : 'google') : ''}
       <button class="mini ${M.gview !== 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="m">지도</button><button class="mini ${M.gview === 'k' ? 'on' : ''}" data-act="g-view" data-map="${key}" data-v="k">위성</button>
       <span class="zoombox"><button class="mini" data-act="g-zoom" data-map="${key}" data-d="-1" title="넓게 보기">−</button><span class="muted">확대 ${zOf(key)}</span><button class="mini" data-act="g-zoom" data-map="${key}" data-d="1" title="가깝게 보기">+</button></span>
       ${canOverlay ? `<button class="mini ${hide ? '' : 'on'}" data-act="pins-toggle" data-map="${key}">핀 ${hide ? '보이기' : '숨기기'} (${M.markers.length + 1})</button>` : ''}
       ${key === 'market' && canOverlay && M.markers.length ? `<span class="mview"><button class="mini ${M.view === 'card' ? 'on' : ''}" data-act="m-view" data-v="card" title="매물 정보를 지도 위 카드로">카드 보기</button><button class="mini ${M.view !== 'card' ? 'on' : ''}" data-act="m-view" data-v="num" title="핀 번호 + 아래 표">번호 보기</button></span>` : ''}
       ${key === 'market' && cardOn() && EDIT ? `<button class="mini" data-act="m-auto" title="카드를 처음 자리로">카드 자동 배치</button>` : ''}
-      <a class="mini" style="margin-left:auto" href="${gLink()}" target="_blank" rel="noopener">구글 지도에서 크게 ↗</a>
+      <a class="mini" style="margin-left:auto" href="${gLink()}" target="_blank" rel="noopener">구글 지도에서 크게 ↗</a>${nLink() ? `<a class="mini" href="${nLink()}" target="_blank" rel="noopener">네이버 지도에서 크게 ↗</a>` : ''}
     </div>
     ${key === 'market' && M.view === 'card' && !cardOn() && canOverlay ? `<p class="muted" style="margin:6px 10px">화면이 좁아서 번호 보기로 보여드려요 — 넓은 화면에서 카드로 보여요.</p>` : ''}
     ${(key === 'location' || !canOverlay) ? `<div class="selfloc edit-only ${canOverlay ? '' : 'need-loc'}">
@@ -568,21 +619,21 @@ function mapSection(key, opt){
       ${key === 'market' && cardOn() ? `<b style="color:var(--user-ink)">사례 추가</b> 넣을 종류(${shownCats().map(catName).join(' · ')})의 지도를 클릭하면 그 종류로 추가돼요 · 핀 · 카드는 끌어서 이동` : `<b style="color:var(--user-ink)">핀 편집</b> 종류 선택 후 지도를 클릭하면 추가 · 핀은 끌어서 이동 · <b>빨간 본건 핀을 실제 건물로 끌면</b> 지도가 그 위치로 다시 맞춰져요
       ${kinds.map(k => `<button class="kind-btn ${selKind[key] === k ? 'sel' : ''}" data-kind="${k}"><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</button>`).join('')}`}
       <label>반경 <select data-radius="${key}">${['', '300', '500', '1000', '2000'].map(r => `<option value="${r}" ${String(M.radius || '') === r ? 'selected' : ''}>${r ? (r >= 1000 ? r / 1000 + 'km' : r + 'm') : '없음'}</option>`).join('')}</select></label>
-      <span class="nudge" title="구글 지도의 빨간 핀과 우리 본건 핀이 어긋나 보이면 핀 레이어를 옮겨 맞추세요">위치 보정
+      <span class="nudge" ${imgOn ? 'style="display:none"' : ''} title="구글 지도의 빨간 핀과 우리 본건 핀이 어긋나 보이면 핀 레이어를 옮겨 맞추세요">위치 보정
         <button class="mini" data-act="nudge" data-map="${key}" data-dx="-2" data-dy="0">←</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="2" data-dy="0">→</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="-2">↑</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="2">↓</button><button class="mini" data-act="nudge" data-map="${key}" data-dx="0" data-dy="0" data-reset="1">초기화</button>
         <span class="muted">${M.dx || 0}, ${M.dy || 0}px</span></span>
     </div>
     ${key === 'market' && cardOn() ? shownCats().map(c => `<div class="cat-title"><span class="dot" style="background:${KINDS[c][1]}"></span>${catName(c)} 비교 사례 <span class="muted">${M.markers.filter(m => catOf(m) === c).length}곳${(ZC[c] = zCat(c)) < zOf(key) ? ` · 핀이 다 보이게 확대 ${ZC[c]}` : ''}${EDIT && !M.markers.some(m => catOf(m) === c) ? ' · 이 지도를 클릭하면 ' + catName(c) + ' 사례로 추가돼요' : ''}</span></div>
     <div class="stack cardmap" id="stack-market-${c}">
-      <iframe class="gmap" src="${gSrc(key, ZC[c])}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>
-      <div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-market-${c}" style="transform:translate(${M.dx || 0}px,${M.dy || 0}px)"></div>
+      ${bgLayer(key, c)}
+      <div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-market-${c}" style="transform:translate(${nud(key, c)[0]}px,${nud(key, c)[1]}px)"></div>
       <svg class="clinks"></svg><div class="cards" data-cat="${c}"></div>
     </div>`).join('') : `<div class="stack ${key === 'region' ? 'region' : ''}">
-      <iframe class="gmap" src="${gSrc(key)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>
-      ${canOverlay ? `<div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-${key}" style="transform:translate(${M.dx || 0}px,${M.dy || 0}px)"></div>` : ''}
+      ${bgLayer(key)}
+      ${canOverlay ? `<div class="overlay ${hide ? 'off' : ''} ${EDIT ? 'editing' : ''}" id="map-${key}" style="transform:translate(${nud(key)[0]}px,${nud(key)[1]}px)"></div>` : ''}
       ${!canOverlay ? `<div class="map-warn">본건 좌표가 없어 핀을 올릴 수 없어요 — 편집 모드에서 [본건 위치] 칸에 구글 지도 좌표를 붙여넣어 주세요</div>` : (!S.location.map.confirmed && key === 'location' ? `<div class="map-warn view-only">본건 좌표는 주변 지번 기준 근사값이에요 — 편집 모드에서 빨간 핀을 실제 건물로 옮겨 주세요</div>` : '')}
     </div>`}
-    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? (cardOn() ? (EDIT ? '카드 · 결론 박스는 끌어서 옮기고, 내용은 아래 핀 목록에서 고쳐요' : '점선 화살표가 가리키는 곳이 매물 위치') : '핀 번호 = 아래 표 번호 · 핀에 마우스를 올리면 내용') : "선 위 숫자 = 본건에서 직선거리 · 지도 이동은 '구글 지도에서 크게'에서"}</span></div>
+    <div class="legend-row">${['self'].concat(kinds).map(k => `<span><span class="dot" style="background:${KINDS[k][1]}"></span>${KINDS[k][0]}</span>`).join('')}<span class="muted" style="margin-left:auto">${key === 'market' ? (cardOn() ? (EDIT ? '카드 · 결론 박스는 끌어서 옮기고, 내용은 아래 핀 목록에서 고쳐요' : '점선 화살표가 가리키는 곳이 매물 위치') : '핀 번호 = 아래 표 번호 · 핀에 마우스를 올리면 내용') : "선 위 숫자 = 본건에서 직선거리 · 지도 이동은 '구글 지도에서 크게'에서"}</span>${bgBy ? `<span class="map-copy">${BG_COPY[bgBy]}</span>` : ''}</div>
   </div>
   ${mapTail(key)}`;
 }
@@ -602,8 +653,8 @@ function shownCats(){
 function headOf(M, c){ return c === 'sale' ? M.headlineSale : (c === 'jeonse' ? M.headlineJeonse : M.headline); }
 /* 종류별 지도 확대 단계: 기본 확대(gzoom)에서 시작해, 그 종류의 핀이 다 들어오지 않으면 한 단계씩 넓힌다 */
 let ZC = {};
-function zCat(cat){
-  const M = S.market.map, base = zOf('market'), W = Math.max(600, Math.min(document.documentElement.clientWidth, 1080) - 40 - 52), H = 640;
+function zCat(cat, vw){
+  const M = S.market.map, base = zOf('market'), W = Math.max(600, Math.min(vw || document.documentElement.clientWidth, 1080) - 40 - 52), H = 640;
   const ms = M.markers.filter(m => catOf(m) === cat); if (!ms.length || !A.lat) return base;
   const need = Math.max(...ms.map(m => { const v = enu([m.lat, m.lng]); return Math.max(Math.abs(v[0]) / (W / 2 - 40), Math.abs(v[1]) / (H / 2 - 50)); }));
   if (!need) return base;
@@ -617,7 +668,7 @@ function cardLines(m){ return has(m.lines) ? lines(m.lines) : String(m.note || '
 function layoutCards(map, cat){
   const st = document.getElementById('stack-market-' + cat); if (!st) return;
   const box = st.querySelector('.cards');
-  const M = S.market.map, W = st.clientWidth, H = st.clientHeight, dx = M.dx || 0, dy = M.dy || 0;
+  const M = S.market.map, W = st.clientWidth, H = st.clientHeight, [dx, dy] = nud('market', cat);
   const pt = ll => { const p = map.latLngToContainerPoint(ll); return [p.x + dx, p.y + dy]; };
   const self = pt([+A.lat, +A.lng]), vis = M.markers.map((m, i) => [m, i]).filter(([m]) => catOf(m) === cat);
   const head = headOf(M, cat), showMemo = has(M.memo) && cat === mCats()[0], hp = (M.headPos || {})[cat];
@@ -695,7 +746,7 @@ window.addEventListener('resize', () => {
   clearTimeout(CW_T);
   CW_T = setTimeout(() => {
     const w = window.innerWidth >= CARD_MIN_W, cw = document.documentElement.clientWidth;
-    if (S.market.map.view === 'card' && (w !== CW_WIDE || (w && Math.abs(cw - CW_LAST) > 4))) render();
+    if (S.market.map.view === 'card' && (w !== CW_WIDE || (w && Math.abs(cw - CW_LAST) > 4))) { BG_QUIET = true; render(); }
     CW_WIDE = w; CW_LAST = cw;
   }, 250);
 });
@@ -733,8 +784,9 @@ function mapTail(key){
 
 /* ---------- 카카오맵 '지도 퍼가기' + 두 점 맞추기 ---------- */
 let CAL = null; // {key, step, refI, self}
-const useKakao = M => !!(M.kakao && M.kakao.key) && M.src !== 'google';
-const srcTabs = (key, cur) => `<span class="srctabs"><button class="mtab ${cur === 'kakao' ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="kakao">카카오</button><button class="mtab ${cur === 'google' ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="google">구글</button></span>`;
+const useKakao = M => !!(M.kakao && M.kakao.key) && M.src !== 'google' && M.src !== 'img';
+const srcTabs = (key, cur) => { const g = bgAny(key), tab = (v, t) => `<button class="mtab ${cur === v ? 'on' : ''}" data-act="map-src" data-map="${key}" data-v="${v}">${t}</button>`;
+  return `<span class="srctabs">${g ? tab('img', BG_NAME[g.by]) : ''}${S[key].map.kakao ? tab('kakao', '카카오') : ''}${tab('google', '구글')}</span>`; };
 function kLink(){ return A.lat ? `https://map.kakao.com/link/map/${encodeURIComponent(S.meta.pinLabel || '본건')},${A.lat},${A.lng}` : `https://map.kakao.com/?q=${encodeURIComponent(A.roadAddress || A.address || '')}`; }
 function kakaoInput(key){
   const K = S[key].map.kakao;
@@ -837,6 +889,11 @@ const fmtD = d => d >= 1000 ? (d / 1000).toFixed(2) + 'km' : Math.round(d) + 'm'
 function initMaps(){
   MAPS.forEach(m => m.remove()); MAPS = [];
   ['location', 'region', 'market'].forEach(k => { if (useKakao(S[k].map)) initKakao(k); });
+  // 그림이 지도 칸보다 작으면(빌드 때보다 넓은 칸) 그 지도만 구글로 — 핀 층은 같은 중심 · 확대라 그대로 맞는다
+  document.querySelectorAll('.stack .bgimg').forEach(d => {
+    const st = d.parentElement, id = d.dataset.bg, [key, cat] = id.split('-');
+    if (st.clientWidth > +d.dataset.w + 1 || st.clientHeight > +d.dataset.h + 1) { d.outerHTML = `<iframe class="gmap" src="${gSrc(key, cat ? ZC[cat] : undefined)}" loading="eager" referrerpolicy="no-referrer-when-downgrade" title="구글 지도" tabindex="-1"></iframe>`; BG_USED.delete(id); }
+  });
   if (typeof L === 'undefined') return;
   const jobs = [];
   ['location', 'region', 'market'].forEach(key => {
@@ -1229,12 +1286,36 @@ function pageHTML(){
 window.__staticHTML = () => { const e = EDIT; EDIT = false; STATIC = true; try { return pageHTML(); } finally { EDIT = e; STATIC = false; } };
 function render(){
   const y = window.scrollY, M = S.meta;
+  BG_USED = new Set();
   document.getElementById('app').innerHTML = pageHTML();
   document.body.classList.toggle('editing', EDIT);
   document.title = (M.kind || '임장보고서') + ' · ' + (M.title || A.caseNo || '');
   initMaps(); updateProgress(); bindDrop();
   window.scrollTo(0, y);
+  // 확대 · 위성 · 본건 위치를 바꿔 그림을 못 쓰게 되면 (구글 탭을 고른 게 아니면) 짧게 알린다
+  const had = new Set([...BG_PREV].map(id => id.split('-')[0])), has_ = new Set([...BG_USED].map(id => id.split('-')[0]));
+  const lost = [...had].filter(k => !has_.has(k) && S[k].map.src !== 'google');
+  if (lost.length && !BG_QUIET) toast(bgMsg(lost[0]));
+  BG_PREV = BG_USED; BG_QUIET = false;
 }
+/* 빌드할 때(build_report.py) 지도마다 받아야 할 그림 조건을 꺼낸다 — 기준 화면 폭(REF_W)에서 보기 모드로 그려 잰다 */
+window.__mapPlan = () => {
+  const e = EDIT, v = S.market.map.view, out = [];
+  const add = (key, cat) => {
+    const ov = document.getElementById(cat ? 'map-market-' + cat : 'map-' + key), st = ov && ov.parentElement; if (!st || !A.lat) return;
+    const w = bgWant(key, cat), r = st.getBoundingClientRect();
+    out.push({id: bgId(key, cat), key, cat: cat || null, center: w.center, zoom: w.zoom, type: w.type, w: Math.ceil(r.width), h: Math.ceil(r.height)});
+  };
+  EDIT = false;
+  try {
+    BG_QUIET = true; render();
+    add('location'); add('region');
+    if (cardOn()) shownCats().forEach(c => add('market', c));
+    if (v === 'card') { S.market.map.view = 'num'; BG_QUIET = true; render(); }   // 휴대폰 · 미리보기는 번호 보기 → 그 그림도
+    add('market');
+  } finally { S.market.map.view = v; EDIT = e; BG_QUIET = true; render(); }
+  return out;
+};
 
 /* ---------- 이미지 ---------- */
 function readImage(file, max = 1400){
@@ -1355,7 +1436,11 @@ document.addEventListener('click', e => {
       ['location', 'region', 'market'].forEach(k => { if (S[k].map) { delete S[k].map.dx; delete S[k].map.dy; } });
       touch(); render(); toast('본건 위치를 맞췄어요 — 거리도 새 위치 기준으로 다시 계산돼요'); break;
     }
-    case 'map-src': S[b.dataset.map].map.src = b.dataset.v; CAL = null; if (EDIT) touch(); render(); break;
+    case 'map-src': {
+      const k = b.dataset.map, M = S[k].map;
+      if (b.dataset.v === 'img') { const was = M.src; M.src = 'img'; const ok = k === 'market' && cardOn() ? shownCats().some(c => bgFit(k, c)) : bgFit(k); M.src = was; if (!ok) { toast(bgMsg(k)); break; } }
+      M.src = b.dataset.v; CAL = null; if (EDIT) touch(); BG_QUIET = true; render(); break;
+    }
     case 'kakao-del': delete S[b.dataset.map].map.kakao; S[b.dataset.map].map.src = 'google'; CAL = null; touch(); render(); break;
     case 'k-cal': { const sel = document.getElementById('kref-' + b.dataset.map); CAL = {key: b.dataset.map, step: 1, refI: +(sel ? sel.value : 0)}; render(); document.getElementById('kstack-' + b.dataset.map).scrollIntoView({block: 'center'}); break; }
     case 'k-cal-cancel': CAL = null; render(); break;

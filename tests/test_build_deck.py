@@ -322,10 +322,10 @@ class TestComment(Tmp):
         h = self.slide('ai-comment')
         self.assertIn('<h2>AI 코멘트 · 마무리 전에 볼 것</h2>', h)
         self.assertIn('총평 &lt;b&gt;&amp; 기호&lt;/b&gt;', h)                                  # 글자는 그대로 글자로
-        self.assertIn('<th style="width:9.0%">구분</th>', h)
+        self.assertIn('<th style="width:8.0%">구분</th>', h)
         self.assertIn('<td class="k">맞추기</td><td>물건 결론</td><td>결론과 리스크가 어긋나요</td><td>한쪽으로 맞추기</td>', h)
         self.assertIn('<h3>발표 때 나올 만한 질문</h3>', h)
-        self.assertIn('<th style="width:36.0%">할 일</th>', h)
+        self.assertIn('<th style="width:38.5%">할 일</th>', h)
         self.assertNotIn('<aside>', h)                                                          # 안내 문구 · 발표자 노트는 붙이지 않는다
         self.assertNotIn('AI가', h)
         self.assertRegex(h, r'<li>질문 1</li></ul>\n<p class="foot">[^<]*</p>\n</section>\s*$')    # 질문 다음은 저작권 줄뿐
@@ -344,6 +344,10 @@ class TestComment(Tmp):
         self.assertGreater(len(pages), 1)
         self.assertEqual(order[-len(pages):], pages)                                          # 여러 쪽이어도 모두 맨 끝
         self.assertIn(f'(1/{len(pages)})</h2>', self.slide('ai-comment'))
+        asked = [self.slide(s) for s in pages if '<li>' in self.slide(s)]
+        self.assertEqual(len(asked), 1)                                                       # 질문은 제목과 함께 한 쪽에 모여 있다
+        self.assertIn('<h3>발표 때 나올 만한 질문</h3>\n<ul class="bl">', asked[0])
+        self.assertEqual(asked[0].count('<li>'), 5)
         self.assertEqual(self.index()['sections']['ai-comment']['start'], 'ai-comment')
 
     def run_cli(self, script, args):

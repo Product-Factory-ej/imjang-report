@@ -908,9 +908,10 @@ def build(S, base_dir, html_path, work, with_maps=True, comment=None):
     # ── AI 코멘트 (발표자가 마무리 전에 볼 검토 메모 — 맨 끝. 안내 문구 · 발표자 노트는 붙이지 않는다) ──
     if comment:
         cb = [box(comment['summary'], keep=True) if comment['summary'] else None,
-              Table(COMMENT_COLS, comment['rows'], widths=[.09, .19, .36, .36], key=(0,)) if comment['rows'] else None]
-        if comment['questions']:
-            cb += [h3(COMMENT_Q), Bullets(comment['questions'])]
+              Table(COMMENT_COLS, comment['rows'], widths=[.08, .15, .385, .385], key=(0,)) if comment['rows'] else None]
+        if comment['questions']:                     # 제목과 질문은 한 덩어리 — 쪽이 넘어가도 갈라지지 않게
+            qh, qb = h3(COMMENT_Q), Bullets(comment['questions'])
+            cb.append(Blk(qh.html + '\n' + qb.html, qh.h + GAP + qb.h()))
         D.flow('ai-comment', COMMENT_TITLE, cb)
         sections['ai-comment'] = {'description': 'AI 코멘트 — 마무리 전에 볼 것', 'start': 'ai-comment'}
     return D, AS, sections, deck_title, sorted(maps)

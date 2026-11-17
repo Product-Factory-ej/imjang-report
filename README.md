@@ -50,6 +50,7 @@
 | `scripts/build_slides.py` | 보고서 HTML → 스터디 발표 슬라이드(.pptx) — 지도 캡처, 편집 가능한 표 (python-pptx · playwright 필요) |
 | `scripts/build_deck.py` | 보고서 HTML → Claude 슬라이드 아티팩트 파일(deck.json · deck.css · 장 HTML) — 화면에서 바로 고치는 발표 자료. 글 · 표는 글자, 지도 · 사진은 올릴 그림 (pillow · playwright 필요) |
 | `scripts/slide_data.py` | 두 슬라이드 스크립트가 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 · AI 코멘트 파일 읽기 |
+| `scripts/comment_facts.py` | AI 코멘트 근거 자료 — 발표자의 가정(수익률 표)과 보고서의 조사 값(사례 · 낙찰 · 중개사 · 임차 조건)을 나란히 글자로 뽑는다 |
 | `assets/slides_template.pptx` | 레벨업 스터디 발표 양식 (표지 · 목차 · 섹션 · 본문 · 결론 레이아웃) |
 | `examples/` | 유형별 예시 data.json |
 | `tests/` | 스크립트 테스트 (`python3 -m unittest discover -s tests`) |

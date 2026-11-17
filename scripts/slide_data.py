@@ -67,8 +67,11 @@ def img_bytes(src, base_dir):
         return None
     if src.startswith('data:image/'):
         return base64.b64decode(src.split(',', 1)[1])
-    p = src if os.path.isabs(src) else os.path.join(base_dir, src)
-    return open(p, 'rb').read() if os.path.exists(p) else None
+    path = src if os.path.isabs(src) else os.path.join(base_dir, src)
+    if not os.path.exists(path):
+        return None
+    with open(path, 'rb') as f:
+        return f.read()
 
 
 # ── 지도 캡처 ──
@@ -107,7 +110,8 @@ def capture_maps(html_path, out_dir):
             png = el.screenshot()
             CREDITS[key] = el.evaluate("e => ((e.closest('.mapbox') || e).querySelector('.map-copy') || {}).textContent || ''")
             im = Image.open(io.BytesIO(png)).convert('RGB')
-            buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86)
+            buf = io.BytesIO()
+            im.save(buf, 'JPEG', quality=86)
             shots[key] = buf.getvalue()
         b.close()
     if blank:
@@ -117,43 +121,69 @@ def capture_maps(html_path, out_dir):
 
 
 # ── 수익률 (보고서 계산식과 같음) ──
+HIGH_ACQ_TAX_TYPES = ('근린상가', '지식산업센터', '오피스텔', '근린주택')      # 취득세율 4% (그 밖의 주택은 1%)
+NAN = float('nan')
+
+
+def calc_defaults(property_type):
+    """보고서에 적지 않은 가정에 쓰는 기본값"""
+    return dict(ltv=0.8, rate=0.05, acqRate=0.04 if property_type in HIGH_ACQ_TAX_TYPES else 0.01, eduRatio=0.1, ruralRate=0.002,
+                bond=1000000, legal=1000000, demolition=0, etcCost=0, deposit=0, rent=0, sale=0, taxRate=0.09)
+
+
+def calc_case(case, appraisal):
+    """Case 한 개(가정을 다 채운 것) → 계산 결과. 계산할 수 없는 값은 NaN"""
+    n = lambda key: float(case.get(key) or 0)
+    r = {}
+    r['loan'] = n('bid') * n('ltv')
+    r['invest'] = n('bid') - r['loan']
+    r['bidRate'] = n('bid') / appraisal if appraisal else NAN
+    r['acqTax'] = n('bid') * n('acqRate')
+    r['eduTax'] = r['acqTax'] * n('eduRatio')
+    r['ruralTax'] = n('bid') * n('ruralRate')
+    r['acqTotal'] = r['acqTax'] + r['eduTax'] + r['ruralTax'] + n('bond') + n('legal')
+    r['etcTotal'] = n('demolition') + n('etcCost')
+    r['monthInt'] = r['loan'] * n('rate') / 12
+    r['balance'] = r['invest'] + r['acqTotal'] + r['etcTotal']
+    r['totalBuy'] = n('bid') + r['acqTotal'] + r['etcTotal']
+    r['realInvest'] = r['totalBuy'] - r['loan'] - n('deposit')
+    r['grossYield'] = n('rent') * 12 / (n('bid') - n('deposit')) if n('bid') - n('deposit') > 0 else NAN
+    r['netYield'] = (n('rent') - r['monthInt']) * 12 / r['realInvest'] if r['realInvest'] > 0 else NAN
+    r['gain'] = n('sale') - r['totalBuy'] if n('sale') else NAN
+    r['gainRate'] = r['gain'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['gain']) else NAN
+    r['after'] = (r['gain'] * (1 - n('taxRate')) if r['gain'] > 0 else r['gain']) if math.isfinite(r['gain']) else NAN      # 차익이 날 때만 세금
+    r['afterRate'] = r['after'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['after']) else NAN
+    return r
+
+
 def calc_cases(S):
-    T = S['meta'].get('type', '')
-    commercial = T in ('근린상가', '지식산업센터')
-    DEF = dict(ltv=0.8, rate=0.05, acqRate=0.04 if (commercial or T in ('오피스텔', '근린주택')) else 0.01, eduRatio=0.1, ruralRate=0.002,
-               bond=1000000, legal=1000000, demolition=0, etcCost=0, deposit=0, rent=0, sale=0, taxRate=0.09)
-    DEF.update((S.get('calc') or {}).get('defaults') or {})
-    units = S.get('units') or []
-    appr = sum(u.get('auction', {}).get('appraisal') or 0 for u in units) if units else (S.get('auction') or {}).get('appraisal') or 0
+    """수익률 표의 Case들 → [(가정을 다 채운 Case, 계산 결과)]"""
+    meta = S.get('meta') if isinstance(S.get('meta'), dict) else {}
+    calc = S.get('calc') if isinstance(S.get('calc'), dict) else {}
+    defaults = calc_defaults(meta.get('type', ''))
+    defaults.update(calc.get('defaults') or {})
+    units = S.get('units') or []                     # 여러 호수를 묶어 파는 물건이면 감정가를 더한다
+    appraisal = sum(u.get('auction', {}).get('appraisal') or 0 for u in units) if units else (S.get('auction') or {}).get('appraisal') or 0
     out = []
-    for c0 in (S.get('calc') or {}).get('cases') or []:
-        c = dict(DEF); c.update(c0)
-        n = lambda k: float(c.get(k) or 0)
-        r = {}
-        r['loan'] = n('bid') * n('ltv'); r['invest'] = n('bid') - r['loan']; r['bidRate'] = n('bid') / appr if appr else float('nan')
-        r['acqTax'] = n('bid') * n('acqRate'); r['eduTax'] = r['acqTax'] * n('eduRatio'); r['ruralTax'] = n('bid') * n('ruralRate')
-        r['acqTotal'] = r['acqTax'] + r['eduTax'] + r['ruralTax'] + n('bond') + n('legal'); r['etcTotal'] = n('demolition') + n('etcCost')
-        r['monthInt'] = r['loan'] * n('rate') / 12; r['balance'] = r['invest'] + r['acqTotal'] + r['etcTotal']
-        r['totalBuy'] = n('bid') + r['acqTotal'] + r['etcTotal']; r['realInvest'] = r['totalBuy'] - r['loan'] - n('deposit')
-        r['grossYield'] = n('rent') * 12 / (n('bid') - n('deposit')) if n('bid') - n('deposit') > 0 else float('nan')
-        r['netYield'] = (n('rent') - r['monthInt']) * 12 / r['realInvest'] if r['realInvest'] > 0 else float('nan')
-        r['gain'] = n('sale') - r['totalBuy'] if n('sale') else float('nan')
-        r['gainRate'] = r['gain'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['gain']) else float('nan')
-        r['after'] = (r['gain'] * (1 - n('taxRate')) if r['gain'] > 0 else r['gain']) if math.isfinite(r['gain']) else float('nan')
-        r['afterRate'] = r['after'] / r['realInvest'] if r['realInvest'] > 0 and math.isfinite(r['after']) else float('nan')
-        out.append((c, r))
+    for given in calc.get('cases') or []:
+        case = dict(defaults)
+        case.update(given)
+        out.append((case, calc_case(case, appraisal)))
     return out
 
 
 # ── 데이터 읽기 ──
 def load(path):
+    """보고서 .html(또는 data.json) → (자료, 그림 기준 폴더, html 경로 — json이면 None)"""
+    base_dir = os.path.dirname(os.path.abspath(path))
+    with open(path, encoding='utf-8') as f:
+        text = f.read()
     if path.lower().endswith('.json'):
-        return json.load(open(path, encoding='utf-8')), os.path.dirname(os.path.abspath(path)), None
-    html = open(path, encoding='utf-8').read()
-    m = re.search(r'<script id="report-data" type="application/json">(.*?)</script>', html, re.S)
+        return json.loads(text), base_dir, None
+    m = re.search(r'<script id="report-data" type="application/json">(.*?)</script>', text, re.S)
     if not m:
         sys.exit('report-data 블록을 찾지 못했어요. 이 스킬로 만든 보고서 HTML인지 확인하세요.')
-    return json.loads(m.group(1).replace('<\\/', '</')), os.path.dirname(os.path.abspath(path)), path
+    return json.loads(m.group(1).replace('<\\/', '</')), base_dir, path
 
 
 BROKER_Q = {

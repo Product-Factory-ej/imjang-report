@@ -49,7 +49,10 @@
 | `scripts/split_transcript.py` | 클로바노트 녹취 텍스트 → 부동산별 발언(시각) · 금액 언급 정리, 중복 노트 표시 (화면엔 요약, 전문은 `--md` 정리본) |
 | `scripts/build_slides.py` | 보고서 HTML → 스터디 발표 슬라이드(.pptx) — 지도 캡처, 편집 가능한 표 (python-pptx · playwright 필요) |
 | `scripts/build_deck.py` | 보고서 HTML → Claude 슬라이드 아티팩트 파일(deck.json · deck.css · 장 HTML) — 화면에서 바로 고치는 발표 자료. 글 · 표는 글자, 지도 · 사진은 올릴 그림 (pillow · playwright 필요) |
-| `scripts/slide_data.py` | 두 슬라이드 스크립트가 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 · AI 코멘트 파일 읽기 |
+| `scripts/slide_data.py` | 슬라이드 스크립트들이 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 · AI 코멘트 파일 읽기 |
+| `scripts/slide_content.py` | 장에 들어갈 내용(표의 줄 · 문장 · 발표자 노트) — .pptx와 슬라이드 아티팩트가 같이 쓴다. 장의 내용을 바꿀 때는 여기 한 곳만 고친다 |
+| `scripts/deck_sections.py` · `deck_layout.py` · `deck_assets.py` | build_deck의 부품 — 장마다 함수 하나(순서는 `SECTIONS`) · 화면 배치와 쪽 나누기 · 그림 파일과 올린 주소 |
+| `scripts/pptx_sections.py` · `pptx_draw.py` | build_slides의 부품 — 장마다 함수 하나(순서는 `SECTIONS`) · 글 상자 · 표 · 그림 그리기와 쪽 나누기 |
 | `scripts/comment_facts.py` | AI 코멘트 근거 자료 — 발표자의 가정(수익률 표)과 보고서의 조사 값(사례 · 낙찰 · 중개사 · 임차 조건)을 나란히 글자로 뽑는다 |
 | `assets/slides_template.pptx` | 레벨업 스터디 발표 양식 (표지 · 목차 · 섹션 · 본문 · 결론 레이아웃) |
 | `examples/` | 유형별 예시 data.json |

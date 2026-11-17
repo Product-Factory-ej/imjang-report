@@ -9,6 +9,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SCRIPTS = os.path.join(ROOT, 'scripts')
 sys.path.insert(0, SCRIPTS)
 import build_deck as bd  # noqa: E402
+import deck_assets  # noqa: E402
+import deck_layout as layout  # noqa: E402
+import slide_data  # noqa: E402
 from PIL import Image  # noqa: E402
 
 try:
@@ -92,7 +95,7 @@ def fake(kind='임장보고서', big=True):
                                 'basis': [{'slide': '낙찰 기준점', 'title': f'기준 {i}', 'lead': '가짜 설명', 'cols': ['구분', '값', '근거'], 'rows': [['A', '1', '짧음'], ['B', '2', LONG]], 'bullets': ['메모']} for i in range(3)]},
                    'field': [{'type': '매매', 'place': f'가짜단지 {i}', 'spec': '46㎡', 'price': '2.1억', 'source': '가짜부동산', 'memo': '직접 중개'} for i in range(n // 3 + 1)]},
         'brokers': [{'name': f'가짜부동산 {i}', 'phone': '02-000-0000', 'addr': '가짜로 1', 'attitude': '호의적', 'note': '20년 토박이',
-                     'answers': {k: f'{lab} 답변 {i} ' + ('(녹취 12:3%d) ' % i) * (3 if big else 1) for k, lab in bd.BROKER_Q['주거']}} for i in range(3)],
+                     'answers': {k: f'{lab} 답변 {i} ' + ('(녹취 12:3%d) ' % i) * (3 if big else 1) for k, lab in slide_data.BROKER_Q['주거']}} for i in range(3)],
         'brokerNotes': ['중개사 공통 의견'],
         'calc': {'notes': ['가정: 대출 80% · 금리 5%'],
                  'cases': [{'label': f'Case {i + 1}', 'bid': 180000000 + i * 10000000, 'rent': 650000, 'deposit': 10000000, 'sale': 230000000} for i in range(3)]},
@@ -138,13 +141,13 @@ class Tmp(unittest.TestCase):
 
 class TestPieces(unittest.TestCase):
     def test_lines_wrap_at_spaces(self):
-        self.assertEqual(bd.n_lines('가나다', 240, 24), 1)
-        self.assertEqual(bd.n_lines('가나다라마 바사아자차', 240, 24), 2)          # 10칸 폭: 낱말 둘이 한 줄에 안 들어감
-        self.assertGreaterEqual(bd.n_lines('가' * 25, 240, 24), 3)              # 칸보다 긴 낱말은 글자에서 끊긴다
-        self.assertEqual(bd.n_lines('한 줄\n두 줄', 2000, 24), 2)
+        self.assertEqual(layout.n_lines('가나다', 240, 24), 1)
+        self.assertEqual(layout.n_lines('가나다라마 바사아자차', 240, 24), 2)          # 10칸 폭: 낱말 둘이 한 줄에 안 들어감
+        self.assertGreaterEqual(layout.n_lines('가' * 25, 240, 24), 3)              # 칸보다 긴 낱말은 글자에서 끊긴다
+        self.assertEqual(layout.n_lines('한 줄\n두 줄', 2000, 24), 2)
 
     def test_table_markup(self):
-        t = bd.Table(['이름', '금액'], [['a<b', '1,000'], ['여러\n줄', '2']], num=(1,), row_cls=lambda r: 'y' if r[1] == '2' else None)
+        t = layout.Table(['이름', '금액'], [['a<b', '1,000'], ['여러\n줄', '2']], num=(1,), row_cls=lambda r: 'y' if r[1] == '2' else None)
         h = t.render()
         self.assertEqual(h.count('style="width:'), 2)                           # 폭은 첫 줄에만
         self.assertIn('<tr class="h"><th', h)
@@ -154,32 +157,32 @@ class TestPieces(unittest.TestCase):
         self.assertIn('<td class="r">1,000</td>', h)
         self.assertAlmostEqual(sum(t.frac), 1.0, places=6)
         self.assertEqual(len(t.part_h), 2)
-        self.assertNotIn('<th', bd.Table(None, [['k', 'v']], key=(0,)).render())    # 머리줄 없는 표
+        self.assertNotIn('<th', layout.Table(None, [['k', 'v']], key=(0,)).render())    # 머리줄 없는 표
 
     def test_paginate_splits_tables_and_keeps_titles(self):
         rows = [[f'r{i}', 'x'] for i in range(40)]
-        pages = bd.paginate([bd.h3('제목'), bd.cap('설명', keep=True), bd.Table(['a', 'b'], rows)])
+        pages = layout.paginate([layout.subheading('제목'), layout.caption('설명', keep=True), layout.Table(['a', 'b'], rows)])
         self.assertGreater(len(pages), 1)
         self.assertTrue(all('<tr class="h">' in ''.join(p) for p in pages))      # 머리줄은 쪽마다
         self.assertEqual(sum(''.join(p).count('<td>r') for p in pages), 40)
         self.assertIn('<h3>', pages[0][0])
         # 쪽 끝에 제목만 남지 않는다: 큰 조각 뒤에 [제목 → 설명 → 표]가 오면 셋이 같이 넘어간다
-        pages = bd.paginate([bd.Blk('<p>큰 조각</p>', bd.BODY_H - 120), bd.h3('제목'), bd.cap('설명', keep=True), bd.Table(['a', 'b'], rows[:3])])
+        pages = layout.paginate([layout.Block('<p>큰 조각</p>', layout.BODY_H - 120), layout.subheading('제목'), layout.caption('설명', keep=True), layout.Table(['a', 'b'], rows[:3])])
         self.assertEqual(len(pages), 2)
         self.assertEqual(len(pages[0]), 1)
         self.assertIn('<h3>', pages[1][0])
-        self.assertEqual(len(bd.paginate([bd.cap('a'), bd.Break(), bd.cap('b')])), 2)
+        self.assertEqual(len(layout.paginate([layout.caption('a'), layout.Break(), layout.caption('b')])), 2)
         # 다음 쪽에 한 줄만 남지 않는다
-        one = bd.Table(['a', 'b'], rows[:2]).part_h[0]
-        fit = int((bd.BODY_H - bd.Table(['a', 'b'], rows[:2]).head_h) // one)
-        pages = bd.paginate([bd.Table(['a', 'b'], rows[:fit + 1])])
+        one = layout.Table(['a', 'b'], rows[:2]).part_h[0]
+        fit = int((layout.BODY_H - layout.Table(['a', 'b'], rows[:2]).head_h) // one)
+        pages = layout.paginate([layout.Table(['a', 'b'], rows[:fit + 1])])
         self.assertEqual([p[0].count('<td>r') for p in pages], [fit - 1, 2])
 
     def test_photo_chunks(self):
-        P = lambda w, h: (bd.Pic('x', w, h), '')
-        self.assertEqual([len(c) for c in bd.photo_chunks([P(4, 3)] * 7)], [3, 2, 2])     # 3 + 3 + 1 대신 마지막 넉 장은 2 + 2
-        self.assertEqual([len(c) for c in bd.photo_chunks([P(3, 4)] * 5)], [4, 1])
-        self.assertEqual([len(c) for c in bd.photo_chunks([P(4, 3)] * 4)], [2, 2])
+        P = lambda w, h: (deck_assets.Pic('x', w, h), '')
+        self.assertEqual([len(c) for c in deck_assets.photo_chunks([P(4, 3)] * 7)], [3, 2, 2])     # 3 + 3 + 1 대신 마지막 넉 장은 2 + 2
+        self.assertEqual([len(c) for c in deck_assets.photo_chunks([P(3, 4)] * 5)], [4, 1])
+        self.assertEqual([len(c) for c in deck_assets.photo_chunks([P(4, 3)] * 4)], [2, 2])
 
 
 class TestBuild(Tmp):
@@ -294,7 +297,7 @@ class TestComment(Tmp):
         path = os.path.join(self.d, 'ai_comment.json')
         with open(path, 'w', encoding='utf-8') as f:
             f.write(raw if raw is not None else json.dumps(obj, ensure_ascii=False))
-        return bd.load_comment(path)
+        return slide_data.load_comment(path)
 
     def test_load_comment_checks_the_file(self):
         c = self.load({'summary': '  총평   한 줄 ', 'items': [{'kind': '보강', 'where': '시세 요약', 'issue': '근거가\n약해요', 'todo': ''},
@@ -311,7 +314,7 @@ class TestComment(Tmp):
             self.load(None, '{깨진 파일')
         self.assertIn('JSON이 아니에요', str(cm.exception))
         with self.assertRaises(ValueError) as cm:
-            bd.load_comment(os.path.join(self.d, '없는파일.json'))
+            slide_data.load_comment(os.path.join(self.d, '없는파일.json'))
         self.assertIn('열지 못했어요', str(cm.exception))
 
     def test_comment_slide_comes_last(self):
@@ -452,7 +455,7 @@ class TestLayout(Tmp):
     def test_no_overflow_with_long_comment(self):
         path = os.path.join(self.d, 'c.json')
         dump(fake_comment(n=8, q=5, long=True), path)
-        self.check(fake('물건추천', big=False), comment=bd.load_comment(path))
+        self.check(fake('물건추천', big=False), comment=slide_data.load_comment(path))
 
 
 if __name__ == '__main__':

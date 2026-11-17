@@ -7,6 +7,7 @@
   python3 build_all.py data.json --patch patch.json --out 임장보고서.html --slides 발표.pptx      # 같은 일, 자료 파일에서
   python3 build_all.py 임장보고서.html --slides 발표.pptx                                   # 편집 모드에서 저장한 HTML → 슬라이드만
   python3 build_all.py 임장보고서.html --deck <덱 폴더>                                     # 같은 일, Claude 슬라이드 아티팩트 파일로 (build_deck.py)
+  python3 build_all.py 임장보고서.html --deck <덱 폴더> --comment ai_comment.json            # 맨 끝에 AI 코멘트 장(발표자용 검토 메모) — --slides에도 같다
 
 옵션:
   --patch patch.json      바뀐 항목만 적은 patch (규칙은 merge_data.py 맨 위 설명)
@@ -114,6 +115,7 @@ def main():
     ap.add_argument('--slides', help='만들 발표 슬라이드 .pptx')
     ap.add_argument('--deck', help='Claude 슬라이드 아티팩트 파일을 만들 덱 폴더 (build_deck.py)')
     ap.add_argument('--deck-work', help='덱에 올릴 그림 · 주소를 두는 작업 폴더 (기본: <덱 폴더>/_work)')
+    ap.add_argument('--comment', help='AI 코멘트 파일(ai_comment.json) — 슬라이드 맨 끝에 발표자용 검토 메모 장 (--slides · --deck과 함께)')
     ap.add_argument('--save-data', help='합친 자료를 남길 .json')
     ap.add_argument('--theme', help='assets/theme-<이름>.css를 덧입혀 시험 (토스 스타일은 이미 기본 — --theme toss는 안내만)')
     ap.add_argument('--template')
@@ -131,11 +133,21 @@ def main():
         is_html = src.lower().endswith(('.html', '.htm'))
         if not is_html and not src.lower().endswith('.json'):
             raise StepError(f'입력은 .json 또는 .html이어야 해요: {src}')
-        for opt, path in (('--patch', a.patch), ('--template', a.template), ('--slides-template', a.slides_template)):
+        for opt, path in (('--patch', a.patch), ('--template', a.template), ('--slides-template', a.slides_template), ('--comment', a.comment)):
             if path and not os.path.exists(path):
                 raise StepError(f'{opt} 파일이 없어요: {path}')
         if not (a.out or a.slides or a.deck or a.save_data):
             raise StepError('할 일이 없어요 — --out(보고서) · --slides(슬라이드) · --deck(슬라이드 아티팩트) · --save-data 중 하나는 주세요')
+        cm_opts = []
+        if a.comment:
+            if not (a.slides or a.deck):
+                raise StepError('--comment는 슬라이드에 붙는 장이에요 — --slides나 --deck과 함께 주세요')
+            from slide_data import load_comment        # 꼴이 틀리면 보고서 · 지도 캡처를 하기 전에 멈춘다
+            try:
+                load_comment(a.comment)
+            except ValueError as e:
+                raise StepError(f'AI 코멘트: {e}') from None
+            cm_opts = ['--comment', a.comment]
         tmp = tempfile.mkdtemp(prefix='imjang_build_')
 
         # 1) 슬라이드만 다시 (HTML 그대로)
@@ -218,20 +230,23 @@ def main():
         if a.slides:
             opts = ['--template', a.slides_template] if a.slides_template else []
             try:
-                out, w = run('슬라이드 만들기(build_slides)', 'build_slides.py', [report_html, a.slides] + opts + (['--no-maps'] if a.no_maps else []))
+                out, w = run('슬라이드 만들기(build_slides)', 'build_slides.py', [report_html, a.slides] + opts + cm_opts + (['--no-maps'] if a.no_maps else []))
             except StepError as e:
                 if a.no_maps:
                     raise
-                out, w = run('슬라이드 만들기(build_slides, 지도 없이)', 'build_slides.py', [report_html, a.slides] + opts + ['--no-maps'])
+                out, w = run('슬라이드 만들기(build_slides, 지도 없이)', 'build_slides.py', [report_html, a.slides] + opts + cm_opts + ['--no-maps'])
                 w.insert(0, f'[안내] 지도 캡처가 안 돼서 지도 없이 다시 만들었어요 — 지도 자리에 사례 표 ({e})')
             warns += w
             m = re.search(r'슬라이드 (\d+)장 · 지도 캡처 (.+)$', out.strip().splitlines()[-1] if out.strip() else '')
             info = f' · {m.group(1)}장 · 지도 캡처 ' + ('없음' if m.group(2) == '없음' else f'{len(m.group(2).split(", "))}장 ({m.group(2)})') if m else ''
             print(f'슬라이드: {a.slides} ({kb(a.slides)}){info}')
+            for line in out.splitlines():
+                if line.startswith('AI 코멘트:'):
+                    print(line)
 
         # 7) 슬라이드 아티팩트 파일
         if a.deck:
-            opts = ['--out', a.deck] + (['--work', a.deck_work] if a.deck_work else [])
+            opts = ['--out', a.deck] + (['--work', a.deck_work] if a.deck_work else []) + cm_opts
             try:
                 out, w = run('슬라이드 아티팩트 만들기(build_deck)', 'build_deck.py', [report_html] + opts + (['--no-maps'] if a.no_maps else []))
             except StepError as e:

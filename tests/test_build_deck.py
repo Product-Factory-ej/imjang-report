@@ -107,7 +107,7 @@ def fake(kind='임장보고서', big=True):
 MAPS = {k: jpg(1581, 1024 if k != 'location' else 704, '#DDE8D8') for k in ('location', 'rent', 'sale', 'auction')}
 
 
-def run_build(data, root, maps=None, urls=None):
+def run_build(data, root, maps=None, urls=None, comment=None):
     """가짜 지도 그림으로 덱을 만든다 → (order, removed, todo, AS)"""
     work = os.path.join(root, '_work')
     os.makedirs(work, exist_ok=True)
@@ -116,7 +116,7 @@ def run_build(data, root, maps=None, urls=None):
     old = bd.capture_maps
     bd.capture_maps = lambda *a, **k: dict(maps or {})
     try:
-        D, AS, sections, title, _ = bd.build(data, root, 'fake.html' if maps else None, work)
+        D, AS, sections, title, _ = bd.build(data, root, 'fake.html' if maps else None, work, comment=comment)
     finally:
         bd.capture_maps = old
     return bd.write(D, AS, sections, title, root, work) + (AS,)
@@ -277,6 +277,120 @@ class TestBuild(Tmp):
         self.assertTrue(os.path.exists(os.path.join(out, 'project', 'deck.json')))
 
 
+def fake_comment(n=3, q=2, long=False):
+    """지어낸 AI 코멘트 파일 내용"""
+    more = (' ' + LONG + ' 그리고 설명이 길게 이어지는 경우') if long else ''
+    kinds = ['채우기', '맞추기', '보강', '확인']
+    return {'summary': '가짜 총평 — 수익률이 예상 매도가 가정 하나에 달려 있어요' + more,
+            'items': [{'kind': kinds[i % 4], 'where': '수익률 시뮬레이션' if i % 2 else '물건 결론', 'issue': f'가짜 문제 {i + 1} — 결론 II가 비어 있어요' + more,
+                       'todo': f'가짜 할 일 {i + 1} — 한 문장으로 적기' + more} for i in range(n)],
+            'questions': [f'가짜 질문 {i + 1} — 매도가가 내려가면 수익률은요?' + more for i in range(q)]}
+
+
+class TestComment(Tmp):
+    """AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 장 (맨 끝)"""
+
+    def load(self, obj, raw=None):
+        path = os.path.join(self.d, 'ai_comment.json')
+        with open(path, 'w', encoding='utf-8') as f:
+            f.write(raw if raw is not None else json.dumps(obj, ensure_ascii=False))
+        return bd.load_comment(path)
+
+    def test_load_comment_checks_the_file(self):
+        c = self.load({'summary': '  총평   한 줄 ', 'items': [{'kind': '보강', 'where': '시세 요약', 'issue': '근거가\n약해요', 'todo': ''},
+                                                              {'kind': '아무거나', 'where': '', 'issue': '', 'todo': '문제가 비면 건너뛴다'}], 'questions': '질문 하나'})
+        self.assertEqual(c, {'summary': '총평 한 줄', 'rows': [['보강', '시세 요약', '근거가 약해요', '']], 'questions': ['질문 하나']})
+        self.assertEqual(self.load(None, '﻿{"summary": "BOM이 있어도 읽는다"}')['summary'], 'BOM이 있어도 읽는다')
+        for bad, word in [({'items': [{'kind': '칭찬', 'issue': '없는 구분'}]}, 'kind'), ({'summary': '', 'items': [], 'questions': []}, '내용이 없어요'),
+                          ({'items': '글자'}, '목록'), ({'items': ['글자']}, 'items[0]'), (['목록'], '꼴이어야'),
+                          (fake_comment(n=9), '8개까지'), (fake_comment(q=6), '5개까지')]:
+            with self.assertRaises(ValueError) as cm:
+                self.load(bad)
+            self.assertIn(word, str(cm.exception))
+        with self.assertRaises(ValueError) as cm:
+            self.load(None, '{깨진 파일')
+        self.assertIn('JSON이 아니에요', str(cm.exception))
+        with self.assertRaises(ValueError) as cm:
+            bd.load_comment(os.path.join(self.d, '없는파일.json'))
+        self.assertIn('열지 못했어요', str(cm.exception))
+
+    def test_comment_slide_comes_last(self):
+        c = self.load({'summary': '총평 <b>& 기호</b>', 'items': [{'kind': '맞추기', 'where': '물건 결론', 'issue': '결론과 리스크가 어긋나요', 'todo': '한쪽으로 맞추기'}], 'questions': ['질문 1']})
+        order, _, _, _ = run_build(fake(big=False), self.d, comment=c)
+        self.assertEqual(order[-1], 'ai-comment')
+        self.assertEqual(order[-2], 'conclusion')
+        h = self.slide('ai-comment')
+        self.assertIn('<h2>AI 코멘트 · 마무리 전에 볼 것</h2>', h)
+        self.assertIn('총평 &lt;b&gt;&amp; 기호&lt;/b&gt;', h)                                  # 글자는 그대로 글자로
+        self.assertIn('<th style="width:9.0%">구분</th>', h)
+        self.assertIn('<td class="k">맞추기</td><td>물건 결론</td><td>결론과 리스크가 어긋나요</td><td>한쪽으로 맞추기</td>', h)
+        self.assertIn('<h3>발표 때 나올 만한 질문</h3>', h)
+        self.assertIn('반영한 뒤 이 장은 지워도 돼요', h)
+        self.assertRegex(h, r'<aside>발표자용 장이에요[^<]*질문 1</aside>\n</section>\s*$')
+        self.assertEqual(self.index()['sections']['ai-comment']['start'], 'ai-comment')
+        order2, removed, _, _ = run_build(fake(big=False), self.d)                             # 코멘트 없이 다시 → 그 장은 없어진 장
+        self.assertNotIn('ai-comment', order2)
+        self.assertEqual(removed, ['ai-comment'])
+        self.assertNotIn('ai-comment', self.index()['sections'])
+
+    def test_summary_only_and_long_comment(self):
+        order, _, _, _ = run_build(fake(big=False), self.d, comment=self.load({'summary': '고칠 곳이 보이지 않아요'}))
+        self.assertEqual(order[-1], 'ai-comment')
+        self.assertNotIn('<table>', self.slide('ai-comment'))
+        order, _, _, _ = run_build(fake(big=False), self.d, comment=self.load(fake_comment(n=8, q=5, long=True)))
+        pages = [s for s in order if s.startswith('ai-comment')]
+        self.assertGreater(len(pages), 1)
+        self.assertEqual(order[-len(pages):], pages)                                          # 여러 쪽이어도 모두 맨 끝
+        self.assertIn(f'(1/{len(pages)})</h2>', self.slide('ai-comment'))
+        self.assertEqual(self.index()['sections']['ai-comment']['start'], 'ai-comment')
+
+    def run_cli(self, script, args):
+        env = dict(os.environ, PYTHONIOENCODING='utf-8', PYTHONUTF8='1')
+        r = subprocess.run([sys.executable, os.path.join(SCRIPTS, script)] + args, capture_output=True, env=env)
+        return r.returncode, r.stdout.decode('utf-8', 'replace'), r.stderr.decode('utf-8', 'replace')
+
+    def test_cli(self):
+        src, cm, out = os.path.join(self.d, 'data.json'), os.path.join(self.d, 'c.json'), os.path.join(self.d, 'deck')
+        dump(fake(big=False), src)
+        dump(fake_comment(), cm)
+        code, text, err = self.run_cli('build_deck.py', [src, '--out', out, '--comment', cm])
+        self.assertEqual(code, 0, err)
+        self.assertIn('AI 코멘트: 맨 끝 1장 · 항목 3개 · 예상 질문 2개', text)
+        code, text, err = self.run_cli('build_deck.py', [src, '--out', out])
+        self.assertIn('AI 코멘트: 없음', text)
+        self.assertIn('없어진 장 1개', text)
+        dump({'items': [{'kind': '칭찬', 'issue': 'x'}]}, cm)
+        for script, args in (('build_deck.py', [src, '--out', out, '--comment', cm]), ('build_all.py', [src, '--deck', out, '--comment', cm])):
+            code, text, err = self.run_cli(script, args)
+            self.assertNotEqual(code, 0)
+            self.assertIn('kind는 채우기 · 맞추기 · 보강 · 확인 중 하나', err)
+            self.assertNotIn('Traceback', err)
+        code, text, err = self.run_cli('build_all.py', [src, '--save-data', os.path.join(self.d, 'x.json'), '--comment', cm])
+        self.assertNotEqual(code, 0)
+        self.assertIn('--slides나 --deck과 함께', err)
+
+    def test_pptx_gets_the_same_slide(self):
+        try:
+            from pptx import Presentation
+        except ImportError:
+            self.skipTest('python-pptx 필요')
+        src, cm, out = os.path.join(self.d, 'data.json'), os.path.join(self.d, 'c.json'), os.path.join(self.d, 't.pptx')
+        dump(fake(big=False), src)
+        dump(fake_comment(), cm)
+        code, text, err = self.run_cli('build_all.py', [src, '--slides', out, '--comment', cm, '--no-maps'])
+        self.assertEqual(code, 0, err)
+        self.assertIn('AI 코멘트: 맨 끝 장 · 항목 3개 · 예상 질문 2개', text)
+        prs = Presentation(out)
+        last = prs.slides[len(prs.slides) - 1]
+        texts = [sh.text_frame.text for sh in last.shapes if sh.has_text_frame]
+        self.assertIn('AI 코멘트 · 마무리 전에 볼 것', texts)
+        tbl = next(sh.table for sh in last.shapes if getattr(sh, 'has_table', False) and sh.has_table)
+        self.assertEqual([c.text for c in tbl.rows[0].cells], ['구분', '어디', '무엇이', '이렇게 해 보세요'])
+        self.assertEqual(tbl.rows[1].cells[0].text, '채우기')
+        self.assertTrue(any('예상 질문 — 가짜 질문 1' in t for t in texts))
+        self.assertIn('발표자용 장이에요', last.notes_slide.notes_text_frame.text)
+
+
 VIEW_CSS = """* { margin: 0 }
 body { font: 32px/1.2 sans-serif }
 body > section { width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; position: relative; isolation: isolate }
@@ -304,10 +418,10 @@ CHECK_JS = """() => [...document.querySelectorAll('body > section')].map(s => {
 class TestLayout(Tmp):
     """Slides 미리보기 규칙(SKILL의 viewer 안내)과 같은 CSS로 그려, 넘치는 장이 없는지 본다."""
 
-    def check(self, data):
+    def check(self, data, comment=None):
         import pathlib
         from playwright.sync_api import sync_playwright
-        order, _, _, _ = run_build(data, self.d, MAPS)
+        order, _, _, _ = run_build(data, self.d, MAPS, comment=comment)
         css = read(os.path.join(self.d, 'project', 'deck.css'))
         page = os.path.join(self.d, 'view.html')
         with open(page, 'w', encoding='utf-8') as f:
@@ -327,6 +441,11 @@ class TestLayout(Tmp):
 
     def test_no_overflow_with_light_content(self):
         self.check(fake('물건추천', big=False))
+
+    def test_no_overflow_with_long_comment(self):
+        path = os.path.join(self.d, 'c.json')
+        dump(fake_comment(n=8, q=5, long=True), path)
+        self.check(fake('물건추천', big=False), comment=bd.load_comment(path))
 
 
 if __name__ == '__main__':

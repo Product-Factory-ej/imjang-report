@@ -53,7 +53,7 @@ SKILL.md와 함께 `references/schema-field.md`(임장보고서 전용 항목)�
 ```
 python3 <skill>/scripts/build_all.py <이전 보고서.html 또는 data.json> --patch patch.json --out "임장보고서_<사건번호>_<건물명>.html" --slides "발표_<사건번호>_<건물명>.pptx"
 ```
-- `--slides`(.pptx) · `--deck`(슬라이드 아티팩트)은 사용자가 슬라이드를 원할 때만 — 어느 쪽인지는 slides.md의 표로 정한다. 합친 자료를 남기려면 `--save-data merged.json`(HTML에서 꺼낸 사진은 `merged_img/`에). `--no-maps` · `--template` 등은 build_report · build_slides · build_deck으로 넘어간다 (디자인은 토스 스타일이 기본이라 `--theme`은 쓰지 않는다).
+- `--slides`(.pptx) · `--deck`(슬라이드 아티팩트)은 사용자가 슬라이드를 원할 때만 — 어느 쪽인지는 slides.md의 표로 정한다. 슬라이드에는 `--comment ai_comment.json`으로 맨 끝에 AI 코멘트 장을 붙인다(slides.md의 "AI 코멘트"). 합친 자료를 남기려면 `--save-data merged.json`(HTML에서 꺼낸 사진은 `merged_img/`에). `--no-maps` · `--template` 등은 build_report · build_slides · build_deck으로 넘어간다 (디자인은 토스 스타일이 기본이라 `--theme`은 쓰지 않는다).
 - 입력이 HTML이거나 `--patch`가 있으면 `meta.generatedAt`(보고서 바닥글의 생성 시각)을 새로 찍는다(patch에 `meta.generatedAt`을 주면 그 값).
 - patch 안 사진 경로(`src` · `card`)는 **patch.json 폴더 기준**(또는 절대 경로). data.json 안 경로는 data.json 폴더 기준.
 - 출력의 "patch 적용: 바뀐 곳 n곳" 목록으로 의도한 곳만 바뀌었는지 확인한다. `[실패] patch 합치기: …`면 patch를 고쳐 다시. 지도 캡처가 안 되면 자동으로 지도 없이(사례 표) 만들고 경고가 한 줄 나온다.

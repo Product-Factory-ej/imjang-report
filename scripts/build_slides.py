@@ -2,7 +2,7 @@
 """임장보고서 HTML → 스터디 발표 슬라이드(.pptx).
 
 사용법:
-  python3 build_slides.py 보고서.html 발표.pptx [--template slides_template.pptx] [--no-maps]
+  python3 build_slides.py 보고서.html 발표.pptx [--template slides_template.pptx] [--no-maps] [--comment ai_comment.json]
 
 - 보고서 HTML 안의 데이터(사진 포함)로 만든다. 스터디원이 HTML에서 고치고 [저장]한 최신본을 넣으면 된다.
 - 양식은 assets/slides_template.pptx (레벨업 스터디 발표 양식: 표지 · 목차 · 섹션 · 본문 · 결론).
@@ -26,7 +26,8 @@ from lxml import etree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from slide_data import BROKER_Q, CREDITS, calc_cases, capture_maps, em_width, eok, first_clause, has, img_bytes, lines, load, pct, unmark, won  # noqa: E402,F401
+from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_FOOT, COMMENT_NOTE, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402,F401
+                        first_clause, has, img_bytes, lines, load, load_comment, pct, unmark, won)
 DEFAULT_TEMPLATE = os.path.join(HERE, '..', 'assets', 'slides_template.pptx')
 EMU = 914400
 FONT = '맑은 고딕'
@@ -386,7 +387,7 @@ def photo_grid(slide, items, base_dir, x, y, w, h, cols=2, cap_pt=10):
             add_text(slide, cx, cy + ch + 0.02, cw, cap_h, [cap], pt=cap_pt, color=MUTED, margin=0.02)
 
 
-def build(S, base_dir, html_path, out, template, with_maps=True):
+def build(S, base_dir, html_path, out, template, with_maps=True, comment=None):
     M, A, B = S.get('meta', {}), S.get('auction', {}), S.get('building', {})
     field = M.get('kind') != '물건추천'
     T = M.get('type', '')
@@ -495,6 +496,7 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
         x = X0
         for b in AG['bands']:
             c = str(b.get('color', '#999999')).lstrip('#')
+            c = c if re.fullmatch(r'[0-9a-fA-F]{6}', c) else '999999'      # 색 값이 이상하면 회색 (build_deck.py와 같게)
             sq = s.shapes.add_shape(MSO_SHAPE.RECTANGLE, I(x), I(Y1 - 0.33), I(0.16), I(0.16))
             sq.fill.solid(); sq.fill.fore_color.rgb = RGBColor.from_string(c.upper()); sq.line.fill.background()
             label = f"{b.get('name', '')} {b.get('n', 0) / tot * 100:.0f}%"
@@ -775,6 +777,11 @@ def build(S, base_dir, html_path, out, template, with_maps=True):
         add_text(s, X0 + j * (W / 2 + 0.05), 5.0, W / 2 - 0.05, 1.85,
                  [[(lab, {'pt': 14, 'bold': True, 'color': DARK})], [(CO.get(key) or '(작성자 입력)', {'pt': 13, 'color': INK if CO.get(key) else MUTED})]],
                  fill=WHITE, line=LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, margin=0.18, anchor=MSO_ANCHOR.MIDDLE)
+    # AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 (맨 끝, 지워도 되는 장)
+    if comment:
+        tail = ['예상 질문 — ' + q for q in comment['questions']] + [COMMENT_FOOT]
+        D.table_pages(COMMENT_TITLE, COMMENT_COLS, comment['rows'], widths=[0.9, 1.9, 3.5, W - 6.3], pt=10.5, first_col_fill=LIGHT,
+                      notes=COMMENT_NOTE, before=lead_box(comment['summary']), after=bullet_box(tail, 10, MUTED))
     D.prs.save(out)
     return len(D.prs.slides._sldIdLst), sorted(maps)
 
@@ -787,9 +794,19 @@ def main():
     tpl = a[a.index('--template') + 1] if '--template' in a else DEFAULT_TEMPLATE
     if not os.path.exists(tpl):
         sys.exit(f'양식 파일이 없어요: {tpl}')
+    comment = None
+    if '--comment' in a:
+        try:
+            comment = load_comment(a[a.index('--comment') + 1])
+        except IndexError:
+            sys.exit('--comment 뒤에 코멘트 파일을 주세요')
+        except ValueError as e:
+            sys.exit(str(e))
     S, base, html = load(src)
-    n, maps = build(S, base, html, out, tpl, with_maps='--no-maps' not in a)
+    n, maps = build(S, base, html, out, tpl, with_maps='--no-maps' not in a, comment=comment)
     sys.stdout.reconfigure(encoding='utf-8')
+    print('AI 코멘트: ' + (f'맨 끝 장 · 항목 {len(comment["rows"])}개 · 예상 질문 {len(comment["questions"])}개' if comment
+                        else '없음 (--comment 파일을 주면 맨 끝에 발표자용 검토 메모 장이 붙어요)'))
     print(f'완료: {out} · 슬라이드 {n}장 · 지도 캡처 {", ".join(maps) if maps else "없음"}')
 
 

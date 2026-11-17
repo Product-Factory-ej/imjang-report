@@ -49,7 +49,7 @@
 | `scripts/split_transcript.py` | 클로바노트 녹취 텍스트 → 부동산별 발언(시각) · 금액 언급 정리, 중복 노트 표시 (화면엔 요약, 전문은 `--md` 정리본) |
 | `scripts/build_slides.py` | 보고서 HTML → 스터디 발표 슬라이드(.pptx) — 지도 캡처, 편집 가능한 표 (python-pptx · playwright 필요) |
 | `scripts/build_deck.py` | 보고서 HTML → Claude 슬라이드 아티팩트 파일(deck.json · deck.css · 장 HTML) — 화면에서 바로 고치는 발표 자료. 글 · 표는 글자, 지도 · 사진은 올릴 그림 (pillow · playwright 필요) |
-| `scripts/slide_data.py` | 두 슬라이드 스크립트가 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 |
+| `scripts/slide_data.py` | 두 슬라이드 스크립트가 같이 쓰는 자료 읽기 · 수익률 계산 · 지도 캡처 · AI 코멘트 파일 읽기 |
 | `assets/slides_template.pptx` | 레벨업 스터디 발표 양식 (표지 · 목차 · 섹션 · 본문 · 결론 레이아웃) |
 | `examples/` | 유형별 예시 data.json |
 | `tests/` | 스크립트 테스트 (`python3 -m unittest discover -s tests`) |
@@ -69,6 +69,7 @@ python3 scripts/extract_appraisal.py 감정평가서.pdf img/appraisal --json ap
 python3 scripts/split_transcript.py 녹취.txt --json transcript.json --md transcript.md   # 클로바노트 녹취를 부동산별로 정리 (화면엔 요약, 전문은 transcript.md)
 python3 scripts/build_slides.py 임장보고서.html 발표.pptx            # 발표 슬라이드만 따로 (지도 캡처는 인터넷 필요, 없으면 --no-maps)
 python3 scripts/build_deck.py 임장보고서.html --out deck/            # Claude 슬라이드 아티팩트 파일 (올리는 순서는 references/slides.md)
+python3 scripts/build_all.py 임장보고서.html --slides 발표.pptx --comment ai_comment.json   # 맨 끝에 AI 코멘트 장 (발표자용 검토 메모 — references/slides.md)
 python3 scripts/check_map_key.py                                       # 지도 키 점검 (브이월드 타일 1장 · 네이버 그림 2장)
 python3 -m unittest discover -s tests                                  # 테스트
 ```

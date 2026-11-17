@@ -21,7 +21,8 @@ from PIL import Image, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from slide_data import BROKER_Q, CREDITS, calc_cases, capture_maps, em_width, eok, first_clause, has, img_bytes, lines, load, pct, unmark, won  # noqa: E402
+from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_FOOT, COMMENT_NOTE, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402
+                        first_clause, has, img_bytes, lines, load, load_comment, pct, unmark, won)
 
 # ── 화면 (Slides 아티팩트 규격: 1920×1080, 여백 128px, 아래 쪽번호 줄이 있으면 본문은 y 920까지, 글자 24px 이상) ──
 CW, CH, PAD, FOOT_PAD = 1920, 1080, 128, 160
@@ -442,7 +443,8 @@ def dist_txt(d):
     return '구역 안' if d <= 0 else (f'{max(10, int(d / 10 + 0.5) * 10)}m' if int(d / 10 + 0.5) < 100 else f'{d / 1000:.1f}km')
 
 
-def build(S, base_dir, html_path, work, with_maps=True):
+def build(S, base_dir, html_path, work, with_maps=True, comment=None):
+    """comment = load_comment()가 돌려준 AI 코멘트 — 있으면 맨 끝에 발표자용 검토 메모 장을 붙인다."""
     M, A, B = S.get('meta') or {}, S.get('auction') or {}, S.get('building') or {}
     field = M.get('kind') != '물건추천'
     T = M.get('type', '')
@@ -902,6 +904,17 @@ def build(S, base_dir, html_path, work, with_maps=True):
     else:
         D.add('conclusion-points', '물건 결론 · 장단점', cards_html, '결론은 작성자 의견')
         D.add('conclusion', '물건 결론', says_html, '결론은 작성자 의견')
+
+    # ── AI 코멘트 (발표자가 마무리 전에 볼 검토 메모 — 맨 끝, 지워도 되는 장) ──
+    if comment:
+        cb = [box(comment['summary'], keep=True) if comment['summary'] else None,
+              Table(COMMENT_COLS, comment['rows'], widths=[.09, .19, .36, .36], key=(0,)) if comment['rows'] else None]
+        if comment['questions']:
+            cb += [h3(COMMENT_Q), Bullets(comment['questions'])]
+        cb.append(cap(COMMENT_FOOT))
+        qn = ''.join(f'\n- {q}' for q in comment['questions'])
+        D.flow('ai-comment', COMMENT_TITLE, cb, COMMENT_NOTE + (f'\n\n{COMMENT_Q}{qn}' if qn else ''))
+        sections['ai-comment'] = {'description': 'AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 (반영한 뒤 지워도 되는 장)', 'start': 'ai-comment'}
     return D, AS, sections, deck_title, sorted(maps)
 
 
@@ -952,18 +965,29 @@ def main():
     ap.add_argument('--out', required=True, help='덱 폴더 — 이 안에 project/deck.json · deck.css · slides/ 가 생긴다')
     ap.add_argument('--work', help='올릴 그림(upload/) · 주소(urls.json)를 두는 작업 폴더 (기본: <덱 폴더>/_work)')
     ap.add_argument('--no-maps', action='store_true', help='지도 캡처를 빼고 지도 자리에 사례 표')
+    ap.add_argument('--comment', help='AI 코멘트 파일(ai_comment.json) — 맨 끝에 발표자용 검토 메모 장을 붙인다')
     a = ap.parse_args()
     if not os.path.exists(a.src):
         sys.exit(f'입력 파일이 없어요: {a.src}')
+    comment = None
+    if a.comment:
+        try:
+            comment = load_comment(a.comment)
+        except ValueError as e:
+            sys.exit(str(e))
     out_root = os.path.abspath(a.out)
     work = os.path.abspath(a.work) if a.work else os.path.join(out_root, '_work')
     os.makedirs(work, exist_ok=True)
     S, base, html = load(a.src)
-    D, AS, sections, title, maps = build(S, base, html, work, with_maps=not a.no_maps)
+    D, AS, sections, title, maps = build(S, base, html, work, with_maps=not a.no_maps, comment=comment)
     order, removed, todo = write(D, AS, sections, title, out_root, work)
     n_img = len(AS.items)
     print(f'완료: {out_root} · 슬라이드 {len(order)}장 · 지도 캡처 {", ".join(maps) if maps else "없음"}')
     print(f'덱 제목: {title}')
+    if comment:
+        print(f'AI 코멘트: 맨 끝 {sum(1 for s in order if s.startswith("ai-comment"))}장 · 항목 {len(comment["rows"])}개 · 예상 질문 {len(comment["questions"])}개')
+    else:
+        print('AI 코멘트: 없음 (--comment 파일을 주면 맨 끝에 발표자용 검토 메모 장이 붙어요)')
     if removed:
         print(f'없어진 장 {len(removed)}개 (덱에서도 지워야 해요): ' + ', '.join(removed))
     if AS.bad:

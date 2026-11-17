@@ -22,7 +22,7 @@ description: "레벨업 경매 스터디의 물건추천·개인 임장보고서
 파일 구성:
 - `scripts/` (`<skill>/scripts/`): `build_all.py` 자료 [+ patch] → 보고서 HTML [+ 슬라이드] 한 번에 · `merge_data.py` patch 합치기 · `build_report.py` · `build_slides.py` 발표 .pptx · `build_deck.py` 발표 슬라이드 아티팩트 파일(셋 다 build_all이 부른다 — slides.md) · `slide_data.py`(두 슬라이드 스크립트가 같이 쓴다 — 직접 부르지 않는다) · `extract_data.py` 보고서 HTML → data.json · `extract_appraisal.py` 감정평가서 PDF (plan.md 2-2) · `split_transcript.py` 클로바노트 녹취 정리 (field.md 2) · `basemap.py` 지도 배경 그림 · `building_age.py` 건물 노후도 지도 · `redev_zones.py` 주변 정비구역 지도(셋 다 build_report가 부른다 — 직접 부르지 않는다) · `check_map_key.py` 지도 키 · 접속 점검. 정확한 옵션은 각 스크립트 맨 위 설명.
 - `assets/template.html` — 보고서 화면 (JSON → 렌더링, 편집·저장, 지도, 수익률 계산기) · `assets/leaflet.js`, `assets/leaflet.css` — 지도 라이브러리 (빌드 때 HTML에 내장, BSD-2 라이선스) · `assets/slides_template.pptx` — 레벨업 스터디 발표 양식(표지 · 목차 · 섹션 · 본문 · 결론 레이아웃, 슬라이드 없음 — slides.md)
-- `docs/map-key.md` — 지도 안내(스터디원용). 스킬 버전: **2026.11.18** (사용자가 버전을 물으면 이 값을 답한다)
+- `docs/map-key.md` — 지도 안내(스터디원용). 스킬 버전: **2026.11.19** (사용자가 버전을 물으면 이 값을 답한다)
 - `examples/` — 유형별 완성 예시 data.json (officetel_banghwa_815 오피스텔 임장보고서, store_samsan_661 근린상가 임장보고서, store_seocho_102185 근린상가 초안, house_myeonmok_5995 근린주택 물건추천, jisan_gimpo_yangchon 지산 2개 호실 임장보고서).
 
 ## 0. 원칙
@@ -45,7 +45,7 @@ description: "레벨업 경매 스터디의 물건추천·개인 임장보고서
 1. 단계에 맞는 참고 파일만 읽는다(위 표). 한 번에 같이 읽는다.
 2. 큰 입력은 스크립트로 먼저 줄인다: 이전 보고서 HTML은 직접 읽지 않고 `extract_data.py`로 꺼낸 data.json을, 녹취는 `split_transcript.py --json … --md …`로 만든 정리본(.md)만 읽는다(원문 · 화면 출력으로 두 번 읽지 않는다). 감정평가서는 `extract_appraisal.py`.
 3. **임장 후에는 data.json 전체를 다시 쓰지 않는다.** 바뀌거나 새로 생긴 항목만 patch.json에 쓰고 `build_all.py`를 한 번 불러 보고서와 슬라이드를 같이 만든다 (field.md 4).
-4. 회의 뒤 수정: 사용자가 편집 모드에서 저장한 HTML을 주면 `build_all.py 저장본.html --slides 발표.pptx`(슬라이드 아티팩트면 `--deck <덱 폴더>` — slides.md)로 슬라이드만 다시 만든다(자료를 다시 쓰지 않는다).
+4. 회의 뒤 수정: 사용자가 편집 모드에서 저장한 HTML을 주면 `build_all.py 저장본.html --slides 발표.pptx`(슬라이드 아티팩트면 `--deck <덱 폴더>` — slides.md)로 슬라이드만 다시 만든다(자료를 다시 쓰지 않는다). 슬라이드를 만들 때마다 맨 끝에 **AI 코멘트** 장(발표자가 마무리 전에 볼 검토 메모 — `--comment ai_comment.json`, slides.md)을 붙인다.
 5. 확인은 스크립트가 내는 글자 출력으로 한다. 화면 캡처 · 슬라이드를 그림으로 읽는 확인은 사용자가 요청하거나 출력에 경고가 있을 때만.
 6. 전달할 때 사용자에게 한 줄: 다음 단계(임장 후 · 슬라이드)는 **새 대화**에서 이 HTML을 올려 달라고 안내한다(긴 대화는 매번 앞 내용을 다시 읽어 사용량이 는다).
 

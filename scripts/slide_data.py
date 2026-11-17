@@ -174,3 +174,56 @@ def unmark(s):
 def first_clause(s):
     s = str(s or '').strip()
     return s.split(' · ')[0] if s else ''
+
+
+# ── AI 코멘트 — 발표자가 자료를 마무리하기 전에 보는 검토 메모 (슬라이드 맨 끝 장) ──
+COMMENT_TITLE = 'AI 코멘트 · 마무리 전에 볼 것'
+COMMENT_COLS = ['구분', '어디', '무엇이', '이렇게 해 보세요']
+COMMENT_KINDS = ('채우기', '맞추기', '보강', '확인')      # 비어 있음 · 서로 어긋남 · 근거가 약함 · 직접 확인할 것
+COMMENT_Q = '발표 때 나올 만한 질문'
+COMMENT_FOOT = 'AI가 이 보고서 자료만 보고 쓴 검토 메모예요 · 반영한 뒤 이 장은 지워도 돼요'
+COMMENT_NOTE = ('발표자용 장이에요. AI가 보고서 자료만 보고 쓴 것이라 틀릴 수 있으니, 맞는지 확인하고 반영하세요. '
+                '투자 판단과 입찰가는 작성자 몫이에요. 발표 때 보여 주지 않으려면 이 장을 지우세요.')
+COMMENT_MAX_ITEMS, COMMENT_MAX_Q = 8, 5
+
+
+def load_comment(path):
+    """ai_comment.json → {'summary': 글, 'rows': [[구분, 어디, 무엇이, 이렇게 해 보세요]], 'questions': [글]}
+    꼴이 틀리면 ValueError(사람이 읽을 한 줄). 파일 꼴은 references/slides.md의 'AI 코멘트'."""
+    try:
+        with open(path, encoding='utf-8-sig') as f:
+            d = json.load(f)
+    except OSError as e:
+        raise ValueError(f'코멘트 파일을 열지 못했어요: {path} ({e.strerror or e})') from None
+    except ValueError as e:
+        raise ValueError(f'코멘트 파일이 JSON이 아니에요: {path} ({e})') from None
+    if not isinstance(d, dict):
+        raise ValueError('코멘트 파일은 {"summary": …, "items": […], "questions": […]} 꼴이어야 해요')
+    txt = lambda v: re.sub(r'\s+', ' ', str(v)).strip() if isinstance(v, (str, int, float)) and not isinstance(v, bool) else ''
+    items = d.get('items') or []
+    if not isinstance(items, list):
+        raise ValueError('코멘트 파일의 items는 목록이어야 해요')
+    rows = []
+    for i, it in enumerate(items):
+        if not isinstance(it, dict):
+            raise ValueError(f'코멘트 파일의 items[{i}]는 {{"kind", "where", "issue", "todo"}} 꼴이어야 해요')
+        kind, where, issue, todo = (txt(it.get(k)) for k in ('kind', 'where', 'issue', 'todo'))
+        if not issue:
+            continue
+        if kind not in COMMENT_KINDS:
+            raise ValueError(f'코멘트 파일의 items[{i}].kind는 {" · ".join(COMMENT_KINDS)} 중 하나여야 해요 (지금: "{kind}")')
+        rows.append([kind, where, issue, todo])
+    qs = d.get('questions') or []
+    if isinstance(qs, str):
+        qs = [qs]
+    if not isinstance(qs, list):
+        raise ValueError('코멘트 파일의 questions는 목록이어야 해요')
+    qs = [q for q in (txt(x) for x in qs) if q]
+    if len(rows) > COMMENT_MAX_ITEMS:
+        raise ValueError(f'코멘트 항목이 {len(rows)}개예요 — 마무리에 꼭 필요한 {COMMENT_MAX_ITEMS}개까지만 남기세요')
+    if len(qs) > COMMENT_MAX_Q:
+        raise ValueError(f'예상 질문이 {len(qs)}개예요 — {COMMENT_MAX_Q}개까지만 남기세요')
+    out = {'summary': txt(d.get('summary')), 'rows': rows, 'questions': qs}
+    if not (out['summary'] or rows or qs):
+        raise ValueError('코멘트 파일에 내용이 없어요 (summary · items · questions가 모두 비었어요)')
+    return out

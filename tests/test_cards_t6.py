@@ -121,10 +121,10 @@ class TestMarks(Tmp):
         self.assertEqual(r['lis'][3], '두 개 2026.01 ~ 2026.03')
 
     def test_slides_unmark(self):
-        import build_slides
-        self.assertEqual(build_slides.unmark('==51%== · !!2026.07!! · ++1층++ · ^^@1,921만^^'), '51% · 2026.07 · 1층 · @1,921만')
-        self.assertEqual(build_slides.unmark('주의!! 대항력'), '주의!! 대항력')
-        self.assertEqual(build_slides.unmark(None), '')
+        import slide_data
+        self.assertEqual(slide_data.unmark('==51%== · !!2026.07!! · ++1층++ · ^^@1,921만^^'), '51% · 2026.07 · 1층 · @1,921만')
+        self.assertEqual(slide_data.unmark('주의!! 대항력'), '주의!! 대항력')
+        self.assertEqual(slide_data.unmark(None), '')
 
 
 CARDS = """() => [...document.querySelectorAll('.stack.cardmap')].map(st => ({id: st.id, dense: st.classList.contains('dense'),

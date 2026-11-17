@@ -143,7 +143,7 @@ class TestBuild(unittest.TestCase):
     def test_no_key_google(self):
         code, o, e, out = self.report()
         self.assertEqual(code, 0, e)
-        self.assertIn('[안내] 지도 키가 없어 구글 지도로 만들었어요', e)
+        self.assertIn('[안내] 지도 키가 없어 지도 그림을 넣지 않았어요', e)
         self.assertEqual(len([l for l in e.splitlines() if '지도' in l]), 1)
         self.assertEqual(bg_of(report_data(out)), {'location': [], 'region': [], 'market': []})
         self.assertEqual(self.srv.requests, [])
@@ -170,15 +170,18 @@ class TestBuild(unittest.TestCase):
                 pindx: self ? (self.left + self.width / 2) - (r.left + r.width / 2) : null, pindy: self ? (self.top + self.height / 2) - (r.top + r.height / 2) : null,
                 copy: st.closest('.mapbox').querySelector('.map-copy') ? st.closest('.mapbox').querySelector('.map-copy').textContent : ''};
             })""")
-            # 편집 모드: 지도 그림이면 [위치 보정]은 숨고, 확대(+)를 누르면 구글로 바뀌며 짧게 알린다
+            # 편집 모드: 지도 그림이면 [위치 보정]은 숨고, 확대(+)를 누르면 그림 대신 브이월드 타일을 바로 불러온다
+            # (이 시험은 인터넷을 막아 두었으므로 타일을 못 받고 곧 구글 지도로 바뀐다)
             pg.click('[data-act=edit]')
             nudge = pg.evaluate("getComputedStyle(document.querySelector('#s-location .nudge')).display")
             pg.click('#s-location [data-act=g-zoom][data-d="1"]')
-            after = pg.evaluate("({img: !!document.querySelector('#s-location .bgimg'), iframe: !!document.querySelector('#s-location iframe.gmap'), toast: (document.querySelector('.toast.show') || {}).textContent || ''})")
+            first = pg.evaluate("({img: !!document.querySelector('#s-location .bgimg'), live: !!document.querySelector('#s-location .vtile, #s-location iframe.gmap')})")
+            pg.wait_for_timeout(700)
+            after = pg.evaluate("({iframe: !!document.querySelector('#s-location iframe.gmap'), vtile: !!document.querySelector('#s-location .vtile'), down: window.__vtDown()})")
             b.close()
         self.assertEqual(nudge, 'none')
-        self.assertEqual((after['img'], after['iframe']), (False, True))
-        self.assertIn('지도는 보고서를 다시 만들 때 새로 받아요', after['toast'])
+        self.assertEqual((first['img'], first['live']), (False, True))
+        self.assertEqual((after['iframe'], after['vtile'], after['down']), (True, False, True))
         for m in res:
             self.assertTrue(m['img'] and not m['iframe'], m)
             for v in ('imgdx', 'imgdy', 'pindx', 'pindy'):
@@ -260,9 +263,21 @@ class TestBuild(unittest.TestCase):
         self.fail_case(self.env(NAVER_MAP_CLIENT_ID=NID, NAVER_MAP_CLIENT_SECRET=NSEC), '[경고] 네이버 지도 서버가 바쁘거나 사용량을 넘었어요(429)')
 
     def test_unreachable(self):
-        e = self.fail_case(self.env(VWORLD_KEY=VW, VWORLD_BASE='http://127.0.0.1:9/req/wmts/1.0.0'), '[경고] 브이월드 지도 서버에 접속하지 못했어요')
-        self.assertIn('api.vworld.kr', e)
-        self.assertEqual(len([l for l in e.splitlines() if l.startswith('[경고]')]), 1)   # 같은 경고는 한 줄만
+        e = self.fail_case(self.env(VWORLD_KEY=VW, VWORLD_BASE='http://127.0.0.1:9/req/wmts/1.0.0'), '[안내] 이 실행 환경에서는 브이월드에 접속할 수 없어요')
+        self.assertIn('브라우저로 열면 브이월드에서 바로 불러오고', e)
+        self.assertEqual(len([l for l in e.splitlines() if l.startswith('[안내]')]), 1)   # 같은 안내는 한 줄만
+        self.assertEqual([l for l in e.splitlines() if l.startswith('[경고]')], [])       # 늘 있는 일이라 경고가 아니다
+
+    def test_vworld_blocks_this_environment(self):
+        # 브이월드가 해외 서버의 접속에 502를 준다(Claude 실행 환경) → 안내 한 줄, 남은 지도 · 노후도 · 정비구역은 요청하지 않는다
+        self.srv.mode = '500'
+        code, o, e, out = self.report(env=self.env(VWORLD_KEY=VW), data=self.all_on())
+        self.assertEqual(code, 0, e)
+        self.assertIn('[안내] 이 실행 환경에서는 브이월드에 접속할 수 없어요(500)', e)
+        self.assertEqual(len([l for l in e.splitlines() if l.startswith('[')]), 1, e)
+        self.assertLessEqual(len(self.srv.requests), 3 * basemap.WORKERS)
+        self.assertEqual([r for r in self.srv.requests if r[0] == '/req/data'], [])
+        self.assertEqual(bg_of(report_data(out)), {'location': [], 'region': [], 'market': []})
 
     def test_timeout(self):
         self.srv.mode, self.srv.slow = 'slow', 2.5

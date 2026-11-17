@@ -455,13 +455,15 @@ def capture_maps(html_path, out_dir):
         print('[안내] playwright가 없어 지도를 캡처하지 못했어요 — pip install playwright && python3 -m playwright install chromium', file=sys.stderr)
         return {}
     import pathlib
-    shots = {}
+    shots, blank = {}, []
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={'width': 1180, 'height': 900}, device_scale_factor=1.6)
         # 보고서 화면은 토스 스타일이지만 슬라이드 지도는 승인된 예전 카드 모양으로 찍는다 (template.html의 html.deck-capture 규칙).
         # 카드 자리는 처음 그릴 때 정해지므로 <html>이 생기자마자(보고서 스크립트보다 먼저) 붙인다.
         pg.add_init_script("new MutationObserver((m, o) => { const h = document.documentElement; if (h) { h.classList.add('deck-capture'); o.disconnect(); } }).observe(document, {childList: true});")
+        if os.environ.get('MAP_OFFLINE'):        # 시험용: 인터넷이 막힌 실행 환경 흉내 (지도 타일 · 구글을 받지 못한다)
+            pg.route('**/*', lambda r: r.abort() if r.request.url.startswith('http') else r.continue_())
         pg.goto(pathlib.Path(html_path).resolve().as_uri())
         pg.wait_for_timeout(1500)
         pg.add_style_tag(content='.map-warn{display:none!important}')   # 보고서용 안내 띠(근사 좌표 등)는 발표 캡처에서 뺀다 — 발표자 노트에 적음
@@ -472,13 +474,18 @@ def capture_maps(html_path, out_dir):
             if not el:
                 continue
             el.scroll_into_view_if_needed()
-            pg.wait_for_timeout(2600)            # 구글 지도 타일이 다 올라올 때까지
+            pg.wait_for_timeout(2600)            # 지도 타일이 다 올라올 때까지
+            if not el.evaluate("e => !!e.querySelector('.bgimg') || e.querySelectorAll('.vtile img.leaflet-tile-loaded').length > 2"):
+                blank.append(key)                # 파일에 지도 그림이 없고, 이 실행 환경에서는 브이월드 타일도 못 받았다
             png = el.screenshot()
             CREDITS[key] = el.evaluate("e => ((e.closest('.mapbox') || e).querySelector('.map-copy') || {}).textContent || ''")
             im = Image.open(io.BytesIO(png)).convert('RGB')
             buf = io.BytesIO(); im.save(buf, 'JPEG', quality=86)
             shots[key] = buf.getvalue()
         b.close()
+    if blank:
+        print(f'[안내] 슬라이드 지도 {len(blank)}장은 지도 배경 없이 들어갔어요 — 보고서를 브라우저로 열어 [저장]을 누른 파일(지도 그림이 파일에 들어가요)로 '
+              f'다시 만들면 지도가 나와요', file=sys.stderr)
     return shots
 
 

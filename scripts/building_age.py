@@ -264,7 +264,7 @@ def fill(data, prov, today=None):
         body, w, h = draw(prov, center, items, me)
     except basemap.MapFail as e:
         return None, [basemap.warn_line(prov, e.kind, e.detail).replace('지도 그림을 받지 못했어요', '건물 노후도 지도를 만들지 못했어요')
-                      .replace('그 지도는 구글 지도로 만들었어요', '건물 노후도 지도는 빼고 만들었어요')]
+                      .replace(basemap.LIVE, '건물 노후도 지도는 빼고 만들었어요')]
     except Exception as e:      # 예상 못 한 오류도 빌드를 멈추지 않는다 (키는 가린다)
         return None, [f'[경고] 건물 노후도 지도를 만들지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]})']
     counts = [0] * len(BANDS)

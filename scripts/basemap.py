@@ -6,7 +6,9 @@ build_report.py가 부른다. 보고서 화면(JS의 window.__mapPlan)이 지도
 S[key].map.bg[id] = {src, by, center, zoom, type, w, h, scale, at} 로 넣는다.
 
 - 제공자: 환경변수 VWORLD_KEY 또는 map_config.VWORLD_DEFAULT_KEY가 있으면 브이월드(기본), 없고
-  NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET이 있으면 네이버, 다 없으면 구글(그림 없음).
+  NAVER_MAP_CLIENT_ID · NAVER_MAP_CLIENT_SECRET이 있으면 네이버, 다 없으면 그림 없음.
+- 그림이 없는 지도는 보고서 화면(template.html)이 브라우저에서 브이월드 타일을 바로 불러온다(안 되면 구글).
+  브이월드는 해외 서버의 접속을 받지 않아(502), Claude의 실행 환경에서는 그림을 못 받는 것이 보통이다 — 그때는 [안내] 한 줄.
   --map-provider vworld|naver|google로 강제할 수 있다 (google이면 그림을 받지 않는다).
 - 키는 환경변수 · map_config에서만 읽는다. 출력 · 오류 · 자료 어디에도 키를 쓰지 않는다(mask로 가린다).
 - 어떤 실패도 예외로 빌드를 멈추지 않는다 — 그 지도만 구글로 남고 경고 한 줄.
@@ -34,7 +36,7 @@ def timeout():
 
 
 class MapFail(Exception):
-    """kind: key(키 거절) · net(접속 불가) · busy(429 · 5xx) · timeout · bad(그림 아님 등) · nopil(그림 합치기 불가)"""
+    """kind: key(키 거절) · net(접속 불가) · away(브이월드가 이 환경의 접속을 받지 않음) · busy(429 · 5xx) · timeout · bad(그림 아님 등) · nopil(그림 합치기 불가)"""
 
     def __init__(self, kind, detail='', body=''):
         super().__init__(kind)
@@ -56,7 +58,7 @@ def reset_state():
 def trip(e):
     """끝내 실패한 요청 e가 서비스 전체 문제면 남은 요청을 그만두게 한다.
     성공한 요청이 이미 있으면 한두 번의 시간 초과 · 그림 아님은 그 지도만의 문제로 본다."""
-    if STATE['down'] or e.kind not in ('net', 'timeout', 'key', 'nopil'):
+    if STATE['down'] or e.kind not in ('net', 'timeout', 'key', 'nopil', 'away'):
         return
     if e.kind == 'timeout':
         STATE['slow'] += 1
@@ -210,9 +212,11 @@ def get_retry(url, headers, prov, tries=3, image=True):
             return body
         except MapFail as e:
             if e.kind not in ('timeout', 'net', 'busy') or i == tries - 1 or (e.kind == 'timeout' and i >= 1):
+                if prov.name == 'vworld' and e.kind == 'busy' and not STATE['ok'] and str(e.detail).startswith('5'):
+                    e = MapFail('away', e.detail, e.body)       # 첫 요청부터 5xx — 브이월드가 이 환경(해외 서버)의 접속을 받지 않는다
                 trip(e)
                 e.tripped = True
-                raise
+                raise e from None
 
 
 def fetch_vworld(p, prov):
@@ -275,23 +279,28 @@ def same(g, p):
         return False
 
 
+LIVE = '그 지도는 보고서를 브라우저로 열면 브이월드에서 바로 불러와요'      # 그림이 없을 때 보고서 화면이 하는 일 (template.html)
+AWAY = ('브이월드는 해외 서버(Claude의 실행 환경 등)의 접속을 받지 않아요. 지도는 보고서를 브라우저로 열면 브이월드에서 바로 불러오고, '
+        '[저장]을 누르면 파일에 들어가요. 건물 노후도 · 정비구역은 한국 인터넷에서 빌드할 때만 들어가요')
+
+
 def warn_line(prov, kind, detail):
-    n, host = NAME[prov.name], HOST[prov.name]
-    allow = f"설정 → 기능(Capabilities) → 도메인 허용 목록의 '추가 허용 도메인'에 {host}"
+    n = NAME[prov.name]
+    if prov.name == 'vworld' and kind in ('net', 'away'):       # 늘 있는 일이라 경고가 아니라 안내
+        return f'[안내] 이 실행 환경에서는 브이월드에 접속할 수 없어요({str(detail)[:60] or "접속 불가"}) — {AWAY}'
     if kind == 'key':
         tip = ('키 유효기간(개발키는 만료일이 있어요) · 인증키의 서비스 URL · 활용 API 설정을 확인하세요' if prov.name == 'vworld'
                else '지침의 키 · 콘솔의 Static Map 사용 설정 · 키 유효기간을 확인하세요')
-        return f'[경고] {n} 지도 키가 거절됐어요({detail}) — {tip}. 키가 맞다면 {allow}이 들어 있는지도 확인하세요'
+        return f'[경고] {n} 지도 키가 거절됐어요({detail}) — {tip}'
     if kind == 'net':
-        return f"[경고] {n} 지도 서버에 접속하지 못했어요 — {allow}을 넣은 뒤 새 대화에서 다시 ('모든 도메인'은 권하지 않아요)"
+        return f'[경고] {n} 지도 서버에 접속하지 못했어요({str(detail)[:60]}) — {LIVE}'
     if kind == 'timeout':
-        return (f'[경고] {n} 지도 서버가 {timeout():.0f}초 안에 답하지 않았어요 — 그 지도는 구글 지도로 만들었어요 '
-                f'(잠시 뒤 다시 빌드해 보고, 계속되면 {allow}이 들어 있는지 확인)')
+        return f'[경고] {n} 지도 서버가 {timeout():.0f}초 안에 답하지 않았어요 — {LIVE}'
     if kind == 'busy':
-        return f'[경고] {n} 지도 서버가 바쁘거나 사용량을 넘었어요({detail}) — 그 지도는 구글 지도로 만들었어요'
+        return f'[경고] {n} 지도 서버가 바쁘거나 사용량을 넘었어요({detail}) — {LIVE}'
     if kind == 'nopil':
-        return '[경고] 브이월드 타일을 합치려면 Pillow가 필요해요 (pip install pillow) — 구글 지도로 만들었어요'
-    return f'[경고] {n} 지도 그림을 받지 못했어요({detail}) — 그 지도는 구글 지도로 만들었어요'
+        return f'[경고] 브이월드 타일을 합치려면 Pillow가 필요해요 (pip install pillow) — {LIVE}'
+    return f'[경고] {n} 지도 그림을 받지 못했어요({detail}) — {LIVE}'
 
 
 def fill(data, plan, prov, today=None):
@@ -328,7 +337,7 @@ def fill(data, plan, prov, today=None):
             continue
         except Exception as e:      # 예상 못 한 오류도 빌드를 멈추지 않는다 (키는 가린다)
             failed += 1
-            line = f'[경고] {NAME[prov.name]} 지도 그림을 만들지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — 구글 지도로 만들었어요'
+            line = f'[경고] {NAME[prov.name]} 지도 그림을 만들지 못했어요({prov.mask(type(e).__name__ + ": " + str(e))[:120]}) — {LIVE}'
             if line not in warns:
                 warns.append(line)
             continue

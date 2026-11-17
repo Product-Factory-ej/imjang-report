@@ -29,10 +29,13 @@ def img_size(b):
 
 
 def fail(prov, e):
-    print(f'실패: {e.kind}' + (f' · {e.detail}' if e.detail else ''))
+    away = prov.name == 'vworld' and e.kind in ('away', 'net')      # 키 문제가 아니라 이 실행 환경에서 브이월드에 닿지 않는 경우
+    print(('접속 불가: ' if away else '실패: ') + e.kind + (f' · {e.detail}' if e.detail else ''))
     if e.body:
         print(f'응답 본문 앞부분(키는 ***로 가림): {e.body}')
     print(basemap.warn_line(prov, e.kind, e.detail))
+    if away:
+        print('→ 키가 맞는지는 여기서 알 수 없어요(키 문제가 아니에요). Claude 앱의 실행 환경에서는 정상이고, 설정을 바꿔도 해결되지 않아요.')
     return 1
 
 
@@ -42,7 +45,7 @@ def check_vworld(prov):
     tx, ty = int(x // 256), int(y // 256)
     print(f'브이월드 타일 1장 (z{z}/{ty}/{tx}, Referer · domain 없이)')
     try:
-        b = basemap.get(basemap.vworld_tile_url(prov._s[0], z, tx, ty, 'm'), {}, prov)
+        b = basemap.get_retry(basemap.vworld_tile_url(prov._s[0], z, tx, ty, 'm'), {}, prov)     # 빌드와 같은 규칙(다시 시도 · 502는 접속 불가로)
     except basemap.MapFail as e:
         return fail(prov, e)
     print(f'성공: 200 · {basemap.mime_of(b)} · {img_size(b)} · {kb(b)} — 표준 XYZ 타일이라 확대 단계는 Leaflet과 같아요')

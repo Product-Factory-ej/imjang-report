@@ -281,10 +281,10 @@ def fake_comment(n=3, q=2, long=False):
     """지어낸 AI 코멘트 파일 내용"""
     more = (' ' + LONG + ' 그리고 설명이 길게 이어지는 경우') if long else ''
     kinds = ['채우기', '맞추기', '보강', '확인']
-    return {'summary': '가짜 총평 — 수익률이 예상 매도가 가정 하나에 달려 있어요' + more,
-            'items': [{'kind': kinds[i % 4], 'where': '수익률 시뮬레이션' if i % 2 else '물건 결론', 'issue': f'가짜 문제 {i + 1} — 결론 II가 비어 있어요' + more,
-                       'todo': f'가짜 할 일 {i + 1} — 한 문장으로 적기' + more} for i in range(n)],
-            'questions': [f'가짜 질문 {i + 1} — 매도가가 내려가면 수익률은요?' + more for i in range(q)]}
+    return {'summary': '가짜 총평 — 수익률이 예상 매도가 가정 하나에 달려 있다.' + more,
+            'items': [{'kind': kinds[i % 4], 'where': '수익률 시뮬레이션' if i % 2 else '물건 결론', 'issue': f'가짜 문제 {i + 1} — 결론 II가 비어 있다.' + more,
+                       'todo': f'가짜 할 일 {i + 1} — 한 문장으로 적는다.' + more} for i in range(n)],
+            'questions': [f'가짜 질문 {i + 1} — 매도가가 내려가면 수익률은?' + more for i in range(q)]}
 
 
 class TestComment(Tmp):
@@ -325,8 +325,10 @@ class TestComment(Tmp):
         self.assertIn('<th style="width:9.0%">구분</th>', h)
         self.assertIn('<td class="k">맞추기</td><td>물건 결론</td><td>결론과 리스크가 어긋나요</td><td>한쪽으로 맞추기</td>', h)
         self.assertIn('<h3>발표 때 나올 만한 질문</h3>', h)
-        self.assertIn('반영한 뒤 이 장은 지워도 돼요', h)
-        self.assertRegex(h, r'<aside>발표자용 장이에요[^<]*질문 1</aside>\n</section>\s*$')
+        self.assertIn('<th style="width:36.0%">할 일</th>', h)
+        self.assertNotIn('<aside>', h)                                                          # 안내 문구 · 발표자 노트는 붙이지 않는다
+        self.assertNotIn('AI가', h)
+        self.assertRegex(h, r'<li>질문 1</li></ul>\n<p class="foot">[^<]*</p>\n</section>\s*$')    # 질문 다음은 저작권 줄뿐
         self.assertEqual(self.index()['sections']['ai-comment']['start'], 'ai-comment')
         order2, removed, _, _ = run_build(fake(big=False), self.d)                             # 코멘트 없이 다시 → 그 장은 없어진 장
         self.assertNotIn('ai-comment', order2)
@@ -385,10 +387,11 @@ class TestComment(Tmp):
         texts = [sh.text_frame.text for sh in last.shapes if sh.has_text_frame]
         self.assertIn('AI 코멘트 · 마무리 전에 볼 것', texts)
         tbl = next(sh.table for sh in last.shapes if getattr(sh, 'has_table', False) and sh.has_table)
-        self.assertEqual([c.text for c in tbl.rows[0].cells], ['구분', '어디', '무엇이', '이렇게 해 보세요'])
+        self.assertEqual([c.text for c in tbl.rows[0].cells], ['구분', '어디', '무엇이', '할 일'])
         self.assertEqual(tbl.rows[1].cells[0].text, '채우기')
         self.assertTrue(any('예상 질문 — 가짜 질문 1' in t for t in texts))
-        self.assertIn('발표자용 장이에요', last.notes_slide.notes_text_frame.text)
+        self.assertFalse(any('AI가' in t or '지워도' in t for t in texts))                      # 안내 문구 없음
+        self.assertFalse(last.has_notes_slide and last.notes_slide.notes_text_frame.text.strip())
 
 
 VIEW_CSS = """* { margin: 0 }

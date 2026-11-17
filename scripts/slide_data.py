@@ -178,17 +178,14 @@ def first_clause(s):
 
 # ── AI 코멘트 — 발표자가 자료를 마무리하기 전에 보는 검토 메모 (슬라이드 맨 끝 장) ──
 COMMENT_TITLE = 'AI 코멘트 · 마무리 전에 볼 것'
-COMMENT_COLS = ['구분', '어디', '무엇이', '이렇게 해 보세요']
+COMMENT_COLS = ['구분', '어디', '무엇이', '할 일']
 COMMENT_KINDS = ('채우기', '맞추기', '보강', '확인')      # 비어 있음 · 서로 어긋남 · 근거가 약함 · 직접 확인할 것
 COMMENT_Q = '발표 때 나올 만한 질문'
-COMMENT_FOOT = 'AI가 이 보고서 자료만 보고 쓴 검토 메모예요 · 반영한 뒤 이 장은 지워도 돼요'
-COMMENT_NOTE = ('발표자용 장이에요. AI가 보고서 자료만 보고 쓴 것이라 틀릴 수 있으니, 맞는지 확인하고 반영하세요. '
-                '투자 판단과 입찰가는 작성자 몫이에요. 발표 때 보여 주지 않으려면 이 장을 지우세요.')
 COMMENT_MAX_ITEMS, COMMENT_MAX_Q = 8, 5
 
 
 def load_comment(path):
-    """ai_comment.json → {'summary': 글, 'rows': [[구분, 어디, 무엇이, 이렇게 해 보세요]], 'questions': [글]}
+    """ai_comment.json → {'summary': 글, 'rows': [[구분, 어디, 무엇이, 할 일]], 'questions': [글]}
     꼴이 틀리면 ValueError(사람이 읽을 한 줄). 파일 꼴은 references/slides.md의 'AI 코멘트'."""
     try:
         with open(path, encoding='utf-8-sig') as f:

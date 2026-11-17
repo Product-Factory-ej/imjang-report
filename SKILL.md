@@ -22,7 +22,7 @@ description: "레벨업 경매 스터디의 물건추천·개인 임장보고서
 파일 구성:
 - `scripts/` (`<skill>/scripts/`): `build_all.py` 자료 [+ patch] → 보고서 HTML [+ 슬라이드] 한 번에 · `merge_data.py` patch 합치기 · `build_report.py` · `build_slides.py` 발표 .pptx · `build_deck.py` 발표 슬라이드 아티팩트 파일(셋 다 build_all이 부른다 — slides.md) · `slide_data.py`(두 슬라이드 스크립트가 같이 쓴다 — 직접 부르지 않는다) · `extract_data.py` 보고서 HTML → data.json · `extract_appraisal.py` 감정평가서 PDF (plan.md 2-2) · `split_transcript.py` 클로바노트 녹취 정리 (field.md 2) · `basemap.py` 지도 배경 그림 · `building_age.py` 건물 노후도 지도 · `redev_zones.py` 주변 정비구역 지도(셋 다 build_report가 부른다 — 직접 부르지 않는다) · `check_map_key.py` 지도 키 · 접속 점검. 정확한 옵션은 각 스크립트 맨 위 설명.
 - `assets/template.html` — 보고서 화면 (JSON → 렌더링, 편집·저장, 지도, 수익률 계산기) · `assets/leaflet.js`, `assets/leaflet.css` — 지도 라이브러리 (빌드 때 HTML에 내장, BSD-2 라이선스) · `assets/slides_template.pptx` — 레벨업 스터디 발표 양식(표지 · 목차 · 섹션 · 본문 · 결론 레이아웃, 슬라이드 없음 — slides.md)
-- `docs/map-key.md` — 지도 안내(스터디원용). 스킬 버전: **2026.11.19** (사용자가 버전을 물으면 이 값을 답한다)
+- `docs/map-key.md` — 지도 안내(스터디원용). 스킬 버전: **2026.11.20** (사용자가 버전을 물으면 이 값을 답한다)
 - `examples/` — 유형별 완성 예시 data.json (officetel_banghwa_815 오피스텔 임장보고서, store_samsan_661 근린상가 임장보고서, store_seocho_102185 근린상가 초안, house_myeonmok_5995 근린주택 물건추천, jisan_gimpo_yangchon 지산 2개 호실 임장보고서).
 
 ## 0. 원칙

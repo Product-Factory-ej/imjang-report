@@ -21,7 +21,7 @@ from PIL import Image, ImageOps
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_FOOT, COMMENT_NOTE, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402
+from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402
                         first_clause, has, img_bytes, lines, load, load_comment, pct, unmark, won)
 
 # ── 화면 (Slides 아티팩트 규격: 1920×1080, 여백 128px, 아래 쪽번호 줄이 있으면 본문은 y 920까지, 글자 24px 이상) ──
@@ -905,16 +905,14 @@ def build(S, base_dir, html_path, work, with_maps=True, comment=None):
         D.add('conclusion-points', '물건 결론 · 장단점', cards_html, '결론은 작성자 의견')
         D.add('conclusion', '물건 결론', says_html, '결론은 작성자 의견')
 
-    # ── AI 코멘트 (발표자가 마무리 전에 볼 검토 메모 — 맨 끝, 지워도 되는 장) ──
+    # ── AI 코멘트 (발표자가 마무리 전에 볼 검토 메모 — 맨 끝. 안내 문구 · 발표자 노트는 붙이지 않는다) ──
     if comment:
         cb = [box(comment['summary'], keep=True) if comment['summary'] else None,
               Table(COMMENT_COLS, comment['rows'], widths=[.09, .19, .36, .36], key=(0,)) if comment['rows'] else None]
         if comment['questions']:
             cb += [h3(COMMENT_Q), Bullets(comment['questions'])]
-        cb.append(cap(COMMENT_FOOT))
-        qn = ''.join(f'\n- {q}' for q in comment['questions'])
-        D.flow('ai-comment', COMMENT_TITLE, cb, COMMENT_NOTE + (f'\n\n{COMMENT_Q}{qn}' if qn else ''))
-        sections['ai-comment'] = {'description': 'AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 (반영한 뒤 지워도 되는 장)', 'start': 'ai-comment'}
+        D.flow('ai-comment', COMMENT_TITLE, cb)
+        sections['ai-comment'] = {'description': 'AI 코멘트 — 마무리 전에 볼 것', 'start': 'ai-comment'}
     return D, AS, sections, deck_title, sorted(maps)
 
 

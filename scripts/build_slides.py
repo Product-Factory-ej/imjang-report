@@ -26,7 +26,7 @@ from lxml import etree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_FOOT, COMMENT_NOTE, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402,F401
+from slide_data import (BROKER_Q, COMMENT_COLS, COMMENT_Q, COMMENT_TITLE, CREDITS, calc_cases, capture_maps, em_width, eok,  # noqa: E402,F401
                         first_clause, has, img_bytes, lines, load, load_comment, pct, unmark, won)
 DEFAULT_TEMPLATE = os.path.join(HERE, '..', 'assets', 'slides_template.pptx')
 EMU = 914400
@@ -777,11 +777,11 @@ def build(S, base_dir, html_path, out, template, with_maps=True, comment=None):
         add_text(s, X0 + j * (W / 2 + 0.05), 5.0, W / 2 - 0.05, 1.85,
                  [[(lab, {'pt': 14, 'bold': True, 'color': DARK})], [(CO.get(key) or '(작성자 입력)', {'pt': 13, 'color': INK if CO.get(key) else MUTED})]],
                  fill=WHITE, line=LINE, shape=MSO_SHAPE.ROUNDED_RECTANGLE, margin=0.18, anchor=MSO_ANCHOR.MIDDLE)
-    # AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 (맨 끝, 지워도 되는 장)
+    # AI 코멘트 — 발표자가 마무리 전에 볼 검토 메모 (맨 끝. 안내 문구 · 발표자 노트는 붙이지 않는다)
     if comment:
-        tail = ['예상 질문 — ' + q for q in comment['questions']] + [COMMENT_FOOT]
+        tail = ['예상 질문 — ' + q for q in comment['questions']]
         D.table_pages(COMMENT_TITLE, COMMENT_COLS, comment['rows'], widths=[0.9, 1.9, 3.5, W - 6.3], pt=10.5, first_col_fill=LIGHT,
-                      notes=COMMENT_NOTE, before=lead_box(comment['summary']), after=bullet_box(tail, 10, MUTED))
+                      before=lead_box(comment['summary']), after=bullet_box(tail, 10, MUTED))
     D.prs.save(out)
     return len(D.prs.slides._sldIdLst), sorted(maps)
 

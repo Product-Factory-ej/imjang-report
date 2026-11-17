@@ -154,6 +154,8 @@ def header(sheet):
             days = days_ago(meta[key], sheet.today)
             dates.append(f'{label} {meta[key]}' + (f' ({days}일 전)' if days is not None and days >= 0 else ''))
     sheet.add('날짜: ' + (' · '.join(dates) if dates else '없음') + f' · 오늘 {sheet.today.isoformat()}')
+    if sheet.report.malformed:                       # 객체여야 할 자리에 글자 · 목록이 들어 있다 — 빈 것으로 읽었다고 알린다
+        sheet.add('자료 꼴이 틀려 읽지 못한 부분(빈 것으로 봤다): ' + ' · '.join(sheet.report.malformed))
     if not has(meta.get('fetchedAt')):
         sheet.empty.append('시세 조회일(meta.fetchedAt)이 없다 — 시세가 언제 것인지 알 수 없다')
 

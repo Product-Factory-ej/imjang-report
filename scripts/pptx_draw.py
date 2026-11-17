@@ -172,6 +172,8 @@ def add_table(slide, x, y, widths, cols, rows, pt=10.5, head_pt=None, num=(), ce
     head_pt = head_pt or pt
     hs = row_heights(cols, rows, widths, pt, head_pt)
     n = len(rows) + (1 if cols else 0)
+    if n == 0:                                       # 줄이 하나도 없으면 그리지 않는다 (파워포인트는 0줄짜리 표를 만들 수 없다)
+        return 0
     shp = slide.shapes.add_table(n, len(widths), emu(x), emu(y), emu(sum(widths)), emu(sum(hs)))
     if name:
         shp.name = name

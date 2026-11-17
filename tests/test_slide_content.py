@@ -150,5 +150,30 @@ class TestSameOrder(unittest.TestCase):
         self.assertEqual([f.__name__ for f in deck_sections.SECTIONS], [f.__name__ for f in pptx_sections.SECTIONS])
 
 
+class TestNearlyEmptyReport(unittest.TestCase):
+    """사건 정보도 없는 거의 빈 보고서로도 두 빌더가 멈추지 않는다 (전에는 .pptx가 0줄짜리 표에서 멈췄다)"""
+    DATA = {'meta': {'kind': '물건추천', 'type': '아파트', 'title': '거의 빈 보고서'}}
+
+    def test_pptx(self):
+        try:
+            import build_slides
+        except ImportError:
+            self.skipTest('python-pptx 없음')
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'a.pptx')
+            count, maps = build_slides.build(dict(self.DATA), d, None, out, build_slides.DEFAULT_TEMPLATE)
+            self.assertTrue(os.path.getsize(out) > 0)
+            self.assertGreaterEqual(count, 5)                             # 표지 · 구분 장 · 개요 · 입지 · 결론 …
+            self.assertEqual(maps, [])
+
+    def test_deck(self):
+        import build_deck, tempfile
+        with tempfile.TemporaryDirectory() as d:
+            deck, assets, sections, title, maps = build_deck.build(dict(self.DATA), d, None, os.path.join(d, '_work'))
+            self.assertEqual(title, '물건추천')
+            self.assertIn('cover', [sid for sid, _ in deck.slides])
+
+
 if __name__ == '__main__':
     unittest.main()

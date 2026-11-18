@@ -123,6 +123,16 @@ class TestFacts(unittest.TestCase):
             self.assertNotIn('읽지 못했어요', s)
             self.assertLess(len(s), 20000)                                                  # 사례가 많아도 줄여서 보여 준다
 
+    def test_ongoing_auctions_are_listed(self):
+        d = small()
+        d.setdefault('market', {}).setdefault('auctions', {})['ongoing'] = {
+            'cols': ['사건번호', '호실', '다음 기일', '최저가'], 'rows': [['2099타경7', '가짜빌 301호', '2026.12.15', '1.2억 (64%)']]}
+        s = text(d)
+        bid = s[s.index('## 입찰가와 견줄 것'):s.index('## 월세 · 보증금')]
+        self.assertIn('같은 단지에서 지금 진행 중인 경매 1건', bid)
+        self.assertIn('| 2099타경7 | 가짜빌 301호 | 2026.12.15 | 1.2억 (64%)', bid)
+        self.assertNotIn('진행 중인 경매', text(small()))                              # 없으면 적지 않는다
+
     def test_wrong_top_level_shapes_are_reported_not_fatal(self):
         """객체여야 할 자리에 글자 · 목록이 있어도 멈추지 않고, 어느 부분을 못 읽었는지 알려 준다"""
         for d in ({'meta': '글자'}, {'market': [1, 2]}, {'meta': {}, 'rights': '글자', 'calc': [1], 'conclusion': ['a'], 'brokers': {'a': 1}}):

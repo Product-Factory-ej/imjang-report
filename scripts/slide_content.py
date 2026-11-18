@@ -12,6 +12,12 @@ from slide_data import BROKER_Q, CREDITS, em_width, eok, first_clause, has, line
 COMMERCIAL_TYPES = ('근린상가', '지식산업센터')
 MARKER_KINDS = ('rent', 'jeonse', 'sale', 'auction')
 EMPTY_BY_AUTHOR = '(작성자 입력)'
+PLAN_WORDS = ('구조도', '평면', '배치도', '건물개황도')     # 설명 글에 이 말이 든 감정평가서 도면 = 내부구조도 (보고서 화면과 같은 기준)
+
+
+def is_plan(item):
+    """감정평가서 문서 그림이 내부구조도 · 배치도 · 평면인지 (설명 글로 가른다)"""
+    return any(word in str(item.get('caption') or '') for word in PLAN_WORDS)
 
 
 class Report:
@@ -96,8 +102,18 @@ class Report:
 
     @property
     def appraisal_docs(self):
-        """감정평가서의 위치도 · 지적도 같은 문서 그림"""
+        """감정평가서의 문서 그림 전부 (위치도 · 지적도 · 내부구조도)"""
         return self._appraisal_images(doc=True)
+
+    @property
+    def appraisal_plans(self):
+        """감정평가서의 내부구조도 · 배치도 · 평면 — 따로 한 장으로 나간다"""
+        return [i for i in self.appraisal_docs if is_plan(i)]
+
+    @property
+    def appraisal_location_docs(self):
+        """감정평가서의 위치도 · 지적도 (내부구조도는 뺀다)"""
+        return [i for i in self.appraisal_docs if not is_plan(i)]
 
     @property
     def management_answers(self):
@@ -377,6 +393,35 @@ def photo_caption(item):
     return ' · '.join(x for x in [item.get('caption'), item.get('memo')] if has(x))
 
 
+# ── 내부구조도 ──
+PLAN_TITLE = '내부구조도'
+PLAN_NOTE = '출처: 감정평가서 도면 — 본건 표시 · 치수는 감정평가서에 있는 그대로'
+PLANS_MAX = 4                                       # 슬라이드에 올리는 도면 수
+
+
+def plan_caption(item):
+    return str(item.get('caption') or '').strip() or PLAN_TITLE
+
+
+def plan_pages(sizes, box_w, box_h, gap, min_w):
+    """도면을 장마다 나눈다 → [[(도면 번호, 칸 폭)…]…]. sizes = [(가로, 세로)…], box = 한 장에서 그림이 쓸 수 있는 폭 · 높이.
+
+    그림 높이를 box_h에 맞췄을 때의 폭으로 나란히 놓다가, 폭이 넘치면 다음 장으로 넘긴다 — 넓은 배치도는 한 장을 혼자 쓰고
+    좁고 긴 호실 평면은 그 옆에 붙는다. 칸 폭은 설명 글이 들어가게 min_w보다 좁아지지 않는다.
+    """
+    pages, page, used = [], [], 0.0
+    for i, (w, h) in enumerate(sizes):
+        cell = min(box_w, max(min_w, box_h * w / h))
+        if page and used + gap + cell > box_w:
+            pages.append(page)
+            page, used = [], 0.0
+        used += (gap if page else 0) + cell
+        page.append((i, cell))
+    if page:
+        pages.append(page)
+    return pages
+
+
 def has_management(report):
     return report.is_field and any(has(v) for v in report.management_answers.values())
 
@@ -450,7 +495,7 @@ def auction_case_mark(cases):
     gray_key, self_key = cases.get('grayKey'), cases.get('selfKey')
 
     def mark(row):
-        text = ' '.join(row)
+        text = ' '.join(str(v) for v in row)
         return 'self' if (self_key and self_key in text) else ('gray' if (gray_key and gray_key in text) else None)
     return mark
 
@@ -458,6 +503,26 @@ def auction_case_mark(cases):
 def auction_cases_note(auctions, cases):
     gray_key, self_key = cases.get('grayKey'), cases.get('selfKey')
     return auction_source_note(auctions) + (' · 회색 = HUG 자기낙찰' if gray_key else '') + (f' · 노란색 = {self_key}' if self_key else '')
+
+
+ONGOING_TITLE = '같은 단지 진행 중 경매'
+
+
+def auction_ongoing(auctions):
+    """같은 건물 · 단지에서 지금 진행 중인 경매 표 — 칸 이름과 줄이 있을 때만"""
+    ongoing = auctions.get('ongoing')
+    return ongoing if isinstance(ongoing, dict) and has(ongoing.get('cols')) and has(ongoing.get('rows')) else None
+
+
+def auction_ongoing_rows(ongoing):
+    """진행 중 경매 표의 줄을 머리줄 칸 수에 맞춘다 (모자라면 빈칸 · 넘치면 자른다 · 줄이 목록이 아니면 한 칸으로)"""
+    n = len(ongoing['cols'])
+    rows = [list(r) if isinstance(r, (list, tuple)) else [r] for r in ongoing['rows']]
+    return [r[:n] + [''] * (n - len(r)) for r in rows]
+
+
+def auction_ongoing_note(auctions, ongoing):
+    return auction_source_note(auctions) + (f' · 노란색 = {ongoing["selfKey"]}' if has(ongoing.get('selfKey')) else '')
 
 
 def basis_groups(auctions):

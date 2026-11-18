@@ -218,6 +218,37 @@ def fit_widths(cols, rows, total, pt, minw=0.55):
     return [w * k for w in ws]
 
 
+def fit_widths_unbroken(cols, rows, total, pt, caps=(12, 10, 8, 6)):
+    """fit_widths처럼 글자 양에 비례해 나누되, 짧은 칸(사건번호 · 금액 · 날짜)은 줄이 바뀌지 않는 폭을 먼저 준다.
+
+    파워포인트는 칸이 좁으면 숫자 중간에서도 줄을 바꾼다. 칸마다 가장 긴 줄(cap em까지)이 한 줄에 들어가게 좁은 칸을 넓히고,
+    그만큼을 넉넉한 칸에서 덜어 낸다. 다 넣을 수 없으면 cap을 낮춰 다시 해 보고, 그래도 안 되면 fit_widths 그대로.
+    """
+    base = fit_widths(cols, rows, total, pt, minw=0)
+    em_inch = 1.05 * pt / 72                          # n_lines가 쓰는 글자 폭과 같은 어림
+    longest = []
+    for j in range(len(base)):
+        values = ([cols[j]] if cols else []) + [r[j] for r in rows]
+        longest.append(max(em_width(p) for v in values for p in str(v).split('\n')))
+    for cap in caps:
+        floor = [min(x, cap) * em_inch + 0.14 for x in longest]     # 칸 안 여백 0.05 × 2 + 조금
+        if sum(floor) < total:
+            return widen_narrow_columns(base, floor)
+    return fit_widths(cols, rows, total, pt)
+
+
+def widen_narrow_columns(widths, floor):
+    """floor보다 좁은 칸을 floor까지 넓히고, 그만큼을 floor보다 넓은 칸에서 남는 폭에 비례해 덜어 낸다 (합은 그대로)"""
+    for _ in range(6):
+        lack = sum(max(0.0, f - w) for f, w in zip(floor, widths))
+        spare = sum(max(0.0, w - f) for f, w in zip(floor, widths))
+        if lack < 0.005 or spare <= 0:
+            break
+        k = min(1.0, lack / spare)
+        widths = [f if w < f else w - (w - f) * k for f, w in zip(floor, widths)]
+    return widths
+
+
 # ── 덱 ──
 class PptxDeck:
     """양식 파일에서 시작해 장을 붙여 나간다."""
@@ -367,6 +398,16 @@ def stack_blocks(deck, title, blocks, notes=None):
 
 
 # ── 그림 ──
+def image_size(data):
+    """그림 바이트 → (가로, 세로) px. 그림이 없거나 못 열면 None"""
+    if not data:
+        return None
+    try:
+        return Image.open(io.BytesIO(data)).size
+    except Exception:
+        return None
+
+
 def add_pic(slide, data, x, y, w, h, crop=False):
     """crop=False: 상자 안에 비율 유지로 넣고 가운데 정렬 / crop=True: 상자를 꽉 채우고 넘치는 부분은 잘라 냄"""
     im = Image.open(io.BytesIO(data))

@@ -1269,15 +1269,18 @@ function sMarket(){
 
 /* 인근 낙찰사례 — 경매 사이트(탱크옥션 · 굿옥션 등)에서 모은 주변 매각 결과. HUG(주택도시보증공사) 자기낙찰 행은 회색 */
 function auctionCard(AU, hideDup){
-  if (!AU || !(has(AU.summary) || has(AU.cases) || has(AU.basis) || has(AU.bullets))) return '';
+  const G = AU && AU.ongoing && has(AU.ongoing.rows) ? AU.ongoing : null;   // 같은 단지에서 지금 진행 중인 경매
+  if (!AU || !(has(AU.summary) || has(AU.cases) || G || has(AU.basis) || has(AU.bullets))) return '';
   if (hideDup && AU.cases && AU.cases.mapDup) AU = Object.assign({}, AU, {cases: null});   // 낙찰 카드 지도에 나온 사례 표는 카드 보기에서 숨긴다 (슬라이드는 그대로)
-  if (!(has(AU.summary) || has(AU.cases) || has(AU.basis) || has(AU.bullets) || has(AU.lead))) return '';
+  if (!(has(AU.summary) || has(AU.cases) || G || has(AU.basis) || has(AU.bullets) || has(AU.lead))) return '';
   const T2 = (t, o = {}) => t && has(t.rows) ? (has(t.title) ? `<h4>${esc(t.title)}</h4>` : '') + (has(t.lead) ? `<p class="muted" style="margin:0 0 6px">${esc(t.lead)}</p>` : '') + table(t.cols, t.rows, Object.assign({num: t.num || [], nofold: true}, o)) + (has(t.note) ? `<p class="muted" style="margin:-4px 0 10px">${esc(t.note)}</p>` : '') + bullets(t.bullets) : '';
   const C = AU.cases || {};
   let b = has(AU.lead) ? `<p class="lead">${esc(AU.lead)}</p>` : '';
   b += T2(AU.summary);
   b += bullets(AU.bullets);
-  b += T2(C, {hl: r => (has(C.selfKey) && r.join(' ').includes(C.selfKey)) ? 'hl' : (C.grayKey && r.join(' ').includes(C.grayKey) ? 'hl-gray' : '')});
+  const mark = t => r => (has(t.selfKey) && r.join(' ').includes(t.selfKey)) ? 'hl' : (t.grayKey && r.join(' ').includes(t.grayKey) ? 'hl-gray' : '');
+  b += T2(C, {hl: mark(C)});
+  if (G) b += T2(Object.assign({}, G, {title: G.title || '같은 단지 진행 중 경매'}), {hl: mark(G)});
   [].concat(AU.basis || []).forEach(t => { b += T2(t); });
   return card(AU.title || '인근 낙찰사례', b, AU.src || 'user');
 }

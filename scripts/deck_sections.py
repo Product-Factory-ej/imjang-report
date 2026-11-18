@@ -15,6 +15,8 @@ from slide_data import COMMENT_COLS, COMMENT_Q, COMMENT_TITLE, calc_cases, first
 STAT_PX = 48                                        # 시세 요약 숫자 칸의 글자 크기 (.num)
 REGISTRY_ROW = {'base': ROW_YELLOW, 'assumed': ROW_RED, None: None}
 AUCTION_ROW = {'self': ROW_YELLOW, 'gray': ROW_GRAY, None: None}
+PLAN_MIN_W = 440                                    # 좁은 도면 칸의 최소 폭 — 설명 글이 들어가게
+PLAN_CAPTION_ROOM = 2 * T_TBL * 1.25 + 20           # 장을 나눌 때 그림 아래 설명 글 자리로 잡아 두는 높이 (두 줄 + 사이)
 
 
 class DeckContext:
@@ -153,7 +155,7 @@ def region(c):
                 Table(content.ISSUE_COLS, content.issue_rows(area), width=width, widths=[.24, .76]) if has(area.get('issues')) else None,
                 Bullets(area['notes'], width) if has(area.get('notes')) else None]
 
-    docs = report.appraisal_docs
+    docs = report.appraisal_location_docs
     doc = c.picture(docs[0], 'doc') if docs else None
     doc_text = f'감정평가서 {docs[0].get("caption", "")}'.strip() if docs else ''
     if doc:
@@ -228,6 +230,24 @@ def status(c):
               callout(sale['note'], cls='warn') if has(sale.get('note')) else None]
     if any(b is not None for b in blocks):
         c.deck.flow('status', '물건 현황', blocks, '건축물대장: 레벨업 MCP' + report.fetched + f' · 매각물건현황: {report.auction_site}')
+
+
+def floor_plans(c):
+    """감정평가서 내부구조도 · 배치도 · 평면 — 본문 높이에 맞춰 나란히 놓고, 넓은 도면은 한 장을 혼자 쓴다"""
+    plans = [(pic, content.plan_caption(item)) for item in c.report.appraisal_plans[:content.PLANS_MAX] for pic in [c.picture(item, 'plan')] if pic]
+    if not plans:
+        return
+    pages = content.plan_pages([(pic.w, pic.h) for pic, _ in plans], BW, BODY_H - PLAN_CAPTION_ROOM, COLGAP, PLAN_MIN_W)
+    for n, page in enumerate(pages):
+        cells = [(plans[i][0], plans[i][1], int(cell_w)) for i, cell_w in page]
+        captions = [caption(text, cell_w) for _, text, cell_w in cells]
+        picture_h = BODY_H - max(cap.h for cap in captions) - 20         # 칸 안에서 그림과 설명 글 사이가 20px
+        columns = []
+        for (pic, text, cell_w), cap in zip(cells, captions):
+            w, h = fit_box(pic, cell_w, picture_h)
+            columns.append(column([Block(c.assets.tag(pic, w, h, text, fit='contain'), h), cap], cell_w).html)
+        title = content.PLAN_TITLE + (f' ({n + 1}/{len(pages)})' if len(pages) > 1 else '')
+        c.deck.add('plans' if n == 0 else f'plans-{n + 1}', title, row(*columns), content.PLAN_NOTE)
 
 
 def rights(c):
@@ -382,7 +402,7 @@ def market_summary(c):
 
 
 def auctions(c):
-    """인근 낙찰사례 — 통계 요약 · 사례 목록 · 낙찰 기준점 표(장 제목이 같은 것끼리 한 묶음)"""
+    """인근 낙찰사례 — 통계 요약 · 사례 목록 · 같은 단지 진행 중 경매 · 낙찰 기준점 표(장 제목이 같은 것끼리 한 묶음)"""
     deck, data = c.deck, c.report.auctions
     source = content.auction_source_note(data)
     summary = content.auction_summary(data)
@@ -397,6 +417,14 @@ def auctions(c):
                   [Table(cases.get('cols'), cases['rows'], num=tuple(cases.get('num') or ()), row_cls=lambda r: AUCTION_ROW[mark(r)]),
                    Bullets([cases['note']], small=True) if has(cases.get('note')) else None],
                   content.auction_cases_note(data, cases))
+    ongoing = content.auction_ongoing(data)
+    if ongoing:
+        mark = content.auction_case_mark(ongoing)
+        deck.flow('auction-ongoing', ongoing.get('title') or content.ONGOING_TITLE,
+                  [callout(ongoing['lead'], cls='info', keep=True) if has(ongoing.get('lead')) else None,
+                   Table(ongoing['cols'], content.auction_ongoing_rows(ongoing), num=tuple(ongoing.get('num') or ()), row_cls=lambda r: AUCTION_ROW[mark(r)]),
+                   Bullets([ongoing['note']], small=True) if has(ongoing.get('note')) else None],
+                  content.auction_ongoing_note(data, ongoing))
     for i, (title, tables) in enumerate(content.basis_groups(data)):
         blocks = []
         for b in tables:
@@ -513,5 +541,5 @@ def ai_comment(c):
     c.sections['ai-comment'] = {'description': 'AI 코멘트 — 마무리 전에 볼 것', 'start': 'ai-comment'}
 
 
-SECTIONS = (cover, property_chapter, overview, location, region, building_age, zones, status, rights, appraisal, field_photos, management,
+SECTIONS = (cover, property_chapter, overview, location, region, building_age, zones, status, floor_plans, rights, appraisal, field_photos, management,
             market_maps, market_summary, auctions, brokers, conclusion_chapter, calc, conclusion, ai_comment)

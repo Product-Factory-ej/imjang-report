@@ -14,7 +14,8 @@ from pptx.util import Pt
 
 import slide_content as content
 from pptx_draw import (AVAIL, DARK, GRAY_BG, INK, L_CONCL, L_COVER, L_SECTION, L_TOC, LIGHT, LINE, MUTED, RED, RED_BG, ROUNDED, TEAL, TITLE_PLACEHOLDERS, W,
-                       WHITE, X0, X1, Y0, Y1, YEL_BG, add_pic, add_table, add_text, basis_block, bullet_box, callout, emu, fit_widths, lead_box, photo_grid,
+                       WHITE, X0, X1, Y0, Y1, YEL_BG, add_pic, add_table, add_text, basis_block, bullet_box, callout, emu, fit_widths, fit_widths_unbroken, image_size, lead_box,
+                       photo_grid,
                        set_bullet, stack_blocks, table_height, text_h)
 from slide_data import COMMENT_COLS, COMMENT_TITLE, calc_cases, em_width, has, img_bytes, lines, unmark
 
@@ -22,6 +23,8 @@ REGISTRY_FILL = {'base': YEL_BG, 'assumed': RED_BG, None: None}
 AUCTION_FILL = {'self': YEL_BG, 'gray': GRAY_BG, None: None}
 CONCLUSION_COLOR = {'pros': TEAL, 'cons': MUTED, 'risks': RED}
 ZONE_ROWS_MAX = 12                                  # 정비구역 표에 넣는 줄 수 (가까운 순)
+PLAN_MIN_W, PLAN_GAP, PLAN_CAPTION_PT = 2.4, 0.3, 10    # 도면 칸의 최소 폭 · 칸 사이(인치) · 설명 글 크기
+PLAN_CAPTION_ROOM = 0.5                             # 장을 나눌 때 그림 아래 설명 글 자리로 잡아 두는 높이 (두 줄)
 
 
 class PptxContext:
@@ -106,7 +109,8 @@ def region(c):
     if not content.region_has_content(area):
         return
     s = c.deck.body('해당지역 조사', notes=content.region_note(report))
-    doc = report.appraisal_docs[0] if report.appraisal_docs else None
+    docs = report.appraisal_location_docs
+    doc = docs[0] if docs else None
     text_w = 5.7 if doc else W
     y = Y0
     if has(area.get('reason')):
@@ -232,6 +236,25 @@ def rights(c):
             set_bullet(p)
 
 
+def floor_plans(c):
+    """감정평가서 내부구조도 · 배치도 · 평면 — 본문 높이에 맞춰 나란히 놓고, 넓은 도면은 한 장을 혼자 쓴다"""
+    plans = [(data, content.plan_caption(item), size) for item in c.report.appraisal_plans[:content.PLANS_MAX]
+             for data in [c.image(item)] for size in [image_size(data)] if size]
+    if not plans:
+        return
+    pages = content.plan_pages([size for _, _, size in plans], W, AVAIL - PLAN_CAPTION_ROOM, PLAN_GAP, PLAN_MIN_W)
+    for n, page in enumerate(pages):
+        s = c.deck.body(content.PLAN_TITLE + (f' ({n + 1}/{len(pages)})' if len(pages) > 1 else ''), notes=content.PLAN_NOTE)
+        caption_h = max(text_h(plans[i][1], cell_w - 0.1, PLAN_CAPTION_PT) for i, cell_w in page) + 0.1
+        picture_h = AVAIL - caption_h - 0.08
+        x = X0 + (W - sum(cell_w for _, cell_w in page) - PLAN_GAP * (len(page) - 1)) / 2      # 한 줄을 가운데에
+        for i, cell_w in page:
+            data, text, _ = plans[i]
+            add_pic(s, data, x, Y0, cell_w, picture_h)
+            add_text(s, x, Y0 + picture_h + 0.08, cell_w, caption_h, [text], pt=PLAN_CAPTION_PT, color=MUTED, margin=0.02, align=PP_ALIGN.CENTER)
+            x += cell_w + PLAN_GAP
+
+
 # ── 감정평가서 · 사진 · 관리 ──
 def appraisal(c):
     """감정평가서 사진(6장까지) + 감정평가서에서 옮긴 근거 표"""
@@ -322,7 +345,7 @@ def market_summary(c):
 
 
 def auctions(c):
-    """인근 낙찰사례 — 통계 요약 · 사례 목록 · 낙찰 기준점 표(장 제목이 같은 것끼리 한 묶음)"""
+    """인근 낙찰사례 — 통계 요약 · 사례 목록 · 같은 단지 진행 중 경매 · 낙찰 기준점 표(장 제목이 같은 것끼리 한 묶음)"""
     deck, data = c.deck, c.report.auctions
     source = content.auction_source_note(data)
     summary = content.auction_summary(data)
@@ -335,6 +358,13 @@ def auctions(c):
         deck.table_pages(cases.get('title') or '인근 낙찰사례 목록', cases.get('cols'), cases.get('rows'), pt=9, head_pt=9, num=tuple(cases.get('num') or ()),
                          row_fill=lambda row: AUCTION_FILL[mark(row)], notes=content.auction_cases_note(data, cases),
                          after=bullet_box([cases['note']], 9.5, MUTED) if has(cases.get('note')) else None)
+    ongoing = content.auction_ongoing(data)
+    if ongoing:
+        mark, rows = content.auction_case_mark(ongoing), content.auction_ongoing_rows(ongoing)
+        deck.table_pages(ongoing.get('title') or content.ONGOING_TITLE, ongoing['cols'], rows, pt=9.5, head_pt=9.5, num=tuple(ongoing.get('num') or ()),
+                         row_fill=lambda row: AUCTION_FILL[mark(row)], notes=content.auction_ongoing_note(data, ongoing),
+                         widths=fit_widths_unbroken(ongoing['cols'], rows, W, 9.5),
+                         before=lead_box(ongoing.get('lead'), 10.5), after=bullet_box([ongoing['note']], 9.5, MUTED) if has(ongoing.get('note')) else None)
     for title, tables in content.basis_groups(data):
         stack_blocks(deck, title, [basis_block(b) for b in tables], notes=source)
 
@@ -419,5 +449,5 @@ def ai_comment(c):
                        before=lead_box(comment['summary']), after=bullet_box(questions, 10, MUTED))
 
 
-SECTIONS = (cover, property_chapter, overview, location, region, building_age, zones, status, rights, appraisal, field_photos, management,
+SECTIONS = (cover, property_chapter, overview, location, region, building_age, zones, status, floor_plans, rights, appraisal, field_photos, management,
             market_maps, market_summary, auctions, brokers, conclusion_chapter, calc, conclusion, ai_comment)

@@ -75,7 +75,10 @@ def fake(kind='임장보고서', big=True):
                                 for i in range(n // 2 + 2)],
                    'checks': [f'확인할 것 {i}' for i in range(4)]},
         'appraisal': {'firm': '가짜감정평가법인', 'date': '2026.01.02',
-                      'images': [{'src': uri(800, 600, '#AAC'), 'caption': f'감정 사진 {i}'} for i in range(5)] + [{'src': uri(600, 900, '#EEE'), 'caption': '위치도', 'group': 'doc'}]},
+                      'images': [{'src': uri(800, 600, '#AAC'), 'caption': f'감정 사진 {i}'} for i in range(5)] + [{'src': uri(600, 900, '#EEE'), 'caption': '위치도', 'group': 'doc'},
+                                   {'src': uri(1200, 800, '#F4F4F4'), 'caption': '내부구조도 ① 5층 배치도 — 본건 502호 (빨간색 표시)', 'group': 'doc'},
+                                   {'src': uri(360, 900, '#F0F0F0'), 'caption': '내부구조도 ② 502호 평면 — 폭 3,600 × 깊이 9,000 (mm, 방위 · 축척 없음)', 'group': 'doc'},
+                                   {'src': uri(1600, 700, '#EFEFEF'), 'caption': '건물개황도', 'group': 'doc'}]},
         'extraSections': [{'src': 'mcp', 'kv': [['공동주택가격', '1.5억'], ['대지지분', '8.2㎡']]},
                           {'src': 'appraisal', 'title': '거래사례 비교', 'lead': '가짜 근거 설명', 'table': {'cols': ['사례', '금액', '비고'], 'rows': [[f'사례 {i}', f'{i},000', LONG if i == 3 else '']for i in range(n // 2)], 'num': [1]}}],
         'photos': [{'src': uri(*( (600, 900) if i % 3 == 0 else (900, 600))), 'caption': '현관 안내문' if i == 1 else f'현장 사진 {i}', 'memo': '14:02 촬영' if i % 2 else ''} for i in range(9)],
@@ -92,6 +95,9 @@ def fake(kind='임장보고서', big=True):
                                 'cases': {'title': '인근 낙찰사례 목록', 'cols': ['매각일', '사건번호', '소재지 · 층 · 호', '감정가', '낙찰가', '낙찰가율', '입찰', '비고'], 'num': [3, 4],
                                           'rows': [['2026.07.14', f'99-{i}', f'가짜타워 {i}층 {i}01호', '250,000,000', '175,000,000', '70%', '3명', 'HUG' if i % 4 == 0 else ''] for i in range(n)],
                                           'grayKey': 'HUG', 'selfKey': '가짜타워 1층', 'note': '가짜 노트'},
+                                'ongoing': {'lead': '같은 건물에서 함께 진행 중인 사건', 'cols': ['사건번호', '소재지 · 층 · 호', '전용평', '감정가', '유찰', '다음 기일', '최저가 (감정가 대비)', '비고'], 'num': [2, 3],
+                                            'rows': [[f'2099타경{1234 + i}', f'가짜오피스텔 5층 50{i + 2}호', '9.1', '250,000,000', f'{i}회', '2026.12.15', '160,000,000 (64%)', '본건' if i == 0 else '']
+                                                     for i in range(n // 3 + 1)], 'selfKey': '2099타경1234', 'note': '가짜 진행 노트'},
                                 'basis': [{'slide': '낙찰 기준점', 'title': f'기준 {i}', 'lead': '가짜 설명', 'cols': ['구분', '값', '근거'], 'rows': [['A', '1', '짧음'], ['B', '2', LONG]], 'bullets': ['메모']} for i in range(3)]},
                    'field': [{'type': '매매', 'place': f'가짜단지 {i}', 'spec': '46㎡', 'price': '2.1억', 'source': '가짜부동산', 'memo': '직접 중개'} for i in range(n // 3 + 1)]},
         'brokers': [{'name': f'가짜부동산 {i}', 'phone': '02-000-0000', 'addr': '가짜로 1', 'attitude': '호의적', 'note': '20년 토박이',
@@ -217,10 +223,24 @@ class TestBuild(Tmp):
             self.assertFalse(re.search(r'font-size:(1\d|2[0-3])px', h), sid)
             for t in re.findall(r'<table>.*?</table>', h, re.S):
                 self.assertLessEqual(t.count('<tr'), 100)
-        for must in ('cover', 'toc', 'sec-property', 'overview', 'location', 'region', 'age', 'zones', 'status', 'rights', 'appraisal-photos', 'appraisal-basis', 'photos', 'mgmt',
-                     'market-rent', 'market-sale', 'market-auction', 'market', 'auctions', 'auction-cases', 'auction-basis-1', 'sec-brokers', 'brokers', 'field-cases', 'broker-1',
-                     'sec-conclusion', 'calc', 'conclusion'):
+        for must in ('cover', 'toc', 'sec-property', 'overview', 'location', 'region', 'age', 'zones', 'status', 'plans', 'plans-2', 'rights', 'appraisal-photos', 'appraisal-basis',
+                     'photos', 'mgmt', 'market-rent', 'market-sale', 'market-auction', 'market', 'auctions', 'auction-cases', 'auction-ongoing', 'auction-basis-1', 'sec-brokers',
+                     'brokers', 'field-cases', 'broker-1', 'sec-conclusion', 'calc', 'conclusion'):
             self.assertIn(must, order)
+        at = order.index
+        self.assertTrue(at('status') < at('plans') < at('plans-2') < at('rights'))             # 물건 현황 바로 뒤에 내부구조도
+        self.assertTrue(max(i for i, s in enumerate(order) if s.startswith('auction-cases')) < at('auction-ongoing') < at('auction-basis-1'))
+        self.assertNotIn('plans-3', order)
+        plans = self.slide('plans')
+        self.assertIn('내부구조도 (1/2)', plans)
+        self.assertEqual(plans.count('<img'), 2)                                    # 넓은 배치도 옆에 좁고 긴 호실 평면
+        self.assertIn('object-fit:contain', plans)                                  # 도면은 잘라 내지 않는다
+        self.assertEqual(self.slide('plans-2').count('<img'), 1)                    # 아주 넓은 도면은 한 장을 혼자
+        self.assertNotIn('구조도', self.slide('region'))                            # 해당지역 장 옆 그림은 위치도
+        ongoing = self.slide('auction-ongoing')
+        self.assertIn('같은 단지 진행 중 경매', ongoing)
+        self.assertIn('2099타경1234', ongoing)
+        self.assertIn('노란색 = 2099타경1234', ongoing)                              # 발표자 노트
         self.assertIn('background:#999999', self.slide('age'))                      # 색 값이 이상하면 회색으로 (그대로 넣지 않는다)
         self.assertNotIn('javascript', self.slide('age'))
         self.assertEqual(sorted(os.listdir(AS.dir)), sorted(AS.items))

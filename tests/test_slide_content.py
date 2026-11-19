@@ -139,6 +139,89 @@ class TestContent(unittest.TestCase):
         self.assertEqual(content.management_rows(r), [['미납 관리비', '120만']])
 
 
+class TestPlansAndOngoing(unittest.TestCase):
+    PLANS = [{'src': 'a.jpg', 'group': 'doc', 'caption': '광역위치도'}, {'src': 'b.jpg', 'group': 'doc', 'caption': '내부구조도 ① 1층 배치도'},
+             {'src': 'c.jpg', 'group': 'doc', 'caption': '호실 평면'}, {'src': 'd.jpg', 'group': 'doc'}, {'src': 'e.jpg', 'caption': '건물개황도 같은 사진 설명'}]
+
+    def test_plans_are_told_apart_by_caption(self):
+        r = Report({'appraisal': {'images': self.PLANS}})
+        self.assertEqual([p['src'] for p in r.appraisal_plans], ['b.jpg', 'c.jpg'])           # 구조도 · 평면 · 배치도 · 건물개황도
+        self.assertEqual([p['src'] for p in r.appraisal_location_docs], ['a.jpg', 'd.jpg'])   # 설명이 없으면 위치도 쪽 (스캔본)
+        self.assertEqual([p['src'] for p in r.appraisal_photos], ['e.jpg'])                   # 사진은 설명 글과 상관없이 사진
+        self.assertEqual(content.plan_caption({'caption': '  1층 배치도 '}), '1층 배치도')
+        self.assertEqual(content.plan_caption({}), '내부구조도')
+        self.assertEqual(Report({'appraisal': {'images': '글자'}}).appraisal_plans, [])
+
+    def test_plan_pages(self):
+        pages = lambda sizes: [[i for i, _ in page] for page in content.plan_pages(sizes, 1000, 500, 20, 200)]
+        self.assertEqual(pages([]), [])
+        self.assertEqual(pages([(1200, 800), (300, 900)]), [[0, 1]])                # 750 + 20 + 200 ≤ 1000 → 나란히
+        self.assertEqual(pages([(1200, 800), (1200, 800)]), [[0], [1]])             # 750 + 20 + 750 > 1000 → 한 장에 하나
+        self.assertEqual(pages([(300, 900), (300, 900), (300, 900), (300, 900), (300, 900)]), [[0, 1, 2, 3], [4]])
+        self.assertEqual(content.plan_pages([(4000, 500)], 1000, 500, 20, 200), [[(0, 1000)]])   # 아주 넓으면 본문 폭까지
+        self.assertEqual(content.plan_pages([(100, 900)], 1000, 500, 20, 200), [[(0, 200)]])     # 아주 좁아도 설명 글 폭은 남긴다
+
+    def test_ongoing(self):
+        table = {'cols': ['사건번호', '호실', '최저가'], 'rows': [['2099타경1', '101호', 70000000], ['2099타경2', '102호', '0.5억']], 'selfKey': '2099타경1'}
+        self.assertIs(content.auction_ongoing({'ongoing': table}), table)
+        for bad in (None, '글자', [], {'cols': ['a']}, {'rows': [['a']]}, {'cols': ['a'], 'rows': []}):
+            self.assertIsNone(content.auction_ongoing({'ongoing': bad}))
+        mark = content.auction_case_mark(table)
+        self.assertEqual([mark(r) for r in table['rows']], ['self', None])           # 숫자가 든 줄도 읽는다
+        self.assertEqual(content.auction_ongoing_note({'source': '옥션원 진행물건'}, table), '출처: 옥션원 진행물건 · 노란색 = 2099타경1')
+        ragged = {'cols': ['a', 'b', 'c'], 'rows': [['1'], ['1', '2', '3', '4'], '글자']}
+        self.assertEqual(content.auction_ongoing_rows(ragged), [['1', '', ''], ['1', '2', '3'], ['글자', '', '']])   # 칸 수가 달라도 맞춘다
+
+    def test_pptx_column_widths_keep_short_cells_on_one_line(self):
+        try:
+            from pptx_draw import fit_widths, fit_widths_unbroken, n_lines
+        except ImportError:
+            self.skipTest('python-pptx 없음')
+        cols = ['사건번호', '소재지 · 층 · 호', '감정가', '비고']
+        rows = [['25-101409', '가짜시 가짜구 가짜동 555-37 가짜금정역 가짜센터 1층 씨119호 (본건)', '각 772,000,000', '가짜 음식점이 세 칸을 터서 쓰는 중 · 세 칸 합 5,000/400 · 대항력 없음']]
+        plain, kept = fit_widths(cols, rows, 5.0, 9.5), fit_widths_unbroken(cols, rows, 5.0, 9.5)
+        one_line = lambda widths, j: n_lines(rows[0][j], widths[j] - 0.1, 9.5) == 1
+        self.assertFalse(one_line(plain, 0) and one_line(plain, 2))                 # 비례로만 나누면 짧은 칸이 끊긴다
+        self.assertTrue(one_line(kept, 0) and one_line(kept, 2))
+        self.assertAlmostEqual(sum(kept), 5.0, places=6)                            # 전체 폭은 그대로
+        self.assertEqual(fit_widths_unbroken(cols, rows, 1.0, 9.5), fit_widths(cols, rows, 1.0, 9.5))   # 도저히 안 들어가면 원래대로
+
+    def test_pptx_has_plan_and_ongoing_slides(self):
+        try:
+            import build_slides
+            from pptx import Presentation
+        except ImportError:
+            self.skipTest('python-pptx 없음')
+        import base64, io, tempfile
+        from PIL import Image
+
+        def uri(w, h):
+            buf = io.BytesIO()
+            Image.new('RGB', (w, h), '#EEEEEE').save(buf, 'JPEG')
+            return 'data:image/jpeg;base64,' + base64.b64encode(buf.getvalue()).decode()
+        data = {'meta': {'kind': '물건추천', 'type': '근린상가', 'title': '가짜상가 101호'},
+                'region': {'notes': ['가짜 메모']},
+                'appraisal': {'images': [{'src': uri(900, 800), 'group': 'doc', 'caption': '내부구조도 ① 1층 배치도'}, {'src': uri(300, 900), 'group': 'doc', 'caption': '내부구조도 ② 101호 평면'},
+                                         {'src': 'data:image/jpeg;base64,AAAA', 'group': 'doc', 'caption': '못 여는 평면도'}]},
+                'market': {'auctions': {'ongoing': {'cols': ['사건번호', '호실', '최저가'], 'rows': [['2099타경1', '101호', '0.7억'], ['2099타경2', '102호'], [70000000]], 'selfKey': '2099타경1'}}}}
+        with tempfile.TemporaryDirectory() as d:
+            out = os.path.join(d, 'a.pptx')
+            build_slides.build(data, d, None, out, build_slides.DEFAULT_TEMPLATE, with_maps=False)
+            slides = list(Presentation(out).slides)
+            titles = [s.shapes.title.text if s.shapes.title is not None else '' for s in slides]
+            self.assertEqual(titles.count('내부구조도'), 1)                           # 두 장이 한 쪽에 나란히 · 못 여는 그림은 뺀다
+            self.assertIn('같은 단지 진행 중 경매', titles)
+            self.assertLess(titles.index('해당지역 조사'), titles.index('내부구조도'))
+            plan, region = slides[titles.index('내부구조도')], slides[titles.index('해당지역 조사')]
+            pictures = lambda s: [sh for sh in s.shapes if sh.shape_type == 13]
+            self.assertEqual(len(pictures(plan)), 2)
+            self.assertEqual(len(pictures(region)), 0)                               # 위치도가 없으니 해당지역 장에는 그림이 없다 (도면을 끌어다 쓰지 않는다)
+            for sh in pictures(plan):                                                # 본문 안에 들어간다
+                self.assertGreaterEqual(sh.left, 0)
+                self.assertLessEqual(sh.left + sh.width, Presentation(out).slide_width)
+                self.assertLessEqual(sh.top + sh.height, Presentation(out).slide_height)
+
+
 class TestSameOrder(unittest.TestCase):
     def test_both_builders_have_the_same_sections(self):
         """슬라이드 아티팩트와 .pptx는 같은 장을 같은 순서로 만든다"""

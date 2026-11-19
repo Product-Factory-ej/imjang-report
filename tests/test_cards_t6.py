@@ -157,6 +157,18 @@ class TestAuctionMap(Tmp):
         snap = self.page(html, "() => { const d = document.createElement('div'); d.innerHTML = window.__staticHTML(); return [...d.querySelectorAll('#s-market h4')].map(h => h.textContent); }")
         self.assertIn('가짜동 낙찰 사례 (옥션원)', snap)
 
+    def test_ongoing_auctions_table(self):
+        ongoing = {'cols': ['사건번호', '소재지 · 층 · 호', '최저가'], 'rows': [['2099타경1', '가짜 1층 101호', '0.7억 (70%)'], ['2099타경2', '가짜 1층 102호', '0.5억 (49%)']], 'selfKey': '2099타경1'}
+        html, _, _ = self.build(fake([], {'src': 'auction', 'ongoing': ongoing}))
+        r = self.page(html, """() => ({h4: [...document.querySelectorAll('#s-market h4')].map(h => h.textContent),
+          rows: [...document.querySelectorAll('#s-market tbody tr')].map(tr => [tr.className, tr.textContent])})""")
+        self.assertIn('같은 단지 진행 중 경매', r['h4'])                 # 낙찰 사례가 없어도 카드가 나온다
+        marked = [text for cls, text in r['rows'] if 'hl' in cls.split()]
+        self.assertEqual(len(marked), 1)                              # 본건 줄만 강조
+        self.assertIn('2099타경1', marked[0])
+        html, _, _ = self.build(fake([], {'src': 'auction', 'ongoing': dict(ongoing, rows=[])}), name='b.html')
+        self.assertEqual(self.page(html, "() => [...document.querySelectorAll('#s-market h4')].map(h => h.textContent)"), [])    # 줄이 없으면 카드도 없다
+
     def test_dense_from_seven(self):
         six = [pin('auction', i, 6) for i in range(6)]
         seven = [pin('sale', i, 7) for i in range(7)]

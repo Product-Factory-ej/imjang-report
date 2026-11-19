@@ -17,7 +17,7 @@ import datetime, math, os, re, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from slide_content import Report, marker_name  # noqa: E402
+from slide_content import Report, auction_ongoing, marker_name  # noqa: E402
 from slide_data import calc_cases, has, lines, load, pct, unmark, won  # noqa: E402
 
 CLIP, MANY = 150, 12                                # 한 값에서 보여 줄 글자 수 · 한 목록에서 보여 줄 줄 수
@@ -232,6 +232,10 @@ def auction_evidence(sheet):
         sheet.listing(pins, pin_text)
     else:
         sheet.add('  (인근 낙찰사례 없음)')
+    ongoing = auction_ongoing(auctions)
+    if ongoing:
+        sheet.add(f'같은 단지에서 지금 진행 중인 경매 {len(ongoing["rows"])}건 (다음 기일 · 최저가 — 본건과 입찰자를 나눠 가진다):')
+        sheet.table(ongoing, 8)
     for note in lines(auctions.get('bullets'))[:5]:
         sheet.add('  해석(작성자): ' + clip(note, 200))
 
